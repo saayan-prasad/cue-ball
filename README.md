@@ -12,3 +12,11 @@ npm run dev
 ```
 
 Then open the address it prints (usually http://localhost:5173).
+
+## Tests
+
+The tournament logic has unit tests:
+
+```
+npm test
+```
