@@ -1,6 +1,7 @@
+import { startApp } from './app';
 import { APP_NAME } from './config';
+import { LocalStore } from './store/local';
 import './style.css';
 
 document.title = APP_NAME;
-const app = document.querySelector<HTMLDivElement>('#app')!;
-app.textContent = APP_NAME;
+startApp(document.querySelector<HTMLDivElement>('#app')!, { store: new LocalStore() });
