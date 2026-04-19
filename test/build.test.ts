@@ -38,3 +38,36 @@ describe('buildBracket: winners bracket', () => {
     expect(() => buildBracket(['a', 'a'])).toThrow();
   });
 });
+
+describe('buildBracket: losers bracket', () => {
+  it('has no losers bracket for two players', () => {
+    expect(buildBracket(names(2)).matches.filter((m) => m.side === 'L')).toEqual([]);
+  });
+
+  it('lays out eight players as 2 + 2 + 1 + 1 matches', () => {
+    const l = buildBracket(names(8)).matches.filter((m) => m.side === 'L');
+    expect(l.map((m) => m.id)).toEqual(['L1-1', 'L1-2', 'L2-1', 'L2-2', 'L3-1', 'L4-1']);
+    expect(l[0].slots).toEqual([{ loserOf: 'W1-1' }, { loserOf: 'W1-2' }]);
+    // Round 2 brings in the winners bracket round 2 losers in reverse order.
+    expect(l[2].slots).toEqual([{ winnerOf: 'L1-1' }, { loserOf: 'W2-2' }]);
+    expect(l[3].slots).toEqual([{ winnerOf: 'L1-2' }, { loserOf: 'W2-1' }]);
+    expect(l[4].slots).toEqual([{ winnerOf: 'L2-1' }, { winnerOf: 'L2-2' }]);
+    // The losers final meets the loser of the winners final.
+    expect(l[5].slots).toEqual([{ winnerOf: 'L3-1' }, { loserOf: 'W3-1' }]);
+  });
+
+  it('takes every winners-bracket loser exactly once', () => {
+    for (const n of [3, 4, 5, 8, 9, 16, 32]) {
+      const { matches } = buildBracket(names(n));
+      const wins = matches.filter((m) => m.side === 'W').map((m) => m.id);
+      const drops = matches
+        .filter((m) => m.side === 'L')
+        .flatMap((m) => m.slots)
+        .flatMap((s) => ('loserOf' in s ? [s.loserOf] : []));
+      // All but the winners final drop into the losers bracket here; the
+      // winners final loser too, except with two players (no losers bracket).
+      expect(drops.sort()).toEqual(wins.sort());
+      expect(matches.filter((m) => m.side === 'L')).toHaveLength(bracketSize(n) - 2);
+    }
+  });
+});

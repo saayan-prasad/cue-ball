@@ -41,7 +41,51 @@ export function buildBracket(players: readonly PlayerId[]): Bracket {
       });
     }
   }
+  matches.push(...losersBracket(size));
   return { matches, results: [] };
 }
 
+/**
+ * The losers bracket. Its odd rounds pair up its own survivors (round 1 pairs
+ * the first-round losers); its even rounds bring in the players who have just
+ * lost in the winners bracket. They come in in reverse order, so two players
+ * who just met are kept apart for as long as possible.
+ */
+function losersBracket(size: number): Match[] {
+  if (size < 4) return [];
+  const rounds = Math.log2(size);
+  const matches: Match[] = [];
+  for (let i = 0; i < size / 4; i++) {
+    matches.push({
+      id: losers(1, i),
+      side: 'L',
+      round: 1,
+      slots: [{ loserOf: winners(1, 2 * i) }, { loserOf: winners(1, 2 * i + 1) }],
+    });
+  }
+  for (let j = 1; j < rounds; j++) {
+    const count = size >> (j + 1);
+    for (let i = 0; i < count; i++) {
+      matches.push({
+        id: losers(2 * j, i),
+        side: 'L',
+        round: 2 * j,
+        slots: [{ winnerOf: losers(2 * j - 1, i) }, { loserOf: winners(j + 1, count - 1 - i) }],
+      });
+    }
+    if (j < rounds - 1) {
+      for (let i = 0; i < count / 2; i++) {
+        matches.push({
+          id: losers(2 * j + 1, i),
+          side: 'L',
+          round: 2 * j + 1,
+          slots: [{ winnerOf: losers(2 * j, 2 * i) }, { winnerOf: losers(2 * j, 2 * i + 1) }],
+        });
+      }
+    }
+  }
+  return matches;
+}
+
 const winners = (round: number, index: number) => `W${round}-${index + 1}`;
+const losers = (round: number, index: number) => `L${round}-${index + 1}`;
