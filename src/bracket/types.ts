@@ -17,6 +17,11 @@ export interface Match {
   /** Column in its bracket, counted from 1. */
   round: number;
   slots: [Source, Source];
+  /**
+   * The grand final reset: only played if the losers-bracket champion wins
+   * the first grand final, since the winners-bracket champion hasn't lost yet.
+   */
+  reset?: true;
 }
 
 export interface Result {

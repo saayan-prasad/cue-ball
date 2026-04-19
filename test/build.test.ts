@@ -71,3 +71,18 @@ describe('buildBracket: losers bracket', () => {
     }
   });
 });
+
+describe('buildBracket: grand final', () => {
+  it('meets the two bracket champions, with a reset match', () => {
+    const f = buildBracket(names(8)).matches.filter((m) => m.side === 'F');
+    expect(f).toEqual([
+      { id: 'GF1', side: 'F', round: 1, slots: [{ winnerOf: 'W3-1' }, { winnerOf: 'L4-1' }] },
+      { id: 'GF2', side: 'F', round: 2, slots: [{ winnerOf: 'GF1' }, { loserOf: 'GF1' }], reset: true },
+    ]);
+  });
+
+  it('takes the first-round loser straight to the final with two players', () => {
+    const f = buildBracket(names(2)).matches.find((m) => m.id === 'GF1')!;
+    expect(f.slots).toEqual([{ winnerOf: 'W1-1' }, { loserOf: 'W1-1' }]);
+  });
+});

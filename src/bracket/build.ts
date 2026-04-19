@@ -42,6 +42,7 @@ export function buildBracket(players: readonly PlayerId[]): Bracket {
     }
   }
   matches.push(...losersBracket(size));
+  matches.push(...grandFinal(size));
   return { matches, results: [] };
 }
 
@@ -85,6 +86,20 @@ function losersBracket(size: number): Match[] {
     }
   }
   return matches;
+}
+
+/**
+ * The winners-bracket champion meets the losers-bracket champion. If the
+ * losers-bracket champion wins, both have lost once, so they play again.
+ */
+function grandFinal(size: number): Match[] {
+  const rounds = Math.log2(size);
+  const fromLosers =
+    size >= 4 ? { winnerOf: losers(2 * (rounds - 1), 0) } : { loserOf: winners(1, 0) };
+  return [
+    { id: 'GF1', side: 'F', round: 1, slots: [{ winnerOf: winners(rounds, 0) }, fromLosers] },
+    { id: 'GF2', side: 'F', round: 2, slots: [{ winnerOf: 'GF1' }, { loserOf: 'GF1' }], reset: true },
+  ];
 }
 
 const winners = (round: number, index: number) => `W${round}-${index + 1}`;
