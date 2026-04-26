@@ -125,3 +125,20 @@ export function isConsistent(bracket: Bracket): boolean {
   }
   return bracket.results.every((r) => views.get(r.match)?.state === 'done');
 }
+
+function withoutResult(bracket: Bracket, matchId: MatchId): Bracket {
+  return { ...bracket, results: bracket.results.filter((r) => r.match !== matchId) };
+}
+
+/**
+ * A result can be undone only if no later recorded result depends on it: undo
+ * those first. (Otherwise someone could end up in a game they never reached.)
+ */
+export function canUndo(bracket: Bracket, matchId: MatchId): boolean {
+  return bracket.results.some((r) => r.match === matchId) && isConsistent(withoutResult(bracket, matchId));
+}
+
+export function undoResult(bracket: Bracket, matchId: MatchId): Bracket {
+  if (!canUndo(bracket, matchId)) throw new Error('Undo the later games that depend on this one first.');
+  return withoutResult(bracket, matchId);
+}
