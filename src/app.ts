@@ -1,7 +1,9 @@
 import { APP_NAME } from './config';
 import { homePage } from './pages/home';
+import { newTournamentPage } from './pages/newTournament';
 import { notFoundPage } from './pages/notFound';
 import { playersPage } from './pages/players';
+import { tournamentPage } from './pages/tournament';
 import { parseRoute, type Route, type RouteName } from './router';
 import type { Store } from './store/store';
 import { h, replaceChildren } from './ui/dom';
@@ -21,6 +23,8 @@ export type PageFactory = (ctx: AppContext, params: Record<string, string>) => P
 const pages: Record<RouteName, PageFactory> = {
   home: homePage,
   players: playersPage,
+  newTournament: newTournamentPage,
+  tournament: tournamentPage,
   notFound: notFoundPage,
 };
 
@@ -50,7 +54,7 @@ function renderNav(nav: HTMLElement, route: Route): void {
     h('a', { href, class: active ? 'active' : null }, label);
   replaceChildren(
     nav,
-    link('#/', 'Tournaments', route.name === 'home'),
+    link('#/', 'Tournaments', route.name !== 'players'),
     link('#/players', 'Players', route.name === 'players'),
   );
 }

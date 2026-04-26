@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createPlayer } from '../src/players';
 import { LocalStore, memoryStorage } from '../src/store/local';
+import { createTournament } from '../src/tournament';
 
 describe('LocalStore', () => {
   it('saves, updates and deletes players', async () => {
@@ -28,5 +29,43 @@ describe('LocalStore', () => {
     stop();
     await store.savePlayer(createPlayer([], 'Bob'));
     expect(seen).toEqual([0, 1]);
+  });
+});
+
+describe('LocalStore tournaments', () => {
+  const make = () => createTournament('Tuesday', ['a', 'b', 'c']);
+
+  it('saves, reads, updates and deletes tournaments', async () => {
+    const store = new LocalStore(memoryStorage());
+    const t = make();
+    await store.saveTournament(t);
+    expect(await store.tournament(t.id)).toEqual(t);
+    const renamed = await store.updateTournament(t.id, (x) => ({ ...x, name: 'Wednesday' }));
+    expect(renamed.name).toBe('Wednesday');
+    expect((await store.tournaments()).map((x) => x.name)).toEqual(['Wednesday']);
+    await store.deleteTournament(t.id);
+    expect(await store.tournament(t.id)).toBeUndefined();
+  });
+
+  it('saves nothing if the change throws', async () => {
+    const store = new LocalStore(memoryStorage());
+    const t = make();
+    await store.saveTournament(t);
+    await expect(
+      store.updateTournament(t.id, () => {
+        throw new Error('no');
+      }),
+    ).rejects.toThrow('no');
+    expect(await store.tournament(t.id)).toEqual(t);
+  });
+
+  it('watches one tournament', async () => {
+    const store = new LocalStore(memoryStorage());
+    const t = make();
+    const seen: (string | undefined)[] = [];
+    store.watchTournament(t.id, (x) => seen.push(x?.name));
+    await store.saveTournament(t);
+    await store.deleteTournament(t.id);
+    expect(seen).toEqual([undefined, 'Tuesday', undefined]);
   });
 });

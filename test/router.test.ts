@@ -6,6 +6,8 @@ describe('parseRoute', () => {
     expect(parseRoute('')).toEqual({ name: 'home', params: {} });
     expect(parseRoute('#/')).toEqual({ name: 'home', params: {} });
     expect(parseRoute('#/players')).toEqual({ name: 'players', params: {} });
+    expect(parseRoute('#/new')).toEqual({ name: 'newTournament', params: {} });
+    expect(parseRoute('#/t/abc')).toEqual({ name: 'tournament', params: { id: 'abc' } });
     expect(parseRoute('#/nope')).toEqual({ name: 'notFound', params: {} });
   });
 });

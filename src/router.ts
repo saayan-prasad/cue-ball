@@ -1,4 +1,4 @@
-export type RouteName = 'home' | 'players' | 'notFound';
+export type RouteName = 'home' | 'players' | 'newTournament' | 'tournament' | 'notFound';
 
 export interface Route {
   name: RouteName;
@@ -8,6 +8,8 @@ export interface Route {
 const patterns: [RouteName, string][] = [
   ['home', ''],
   ['players', 'players'],
+  ['newTournament', 'new'],
+  ['tournament', 't/:id'],
 ];
 
 /** Turns a location hash such as "#/t/abc" into a route. */

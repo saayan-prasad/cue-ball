@@ -1,0 +1,45 @@
+import { buildBracket } from './bracket/build';
+import type { Bracket } from './bracket/types';
+import { newId } from './ids';
+import type { PlayerId } from './players';
+
+export interface Tournament {
+  id: string;
+  name: string;
+  createdAt: number;
+  /** Everyone in the tournament, late arrivals included. */
+  players: PlayerId[];
+  bracket: Bracket;
+}
+
+/** A name like "Tuesday 10 December". */
+export function defaultName(date = new Date()): string {
+  return date.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
+}
+
+/** Fisher-Yates shuffle into a new array. */
+export function shuffled<T>(items: readonly T[], random = Math.random): T[] {
+  const out = [...items];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
+/** Starts a tournament with a random draw. */
+export function createTournament(
+  name: string,
+  players: readonly PlayerId[],
+  random = Math.random,
+  now = Date.now(),
+): Tournament {
+  const draw = shuffled(players, random);
+  return {
+    id: newId(),
+    name: name.trim() || defaultName(new Date(now)),
+    createdAt: now,
+    players: draw,
+    bracket: buildBracket(draw),
+  };
+}

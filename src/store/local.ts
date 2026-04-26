@@ -1,4 +1,5 @@
 import type { Player, PlayerId } from '../players';
+import type { Tournament } from '../tournament';
 import type { Store, Unsubscribe } from './store';
 
 /** The subset of the browser's Storage that this needs, so tests can pass a fake. */
@@ -7,6 +8,7 @@ export type KeyValueStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'
 // Never change this prefix: it would orphan everything already saved.
 const PREFIX = 'cue-ball:';
 const PLAYERS = PREFIX + 'players';
+const TOURNAMENTS = PREFIX + 'tournaments';
 
 /** Keeps everything in the browser's local storage, on this device only. */
 export class LocalStore implements Store {
@@ -42,6 +44,49 @@ export class LocalStore implements Store {
 
   watchPlayers(callback: (players: Player[]) => void): Unsubscribe {
     return this.watch(PLAYERS, () => callback(this.read<Player[]>(PLAYERS, [])));
+  }
+
+  async tournaments(): Promise<Tournament[]> {
+    return this.allTournaments();
+  }
+
+  async tournament(id: string): Promise<Tournament | undefined> {
+    return this.allTournaments().find((t) => t.id === id);
+  }
+
+  async saveTournament(tournament: Tournament): Promise<void> {
+    const all = this.allTournaments();
+    const index = all.findIndex((t) => t.id === tournament.id);
+    if (index === -1) all.push(tournament);
+    else all[index] = tournament;
+    this.write(TOURNAMENTS, all);
+  }
+
+  async updateTournament(id: string, change: (tournament: Tournament) => Tournament): Promise<Tournament> {
+    const current = this.allTournaments().find((t) => t.id === id);
+    if (!current) throw new Error('That tournament no longer exists.');
+    const next = change(current);
+    await this.saveTournament(next);
+    return next;
+  }
+
+  async deleteTournament(id: string): Promise<void> {
+    this.write(
+      TOURNAMENTS,
+      this.allTournaments().filter((t) => t.id !== id),
+    );
+  }
+
+  watchTournaments(callback: (tournaments: Tournament[]) => void): Unsubscribe {
+    return this.watch(TOURNAMENTS, () => callback(this.allTournaments()));
+  }
+
+  watchTournament(id: string, callback: (tournament: Tournament | undefined) => void): Unsubscribe {
+    return this.watch(TOURNAMENTS, () => callback(this.allTournaments().find((t) => t.id === id)));
+  }
+
+  private allTournaments(): Tournament[] {
+    return this.read<Tournament[]>(TOURNAMENTS, []);
   }
 
   protected read<T>(key: string, fallback: T): T {

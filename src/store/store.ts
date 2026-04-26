@@ -1,4 +1,5 @@
 import type { Player, PlayerId } from '../players';
+import type { Tournament } from '../tournament';
 
 export type Unsubscribe = () => void;
 
@@ -14,4 +15,18 @@ export interface Store {
   deletePlayer(id: PlayerId): Promise<void>;
   /** Calls back now and whenever the players change (here or elsewhere). */
   watchPlayers(callback: (players: Player[]) => void): Unsubscribe;
+
+  tournaments(): Promise<Tournament[]>;
+  tournament(id: string): Promise<Tournament | undefined>;
+  saveTournament(tournament: Tournament): Promise<void>;
+  /**
+   * Changes a tournament based on its latest saved state. A backend should run
+   * this as a transaction, so two phones recording results at once can't
+   * overwrite each other. Throws (and saves nothing) if `change` throws.
+   */
+  updateTournament(id: string, change: (tournament: Tournament) => Tournament): Promise<Tournament>;
+  deleteTournament(id: string): Promise<void>;
+  watchTournaments(callback: (tournaments: Tournament[]) => void): Unsubscribe;
+  /** Calls back with undefined if the tournament doesn't exist (or is deleted). */
+  watchTournament(id: string, callback: (tournament: Tournament | undefined) => void): Unsubscribe;
 }
