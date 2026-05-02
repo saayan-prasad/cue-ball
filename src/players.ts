@@ -47,3 +47,34 @@ export function setHidden(player: Player, hidden: boolean): Player {
 export function sortByName<T extends { name: string }>(players: readonly T[]): T[] {
   return [...players].sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
 }
+
+/** Splits "Ann, Bob,Cat" into names, dropping empty ones. */
+export function splitNames(text: string): string[] {
+  return text.split(',').map(cleanName).filter(Boolean);
+}
+
+/**
+ * Creates a player for each comma-separated name. Names that can't be used
+ * are skipped and reported; the rest are still created.
+ */
+export function createPlayers(
+  players: readonly Player[],
+  text: string,
+  now = Date.now(),
+): { created: Player[]; rejected: string[]; problems: string[] } {
+  const names = splitNames(text);
+  if (names.length === 0) return { created: [], rejected: [], problems: ['Enter a name.'] };
+  const created: Player[] = [];
+  const rejected: string[] = [];
+  const problems: string[] = [];
+  for (const name of names) {
+    const problem = nameProblem([...players, ...created], name);
+    if (problem) {
+      rejected.push(name);
+      problems.push(problem);
+    } else {
+      created.push(createPlayer([...players, ...created], name, now));
+    }
+  }
+  return { created, rejected, problems };
+}

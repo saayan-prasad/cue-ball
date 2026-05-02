@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { cleanName, createPlayer, nameProblem, renamePlayer, setHidden, sortByName } from '../src/players';
+import {
+  cleanName,
+  createPlayer,
+  createPlayers,
+  nameProblem,
+  renamePlayer,
+  setHidden,
+  sortByName,
+  splitNames,
+} from '../src/players';
 
 describe('players', () => {
   it('cleans up names', () => {
@@ -38,5 +47,23 @@ describe('players', () => {
   it('sorts by name ignoring case', () => {
     const names = sortByName([{ name: 'bob' }, { name: 'Ann' }, { name: 'carl' }]).map((p) => p.name);
     expect(names).toEqual(['Ann', 'bob', 'carl']);
+  });
+});
+
+describe('adding several players at once', () => {
+  it('splits on commas and ignores empty names', () => {
+    expect(splitNames(' Ann,Bob ,, Big  Dave,')).toEqual(['Ann', 'Bob', 'Big Dave']);
+  });
+
+  it('creates the good names and reports the rest', () => {
+    const ann = createPlayer([], 'Ann');
+    const { created, rejected, problems } = createPlayers([ann], 'Bob, ann, Cat, bob');
+    expect(created.map((p) => p.name)).toEqual(['Bob', 'Cat']);
+    expect(rejected).toEqual(['ann', 'bob']);
+    expect(problems).toEqual(['There is already a player called Ann.', 'There is already a player called Bob.']);
+  });
+
+  it('asks for a name when there is none', () => {
+    expect(createPlayers([], ' , ')).toEqual({ created: [], rejected: [], problems: ['Enter a name.'] });
   });
 });

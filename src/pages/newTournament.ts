@@ -1,5 +1,5 @@
 import type { PageFactory } from '../app';
-import { createPlayer, sortByName, type Player, type PlayerId } from '../players';
+import { createPlayers, sortByName, type Player, type PlayerId } from '../players';
 import { navigate } from '../router';
 import { createTournament, defaultName } from '../tournament';
 import { h, replaceChildren } from '../ui/dom';
@@ -12,7 +12,7 @@ export const newTournamentPage: PageFactory = ({ store }) => {
   const list = h('div', { class: 'pick-list' });
   const count = h('span', { class: 'muted' });
   const start = h('button', { class: 'primary', type: 'submit' }, 'Start tournament');
-  const newName = h('input', { type: 'text', placeholder: 'Someone new?', autocomplete: 'off', 'aria-label': 'New player name' });
+  const newName = h('input', { type: 'text', placeholder: 'Someone new? (Ann, Bob, ...)', autocomplete: 'off', 'aria-label': 'New player name' });
   const error = h('p', { class: 'error', role: 'alert' });
 
   const update = () => {
@@ -46,15 +46,14 @@ export const newTournamentPage: PageFactory = ({ store }) => {
   };
 
   const addPlayer = async () => {
-    try {
-      const player = createPlayer(players, newName.value);
+    const { created, rejected, problems } = createPlayers(players, newName.value);
+    for (const player of created) {
       chosen.add(player.id);
       await store.savePlayer(player);
-      newName.value = '';
-      error.textContent = '';
-    } catch (e) {
-      error.textContent = (e as Error).message;
     }
+    // Leave only the names that didn't work in the box, so they can be fixed.
+    newName.value = rejected.join(', ');
+    error.textContent = problems.join(' ');
   };
 
   // The box sits inside the tournament form, so Enter would otherwise start

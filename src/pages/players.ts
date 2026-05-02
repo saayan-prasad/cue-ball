@@ -1,5 +1,5 @@
 import type { PageFactory } from '../app';
-import { createPlayer, nameProblem, renamePlayer, setHidden, sortByName, type Player } from '../players';
+import { createPlayers, nameProblem, renamePlayer, setHidden, sortByName, type Player } from '../players';
 import { h, replaceChildren } from '../ui/dom';
 import { promptDialog } from '../ui/dialog';
 
@@ -7,19 +7,17 @@ export const playersPage: PageFactory = ({ store }) => {
   let players: Player[] = [];
   let showHidden = false;
 
-  const input = h('input', { type: 'text', placeholder: 'New player name', autocomplete: 'off', 'aria-label': 'New player name' });
+  const input = h('input', { type: 'text', placeholder: 'Name, or several: Ann, Bob, Cat', autocomplete: 'off', 'aria-label': 'New player name' });
   const error = h('p', { class: 'error', role: 'alert' });
   const list = h('div');
 
   const add = async (event: SubmitEvent) => {
     event.preventDefault();
-    try {
-      await store.savePlayer(createPlayer(players, input.value));
-      input.value = '';
-      error.textContent = '';
-    } catch (e) {
-      error.textContent = (e as Error).message;
-    }
+    const { created, rejected, problems } = createPlayers(players, input.value);
+    for (const player of created) await store.savePlayer(player);
+    // Leave only the names that didn't work in the box, so they can be fixed.
+    input.value = rejected.join(', ');
+    error.textContent = problems.join(' ');
     input.focus();
   };
 
