@@ -1,6 +1,7 @@
 import type { PageFactory } from '../app';
 import type { Player } from '../players';
 import type { Tournament } from '../tournament';
+import { bracketView } from '../ui/bracketView';
 import { h, replaceChildren } from '../ui/dom';
 
 export const tournamentPage: PageFactory = ({ store }, { id }) => {
@@ -17,7 +18,7 @@ export const tournamentPage: PageFactory = ({ store }, { id }) => {
     replaceChildren(
       el,
       h('h1', null, tournament.name),
-      h('p', { class: 'muted' }, tournament.players.map((p) => names.get(p) ?? '?').join(', ')),
+      bracketView(tournament, { names }),
     );
   };
 

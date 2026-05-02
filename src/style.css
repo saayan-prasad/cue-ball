@@ -289,3 +289,101 @@ select {
   height: 1.1rem;
   accent-color: var(--accent);
 }
+
+.bracket-side {
+  margin-bottom: 1.5rem;
+}
+
+.rounds {
+  display: flex;
+  gap: 1.25rem;
+  overflow-x: auto;
+  padding: 0.25rem 0.25rem 0.75rem;
+  scroll-snap-type: x proximity;
+}
+
+.round {
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 12rem;
+  scroll-snap-align: start;
+}
+
+.round h3 {
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  margin: 0 0 0.5rem;
+}
+
+.round-matches {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  flex: 1;
+  gap: 0.75rem;
+}
+
+.match {
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  border-left: 4px solid transparent;
+}
+
+.match.state-ready {
+  border-left-color: var(--accent);
+}
+
+.slot {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.6rem;
+  padding: 0.35rem 0.7rem;
+  font: inherit;
+  width: 100%;
+  border: none;
+  background: none;
+  color: inherit;
+  text-align: left;
+}
+
+.slot + .slot {
+  border-top: 1px solid var(--line);
+}
+
+.slot .name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.slot.empty,
+.slot.bye {
+  color: var(--muted);
+  font-style: italic;
+}
+
+.slot.won {
+  font-weight: 700;
+}
+
+.slot.lost {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+.tick {
+  color: var(--accent);
+}
+
+.match.state-bye {
+  opacity: 0.6;
+  box-shadow: none;
+  border: 1px dashed var(--line);
+}
