@@ -1,13 +1,47 @@
 import type { PageFactory } from '../app';
-import type { Player } from '../players';
+import { canUndo, recordResult, undoResult, type MatchView } from '../bracket/resolve';
+import type { Player, PlayerId } from '../players';
 import type { Tournament } from '../tournament';
 import { bracketView } from '../ui/bracketView';
+import { confirmDialog } from '../ui/dialog';
 import { h, replaceChildren } from '../ui/dom';
+import { toast } from '../ui/toast';
 
 export const tournamentPage: PageFactory = ({ store }, { id }) => {
   const el = h('section');
   let tournament: Tournament | undefined;
   let players: Player[] = [];
+
+  const name = (id: PlayerId | null | undefined) => players.find((p) => p.id === id)?.name ?? '?';
+
+  /** Applies a change to the latest saved tournament; shows any problem. */
+  const change = async (update: (t: Tournament) => Tournament) => {
+    try {
+      await store.updateTournament(id, update);
+    } catch (e) {
+      toast((e as Error).message);
+    }
+  };
+
+  const pick = async (view: MatchView, winner: PlayerId) => {
+    const loser = view.players.find((p) => p !== winner);
+    const ok = await confirmDialog({
+      title: `${name(winner)} won?`,
+      message: `${name(winner)} beat ${name(loser)}.`,
+      confirm: `Yes, ${name(winner)} won`,
+    });
+    if (ok) await change((t) => ({ ...t, bracket: recordResult(t.bracket, view.match.id, winner) }));
+  };
+
+  const undo = async (view: MatchView) => {
+    const ok = await confirmDialog({
+      title: 'Undo this result?',
+      message: `${name(view.winner)} beat ${name(view.loser)}. The game will go back to not played.`,
+      confirm: 'Undo',
+      danger: true,
+    });
+    if (ok) await change((t) => ({ ...t, bracket: undoResult(t.bracket, view.match.id) }));
+  };
 
   const render = () => {
     if (!tournament) {
@@ -18,7 +52,13 @@ export const tournamentPage: PageFactory = ({ store }, { id }) => {
     replaceChildren(
       el,
       h('h1', null, tournament.name),
-      bracketView(tournament, { names }),
+      h('p', { class: 'muted' }, "When a game finishes, tap the winner's name."),
+      bracketView(tournament, {
+        names,
+        onPick: pick,
+        onUndo: undo,
+        canUndo: (view) => canUndo(tournament!.bracket, view.match.id),
+      }),
     );
   };
 

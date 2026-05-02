@@ -6,6 +6,11 @@ import { h } from './dom';
 
 export interface BracketViewOptions {
   names: Map<PlayerId, string>;
+  /** Called when someone taps a player in a match that is ready: that player won. */
+  onPick?: (view: MatchView, winner: PlayerId) => void;
+  /** Called to undo a result; only offered where canUndo says so. */
+  onUndo?: (view: MatchView) => void;
+  canUndo?: (view: MatchView) => boolean;
 }
 
 /** Draws the winners bracket, losers bracket and grand final. */
@@ -64,10 +69,13 @@ export function roundName(which: Side, round: number, last: number): string {
 }
 
 function matchCard(view: MatchView, options: BracketViewOptions): HTMLElement {
+  const undoable = view.state === 'done' && options.onUndo && options.canUndo?.(view);
   return h(
     'div',
     { class: `match state-${view.state}`, 'data-match': view.match.id },
     view.players.map((player) => slot(view, player, options)),
+    undoable &&
+      h('button', { class: 'undo', onclick: () => options.onUndo!(view), title: 'Undo this result' }, 'Undo'),
   );
 }
 
@@ -75,6 +83,13 @@ function slot(view: MatchView, player: PlayerId | null | undefined, options: Bra
   if (player === undefined) return h('div', { class: 'slot empty' }, '—');
   if (player === null) return h('div', { class: 'slot bye' }, 'Bye');
   const name = options.names.get(player) ?? '?';
+  if (view.state === 'ready' && options.onPick) {
+    return h(
+      'button',
+      { class: 'slot pick-winner', onclick: () => options.onPick!(view, player), title: `${name} won` },
+      h('span', { class: 'name' }, name),
+    );
+  }
   const won = view.winner === player;
   const lost = view.state === 'done' && view.loser === player;
   return h(

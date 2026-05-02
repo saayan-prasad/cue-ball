@@ -387,3 +387,43 @@ select {
   box-shadow: none;
   border: 1px dashed var(--line);
 }
+
+.slot.pick-winner {
+  cursor: pointer;
+}
+
+.slot.pick-winner:hover,
+.slot.pick-winner:focus-visible {
+  background: var(--accent-soft);
+}
+
+.match .undo {
+  display: block;
+  width: 100%;
+  min-height: 0;
+  padding: 0.2rem;
+  border: none;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  font-size: 0.8rem;
+  color: var(--muted);
+  background: none;
+}
+
+.match .undo:hover {
+  color: var(--danger);
+}
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 1.5rem;
+  transform: translateX(-50%);
+  max-width: 90vw;
+  padding: 0.7rem 1.1rem;
+  border-radius: var(--radius);
+  background: #222;
+  color: #fff;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 25%);
+  z-index: 10;
+}
