@@ -57,6 +57,15 @@ export const newTournamentPage: PageFactory = ({ store }) => {
     }
   };
 
+  // The box sits inside the tournament form, so Enter would otherwise start
+  // the tournament. Make it add the player instead.
+  newName.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      void addPlayer();
+    }
+  });
+
   const submit = async (event: SubmitEvent) => {
     event.preventDefault();
     if (chosen.size < 2) return;
