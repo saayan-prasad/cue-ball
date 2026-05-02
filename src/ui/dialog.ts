@@ -11,7 +11,7 @@ interface ConfirmOptions {
 /** Shows a modal question. Resolves true if the person confirmed. */
 export function confirmDialog(options: ConfirmOptions): Promise<boolean> {
   return new Promise((resolve) => {
-    const dialog = h(
+    const dialog: HTMLDialogElement = h(
       'dialog',
       { class: 'dialog' },
       h(
@@ -22,7 +22,7 @@ export function confirmDialog(options: ConfirmOptions): Promise<boolean> {
         h(
           'div',
           { class: 'dialog-actions' },
-          h('button', { value: 'cancel' }, options.cancel ?? 'Cancel'),
+          cancelButton((): HTMLDialogElement => dialog, options.cancel),
           h('button', { value: 'ok', class: options.danger ? 'danger' : 'primary', autofocus: true }, options.confirm ?? 'OK'),
         ),
       ),
@@ -45,7 +45,7 @@ export function promptDialog(options: PromptOptions): Promise<string | null> {
   return new Promise((resolve) => {
     const input = h('input', { type: 'text', value: options.value ?? '', autocomplete: 'off' });
     const error = h('p', { class: 'error', role: 'alert' });
-    const dialog = h(
+    const dialog: HTMLDialogElement = h(
       'dialog',
       { class: 'dialog' },
       h(
@@ -53,8 +53,6 @@ export function promptDialog(options: PromptOptions): Promise<string | null> {
         {
           method: 'dialog',
           onsubmit: (event: SubmitEvent) => {
-            const submitter = event.submitter as HTMLButtonElement | null;
-            if (submitter?.value === 'cancel') return;
             const problem = options.check?.(input.value) ?? null;
             if (problem) {
               event.preventDefault();
@@ -69,7 +67,7 @@ export function promptDialog(options: PromptOptions): Promise<string | null> {
         h(
           'div',
           { class: 'dialog-actions' },
-          h('button', { value: 'cancel', formnovalidate: true }, 'Cancel'),
+          cancelButton((): HTMLDialogElement => dialog),
           h('button', { value: 'ok', class: 'primary' }, options.confirm ?? 'OK'),
         ),
       ),
@@ -77,6 +75,14 @@ export function promptDialog(options: PromptOptions): Promise<string | null> {
     open(dialog, () => resolve(dialog.returnValue === 'ok' ? input.value : null));
     input.select();
   });
+}
+
+/**
+ * Cancel must not be a submit button: pressing Enter in a form presses its
+ * first submit button, and Cancel comes first.
+ */
+function cancelButton(dialog: () => HTMLDialogElement, label = 'Cancel'): HTMLButtonElement {
+  return h('button', { type: 'button', onclick: () => dialog().close('cancel') }, label);
 }
 
 /** Shows a dialog with custom content; close it with dialog.close(value). */
