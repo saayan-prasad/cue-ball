@@ -1,36 +1,34 @@
 import { describe, expect, it } from 'vitest';
-import { bracketSize, buildBracket } from '../src/bracket/build';
+import { buildBracket } from '../src/bracket/build';
+import type { Match, Side } from '../src/bracket/types';
 
 const names = (n: number) => Array.from({ length: n }, (_, i) => `p${i + 1}`);
-
-describe('bracketSize', () => {
-  it('rounds up to a power of two', () => {
-    expect([2, 3, 4, 5, 8, 9, 16, 17].map(bracketSize)).toEqual([2, 4, 4, 8, 8, 16, 16, 32]);
-  });
-});
+const onSide = (matches: Match[], side: Side) => matches.filter((m) => m.side === side);
+const perRound = (matches: Match[]) => {
+  const counts: number[] = [];
+  for (const m of matches) counts[m.round - 1] = (counts[m.round - 1] ?? 0) + 1;
+  return counts;
+};
 
 describe('buildBracket: winners bracket', () => {
   it('pairs eight players into 4 + 2 + 1 matches', () => {
-    const w = buildBracket(names(8)).matches.filter((m) => m.side === 'W');
+    const w = onSide(buildBracket(names(8)).matches, 'W');
     expect(w.map((m) => m.id)).toEqual(['W1-1', 'W1-2', 'W1-3', 'W1-4', 'W2-1', 'W2-2', 'W3-1']);
     expect(w[0].slots).toEqual([{ seat: 'p1' }, { seat: 'p2' }]);
     expect(w[4].slots).toEqual([{ winnerOf: 'W1-1' }, { winnerOf: 'W1-2' }]);
   });
 
-  it('gives byes to fill the bracket, never two in one match', () => {
-    for (let n = 2; n <= 33; n++) {
-      const first = buildBracket(names(n)).matches.filter((m) => m.side === 'W' && m.round === 1);
-      const seats = first.flatMap((m) => m.slots.map((s) => ('seat' in s ? s.seat : undefined)));
-      expect(seats.filter((s) => s === null)).toHaveLength(bracketSize(n) - n);
-      expect(seats.filter((s) => s !== null).sort()).toEqual(names(n).sort());
-      expect(first.every((m) => m.slots.some((s) => 'seat' in s && s.seat !== null))).toBe(true);
-    }
+  it('plays two games with one waiting for five players, not three byes', () => {
+    const w = onSide(buildBracket(names(5)).matches, 'W');
+    expect(perRound(w)).toEqual([2, 1, 1]);
+    // p5 waits in round 1, then plays first in round 2.
+    expect(w[2].slots).toEqual([{ seat: 'p5' }, { winnerOf: 'W1-1' }]);
+    // The winner of W1-2 waited in round 2 and meets them in the final.
+    expect(w[3].slots).toEqual([{ winnerOf: 'W1-2' }, { winnerOf: 'W2-1' }]);
   });
 
-  it('spreads the byes out', () => {
-    const first = buildBracket(names(6)).matches.filter((m) => m.side === 'W' && m.round === 1);
-    const withBye = first.map((m) => m.slots.some((s) => 'seat' in s && s.seat === null));
-    expect(withBye).toEqual([true, false, true, false]);
+  it('plays eight games in the first round with seventeen players', () => {
+    expect(perRound(onSide(buildBracket(names(17)).matches, 'W'))).toEqual([8, 4, 2, 1, 1]);
   });
 
   it('refuses fewer than two players or duplicates', () => {
@@ -40,12 +38,8 @@ describe('buildBracket: winners bracket', () => {
 });
 
 describe('buildBracket: losers bracket', () => {
-  it('has no losers bracket for two players', () => {
-    expect(buildBracket(names(2)).matches.filter((m) => m.side === 'L')).toEqual([]);
-  });
-
   it('lays out eight players as 2 + 2 + 1 + 1 matches', () => {
-    const l = buildBracket(names(8)).matches.filter((m) => m.side === 'L');
+    const l = onSide(buildBracket(names(8)).matches, 'L');
     expect(l.map((m) => m.id)).toEqual(['L1-1', 'L1-2', 'L2-1', 'L2-2', 'L3-1', 'L4-1']);
     expect(l[0].slots).toEqual([{ loserOf: 'W1-1' }, { loserOf: 'W1-2' }]);
     // Round 2 brings in the winners bracket round 2 losers in reverse order.
@@ -56,25 +50,43 @@ describe('buildBracket: losers bracket', () => {
     expect(l[5].slots).toEqual([{ winnerOf: 'L3-1' }, { loserOf: 'W3-1' }]);
   });
 
-  it('takes every winners-bracket loser exactly once', () => {
-    for (const n of [3, 4, 5, 8, 9, 16, 32]) {
+  it('has one match fewer than it has players, for every size', () => {
+    for (let n = 2; n <= 40; n++) {
       const { matches } = buildBracket(names(n));
-      const wins = matches.filter((m) => m.side === 'W').map((m) => m.id);
-      const drops = matches
-        .filter((m) => m.side === 'L')
-        .flatMap((m) => m.slots)
-        .flatMap((s) => ('loserOf' in s ? [s.loserOf] : []));
-      // All but the winners final drop into the losers bracket here; the
-      // winners final loser too, except with two players (no losers bracket).
-      expect(drops.sort()).toEqual(wins.sort());
-      expect(matches.filter((m) => m.side === 'L')).toHaveLength(bracketSize(n) - 2);
+      expect(onSide(matches, 'W')).toHaveLength(n - 1);
+      // Everyone but the winners-bracket champion comes down; one comes out.
+      expect(onSide(matches, 'L')).toHaveLength(n - 2);
+    }
+  });
+
+  it('takes every winners-bracket loser exactly once', () => {
+    for (let n = 2; n <= 40; n++) {
+      const { matches } = buildBracket(names(n));
+      const drops = matches.flatMap((m) => m.slots).flatMap((s) => ('loserOf' in s && s.loserOf !== 'GF1' ? [s.loserOf] : []));
+      expect(drops.sort()).toEqual(onSide(matches, 'W').map((m) => m.id).sort());
+    }
+  });
+
+  it('never makes anyone wait two rounds in a row', () => {
+    for (let n = 2; n <= 40; n++) {
+      const { matches } = buildBracket(names(n));
+      const byId = new Map(matches.map((m) => [m.id, m]));
+      for (const m of matches.filter((x) => x.side !== 'F')) {
+        for (const s of m.slots) {
+          if ('seat' in s) expect(m.round, `${n} players, ${m.id}`).toBeLessThanOrEqual(2);
+          if ('winnerOf' in s) {
+            const from = byId.get(s.winnerOf)!;
+            if (from.side === m.side) expect(m.round - from.round, `${n} players, ${m.id}`).toBeLessThanOrEqual(2);
+          }
+        }
+      }
     }
   });
 });
 
 describe('buildBracket: grand final', () => {
   it('meets the two bracket champions, with a reset match', () => {
-    const f = buildBracket(names(8)).matches.filter((m) => m.side === 'F');
+    const f = onSide(buildBracket(names(8)).matches, 'F');
     expect(f).toEqual([
       { id: 'GF1', side: 'F', round: 1, slots: [{ winnerOf: 'W3-1' }, { winnerOf: 'L4-1' }] },
       { id: 'GF2', side: 'F', round: 2, slots: [{ winnerOf: 'GF1' }, { loserOf: 'GF1' }], reset: true },

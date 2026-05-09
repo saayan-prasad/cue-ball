@@ -10,13 +10,10 @@ describe('resolve', () => {
     expect(views.get('W2-1')!.players).toEqual([undefined, undefined]);
   });
 
-  it('sends players through byes on their own', () => {
-    const views = resolve(fresh(6));
-    expect(views.get('W1-1')).toMatchObject({ state: 'bye', winner: 'p1', loser: null });
-    // p1 waits in round 2 for the winner of p2 v p3.
-    expect(views.get('W2-1')!.players).toEqual(['p1', undefined]);
-    // A bye in the losers bracket too: the W1-1 "loser" is nobody.
-    expect(views.get('L1-1')!.players).toEqual([null, undefined]);
+  it('sends the player left over straight to round 2', () => {
+    const views = resolve(fresh(5));
+    expect(views.get('W2-1')!.players).toEqual(['p5', undefined]);
+    expect(views.get('W2-1')!.state).toBe('waiting');
   });
 
   it('moves the winner on and the loser down', () => {
@@ -33,7 +30,7 @@ describe('resolve', () => {
   });
 
   it('plays a whole tournament for every size, everyone losing at most twice', () => {
-    for (let n = 2; n <= 20; n++) {
+    for (let n = 2; n <= 40; n++) {
       const b = playOut(fresh(n));
       const views = resolve(b);
       expect(champion(views)).toBe('p1');

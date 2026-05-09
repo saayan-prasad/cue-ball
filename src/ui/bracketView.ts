@@ -53,11 +53,9 @@ function side(views: Views, which: Side, title: string, options: BracketViewOpti
   );
 }
 
-/** Bye-only matches in the losers bracket are noise; the unneeded reset too. */
+/** The reset is only shown if it's needed. */
 function isShown(view: MatchView): boolean {
-  if (view.state === 'skipped') return false;
-  if (view.match.side === 'L' && view.players.includes(null)) return false;
-  return true;
+  return view.state !== 'skipped';
 }
 
 export function roundName(which: Side, round: number, last: number): string {
@@ -79,9 +77,8 @@ function matchCard(view: MatchView, options: BracketViewOptions): HTMLElement {
   );
 }
 
-function slot(view: MatchView, player: PlayerId | null | undefined, options: BracketViewOptions): HTMLElement {
+function slot(view: MatchView, player: PlayerId | undefined, options: BracketViewOptions): HTMLElement {
   if (player === undefined) return h('div', { class: 'slot empty' }, '—');
-  if (player === null) return h('div', { class: 'slot bye' }, 'Bye');
   const name = options.names.get(player) ?? '?';
   if (view.state === 'ready' && options.onPick) {
     return h(

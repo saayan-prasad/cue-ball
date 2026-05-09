@@ -1,29 +1,26 @@
 import type { PlayerId } from '../players';
-import type { Bracket, Match, MatchId, Occupant, Result, Source } from './types';
+import type { Bracket, Match, MatchId, Result, Source } from './types';
 
 /**
  * waiting: someone in it isn't known yet; ready: can be played; done: has a
- * result; bye: one side is nobody, so the other goes through; skipped: the
- * grand final reset when it isn't needed.
+ * result; skipped: the grand final reset when it isn't needed.
  */
-export type MatchState = 'waiting' | 'ready' | 'done' | 'bye' | 'skipped';
+export type MatchState = 'waiting' | 'ready' | 'done' | 'skipped';
 
 export interface MatchView {
   match: Match;
-  /** undefined: not known yet; null: a bye. */
-  players: [Occupant | undefined, Occupant | undefined];
+  /** undefined: not known yet. */
+  players: [PlayerId | undefined, PlayerId | undefined];
   state: MatchState;
-  winner?: Occupant;
-  loser?: Occupant;
+  winner?: PlayerId;
+  loser?: PlayerId;
   result?: Result;
 }
 
 export type Views = Map<MatchId, MatchView>;
 
-const DECIDED: ReadonlySet<MatchState> = new Set(['done', 'bye']);
-
 export function isDecided(view: MatchView): boolean {
-  return DECIDED.has(view.state);
+  return view.state === 'done';
 }
 
 /**
@@ -50,7 +47,7 @@ export function resolve(bracket: Bracket): Views {
     return result;
   };
 
-  const occupant = (source: Source): Occupant | undefined => {
+  const occupant = (source: Source): PlayerId | undefined => {
     if ('seat' in source) return source.seat;
     if ('winnerOf' in source) return view(source.winnerOf).winner;
     return view(source.loserOf).loser;
@@ -75,9 +72,6 @@ function decide(match: Match, players: MatchView['players'] | 'skipped', result?
   if (players === 'skipped') return { match, players: [undefined, undefined], state: 'skipped' };
   const [a, b] = players;
   if (a === undefined || b === undefined) return { match, players, state: 'waiting' };
-  if (a === null || b === null) {
-    return { match, players, state: 'bye', winner: a ?? b, loser: null };
-  }
   if (result && sameMatchup(result, a, b)) {
     return { match, players, state: 'done', winner: result.winner, loser: result.loser, result };
   }
@@ -93,9 +87,9 @@ export function champion(views: Views): PlayerId | undefined {
   const reset = [...views.values()].find((v) => v.match.reset);
   if (!reset) return undefined;
   if (reset.state === 'skipped') {
-    return views.get((reset.match.slots[0] as { winnerOf: MatchId }).winnerOf)?.winner ?? undefined;
+    return views.get((reset.match.slots[0] as { winnerOf: MatchId }).winnerOf)?.winner;
   }
-  return reset.state === 'done' ? (reset.winner ?? undefined) : undefined;
+  return reset.state === 'done' ? reset.winner : undefined;
 }
 
 /** Records that `winner` won a match that is ready to be played. */

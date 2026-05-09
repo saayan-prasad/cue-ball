@@ -363,8 +363,7 @@ select {
   white-space: nowrap;
 }
 
-.slot.empty,
-.slot.bye {
+.slot.empty {
   color: var(--muted);
   font-style: italic;
 }
@@ -380,12 +379,6 @@ select {
 
 .tick {
   color: var(--accent);
-}
-
-.match.state-bye {
-  opacity: 0.6;
-  box-shadow: none;
-  border: 1px dashed var(--line);
 }
 
 .slot.pick-winner {

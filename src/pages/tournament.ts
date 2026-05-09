@@ -12,7 +12,7 @@ export const tournamentPage: PageFactory = ({ store }, { id }) => {
   let tournament: Tournament | undefined;
   let players: Player[] = [];
 
-  const name = (id: PlayerId | null | undefined) => players.find((p) => p.id === id)?.name ?? '?';
+  const name = (id: PlayerId | undefined) => players.find((p) => p.id === id)?.name ?? '?';
 
   /** Applies a change to the latest saved tournament; shows any problem. */
   const change = async (update: (t: Tournament) => Tournament) => {

@@ -2,11 +2,8 @@ import type { PlayerId } from '../players';
 
 export type MatchId = string;
 
-/** Who sits in a slot: a player, or null for a bye (nobody). */
-export type Occupant = PlayerId | null;
-
 /** Where a slot's player comes from. */
-export type Source = { seat: Occupant } | { winnerOf: MatchId } | { loserOf: MatchId };
+export type Source = { seat: PlayerId } | { winnerOf: MatchId } | { loserOf: MatchId };
 
 /** W: winners bracket, L: losers bracket, F: grand final. */
 export type Side = 'W' | 'L' | 'F';

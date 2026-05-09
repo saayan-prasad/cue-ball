@@ -1,106 +1,93 @@
 import type { PlayerId } from '../players';
-import type { Bracket, Match, Occupant } from './types';
-
-/** The bracket size: the smallest power of two that fits everyone. */
-export function bracketSize(players: number): number {
-  let size = 2;
-  while (size < players) size *= 2;
-  return size;
-}
+import type { Bracket, Match, MatchId, Side, Source } from './types';
 
 /**
  * Builds a double-elimination bracket for players in the given order (shuffle
- * them first for a random draw). Empty places become byes, spread out so no
- * first-round match is a bye against a bye.
+ * them first for a random draw).
+ *
+ * Every round pairs up as many players as it can. With an odd number, one
+ * player waits and goes straight into the next round, where they play first,
+ * so nobody waits twice in a row. Five players make two games with one
+ * waiting, not a bracket of eight with three byes.
  */
 export function buildBracket(players: readonly PlayerId[]): Bracket {
   if (players.length < 2) throw new Error('A tournament needs at least two players.');
   if (new Set(players).size !== players.length) throw new Error('A player is in the draw twice.');
 
-  const size = bracketSize(players.length);
-  const rounds = Math.log2(size);
-  const firstRound = size / 2;
-  const byes = size - players.length;
-  const byeMatches = new Set<number>();
-  for (let i = 0; i < byes; i++) byeMatches.add(Math.floor((i * firstRound) / byes));
+  const b = new Builder();
 
-  const matches: Match[] = [];
-  const queue = [...players];
-  for (let j = 0; j < firstRound; j++) {
-    const a: Occupant = queue.shift()!;
-    const b: Occupant = byeMatches.has(j) ? null : queue.shift()!;
-    matches.push({ id: winners(1, j), side: 'W', round: 1, slots: [{ seat: a }, { seat: b }] });
+  // Winners bracket: keep pairing until one player is left.
+  const dropsByRound: Source[][] = [];
+  let alive: Source[] = players.map((seat) => ({ seat }));
+  for (let round = 1; alive.length > 1; round++) {
+    const { next, losers } = b.pairUp('W', round, alive);
+    dropsByRound.push(losers);
+    alive = next;
   }
-  for (let r = 2; r <= rounds; r++) {
-    for (let j = 0; j < size >> r; j++) {
-      matches.push({
-        id: winners(r, j),
-        side: 'W',
-        round: r,
-        slots: [{ winnerOf: winners(r - 1, 2 * j) }, { winnerOf: winners(r - 1, 2 * j + 1) }],
-      });
-    }
-  }
-  matches.push(...losersBracket(size));
-  matches.push(...grandFinal(size));
-  return { matches, results: [] };
+  const winnersChampion = alive[0];
+
+  const losersChampion = losersBracket(b, dropsByRound);
+  b.add('F', 1, winnersChampion, losersChampion, 'GF1');
+  b.add('F', 2, { winnerOf: 'GF1' }, { loserOf: 'GF1' }, 'GF2').reset = true;
+  return { matches: b.matches, results: [] };
 }
 
 /**
- * The losers bracket. Its odd rounds pair up its own survivors (round 1 pairs
- * the first-round losers); its even rounds bring in the players who have just
- * lost in the winners bracket. They come in in reverse order, so two players
- * who just met are kept apart for as long as possible.
+ * The losers bracket takes the players who lose in each winners round. It
+ * alternates between rounds where those players come in and face the losers
+ * bracket's survivors, and rounds where the survivors play each other, which
+ * keep the number of survivors close to the number coming in next.
  */
-function losersBracket(size: number): Match[] {
-  if (size < 4) return [];
-  const rounds = Math.log2(size);
-  const matches: Match[] = [];
-  for (let i = 0; i < size / 4; i++) {
-    matches.push({
-      id: losers(1, i),
-      side: 'L',
-      round: 1,
-      slots: [{ loserOf: winners(1, 2 * i) }, { loserOf: winners(1, 2 * i + 1) }],
-    });
-  }
-  for (let j = 1; j < rounds; j++) {
-    const count = size >> (j + 1);
-    for (let i = 0; i < count; i++) {
-      matches.push({
-        id: losers(2 * j, i),
-        side: 'L',
-        round: 2 * j,
-        slots: [{ winnerOf: losers(2 * j - 1, i) }, { loserOf: winners(j + 1, count - 1 - i) }],
-      });
-    }
-    if (j < rounds - 1) {
-      for (let i = 0; i < count / 2; i++) {
-        matches.push({
-          id: losers(2 * j + 1, i),
-          side: 'L',
-          round: 2 * j + 1,
-          slots: [{ winnerOf: losers(2 * j, 2 * i) }, { winnerOf: losers(2 * j, 2 * i + 1) }],
-        });
+function losersBracket(b: Builder, dropsByRound: Source[][]): Source {
+  let survivors: Source[] = [];
+  let round = 1;
+  dropsByRound.forEach((drops, r) => {
+    if (survivors.length === 0) {
+      survivors = drops;
+    } else {
+      // Newcomers come in reversed, so two players who just met are kept apart.
+      const incoming = [...drops].reverse();
+      const pairs = Math.min(survivors.length, incoming.length);
+      const winners: Source[] = [];
+      for (let i = 0; i < pairs; i++) {
+        winners.push({ winnerOf: b.add('L', round, survivors[i], incoming[i]).id });
       }
+      // Anyone left over waits, and plays first next round.
+      survivors = [...survivors.slice(pairs), ...incoming.slice(pairs), ...winners];
+      round++;
     }
+    const nextIn = dropsByRound[r + 1]?.length ?? 1;
+    while (survivors.length > nextIn) {
+      survivors = b.pairUp('L', round, survivors).next;
+      round++;
+    }
+  });
+  return survivors[0];
+}
+
+class Builder {
+  matches: Match[] = [];
+  private counts = new Map<string, number>();
+
+  add(side: Side, round: number, a: Source, b: Source, id?: MatchId): Match {
+    const key = `${side}${round}`;
+    const index = (this.counts.get(key) ?? 0) + 1;
+    this.counts.set(key, index);
+    const match: Match = { id: id ?? `${key}-${index}`, side, round, slots: [a, b] };
+    this.matches.push(match);
+    return match;
   }
-  return matches;
-}
 
-/**
- * The winners-bracket champion meets the losers-bracket champion. If the
- * losers-bracket champion wins, both have lost once, so they play again.
- */
-function grandFinal(size: number): Match[] {
-  const rounds = Math.log2(size);
-  const fromLosers =
-    size >= 4 ? { winnerOf: losers(2 * (rounds - 1), 0) } : { loserOf: winners(1, 0) };
-  return [
-    { id: 'GF1', side: 'F', round: 1, slots: [{ winnerOf: winners(rounds, 0) }, fromLosers] },
-    { id: 'GF2', side: 'F', round: 2, slots: [{ winnerOf: 'GF1' }, { loserOf: 'GF1' }], reset: true },
-  ];
+  /** Pairs neighbours; with an odd number the last one waits and goes first next round. */
+  pairUp(side: Side, round: number, sources: Source[]): { next: Source[]; losers: Source[] } {
+    const winners: Source[] = [];
+    const losers: Source[] = [];
+    for (let i = 0; i + 1 < sources.length; i += 2) {
+      const match = this.add(side, round, sources[i], sources[i + 1]);
+      winners.push({ winnerOf: match.id });
+      losers.push({ loserOf: match.id });
+    }
+    const waiting = sources.length % 2 ? [sources[sources.length - 1]] : [];
+    return { next: [...waiting, ...winners], losers };
+  }
 }
-
-const winners = (round: number, index: number) => `W${round}-${index + 1}`;
-const losers = (round: number, index: number) => `L${round}-${index + 1}`;
