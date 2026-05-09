@@ -1,5 +1,5 @@
 import type { PageFactory } from '../app';
-import { createPlayers, sortByName, type Player, type PlayerId } from '../players';
+import { createPlayers, setHidden, sortByName, type Player, type PlayerId } from '../players';
 import { navigate } from '../router';
 import { createTournament, defaultName } from '../tournament';
 import { h, replaceChildren } from '../ui/dom';
@@ -7,6 +7,7 @@ import { h, replaceChildren } from '../ui/dom';
 export const newTournamentPage: PageFactory = ({ store }) => {
   let players: Player[] = [];
   const chosen = new Set<PlayerId>();
+  let showHidden = false;
 
   const nameInput = h('input', { type: 'text', value: defaultName(), 'aria-label': 'Tournament name' });
   const list = h('div', { class: 'pick-list' });
@@ -20,27 +21,42 @@ export const newTournamentPage: PageFactory = ({ store }) => {
     start.disabled = chosen.size < 2;
   };
 
+  const pickBox = (p: Player) =>
+    h(
+      'label',
+      { class: 'pick' },
+      h('input', {
+        type: 'checkbox',
+        checked: chosen.has(p.id),
+        onchange: (e: Event) => {
+          if ((e.target as HTMLInputElement).checked) chosen.add(p.id);
+          else chosen.delete(p.id);
+          update();
+        },
+      }),
+      h('span', null, p.name),
+    );
+
   const render = () => {
-    const active = sortByName(players.filter((p) => !p.hidden));
+    const sorted = sortByName(players);
+    const active = sorted.filter((p) => !p.hidden);
+    // A hidden player who has been picked stays on show, so they can be unpicked.
+    const hidden = sorted.filter((p) => p.hidden);
     replaceChildren(
       list,
       active.length === 0 && h('p', { class: 'muted' }, 'Add the players below.'),
-      active.map((p) =>
+      active.map(pickBox),
+      hidden.length > 0 &&
         h(
-          'label',
-          { class: 'pick' },
-          h('input', {
-            type: 'checkbox',
-            checked: chosen.has(p.id),
-            onchange: (e: Event) => {
-              if ((e.target as HTMLInputElement).checked) chosen.add(p.id);
-              else chosen.delete(p.id);
-              update();
-            },
-          }),
-          h('span', null, p.name),
+          'div',
+          { class: 'pick-hidden' },
+          h(
+            'button',
+            { type: 'button', class: 'link', onclick: () => ((showHidden = !showHidden), render()) },
+            `${showHidden ? 'Hide' : 'Show'} hidden players (${hidden.length})`,
+          ),
         ),
-      ),
+      hidden.filter((p) => showHidden || chosen.has(p.id)).map(pickBox),
     );
     update();
   };
@@ -68,6 +84,10 @@ export const newTournamentPage: PageFactory = ({ store }) => {
   const submit = async (event: SubmitEvent) => {
     event.preventDefault();
     if (chosen.size < 2) return;
+    // Someone hidden is playing again, so they're back on the list.
+    for (const player of players) {
+      if (player.hidden && chosen.has(player.id)) await store.savePlayer(setHidden(player, false));
+    }
     const tournament = createTournament(nameInput.value, [...chosen]);
     await store.saveTournament(tournament);
     navigate(`t/${tournament.id}`);
