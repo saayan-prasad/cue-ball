@@ -84,12 +84,21 @@ describe('buildBracket: losers bracket', () => {
   });
 });
 
+describe('match numbers', () => {
+  it('numbers the matches 1, 2, 3, ... through both brackets and the final', () => {
+    for (const n of [2, 5, 8, 17]) {
+      const numbers = buildBracket(names(n)).matches.map((m) => m.number);
+      expect(numbers).toEqual(numbers.map((_, i) => i + 1));
+    }
+  });
+});
+
 describe('buildBracket: grand final', () => {
   it('meets the two bracket champions, with a reset match', () => {
     const f = onSide(buildBracket(names(8)).matches, 'F');
     expect(f).toEqual([
-      { id: 'GF1', side: 'F', round: 1, slots: [{ winnerOf: 'W3-1' }, { winnerOf: 'L4-1' }] },
-      { id: 'GF2', side: 'F', round: 2, slots: [{ winnerOf: 'GF1' }, { loserOf: 'GF1' }], reset: true },
+      { id: 'GF1', number: 14, side: 'F', round: 1, slots: [{ winnerOf: 'W3-1' }, { winnerOf: 'L4-1' }] },
+      { id: 'GF2', number: 15, side: 'F', round: 2, slots: [{ winnerOf: 'GF1' }, { loserOf: 'GF1' }], reset: true },
     ]);
   });
 

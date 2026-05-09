@@ -73,7 +73,7 @@ class Builder {
     const key = `${side}${round}`;
     const index = (this.counts.get(key) ?? 0) + 1;
     this.counts.set(key, index);
-    const match: Match = { id: id ?? `${key}-${index}`, side, round, slots: [a, b] };
+    const match: Match = { id: id ?? `${key}-${index}`, number: this.matches.length + 1, side, round, slots: [a, b] };
     this.matches.push(match);
     return match;
   }

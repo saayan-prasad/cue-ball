@@ -10,6 +10,8 @@ export type Side = 'W' | 'L' | 'F';
 
 export interface Match {
   id: MatchId;
+  /** Shown to people: "Match 7", "Loser of match 7". */
+  number: number;
   side: Side;
   /** Column in its bracket, counted from 1. */
   round: number;

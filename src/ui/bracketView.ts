@@ -6,6 +6,8 @@ import { h } from './dom';
 
 export interface BracketViewOptions {
   names: Map<PlayerId, string>;
+  /** Match numbers by id, to say where an undecided player comes from. */
+  numbers?: Map<string, number>;
   /** Called when someone taps a player in a match that is ready: that player won. */
   onPick?: (view: MatchView, winner: PlayerId) => void;
   /** Called to undo a result; only offered where canUndo says so. */
@@ -16,6 +18,7 @@ export interface BracketViewOptions {
 /** Draws the winners bracket, losers bracket and grand final. */
 export function bracketView(tournament: Tournament, options: BracketViewOptions): HTMLElement {
   const views = resolve(tournament.bracket);
+  options = { ...options, numbers: new Map(tournament.bracket.matches.map((m) => [m.id, m.number])) };
   return h(
     'div',
     { class: 'bracket' },
@@ -53,9 +56,10 @@ function side(views: Views, which: Side, title: string, options: BracketViewOpti
   );
 }
 
-/** The reset is only shown if it's needed. */
+/** The reset is only shown once it's needed. */
 function isShown(view: MatchView): boolean {
-  return view.state !== 'skipped';
+  if (view.match.reset) return view.state === 'ready' || view.state === 'done';
+  return true;
 }
 
 export function roundName(which: Side, round: number, last: number): string {
@@ -71,14 +75,19 @@ function matchCard(view: MatchView, options: BracketViewOptions): HTMLElement {
   return h(
     'div',
     { class: `match state-${view.state}`, 'data-match': view.match.id },
-    view.players.map((player) => slot(view, player, options)),
-    undoable &&
-      h('button', { class: 'undo', onclick: () => options.onUndo!(view), title: 'Undo this result' }, 'Undo'),
+    h(
+      'div',
+      { class: 'match-head' },
+      h('span', null, `Match ${view.match.number}`),
+      undoable &&
+        h('button', { class: 'undo', onclick: () => options.onUndo!(view), title: 'Undo this result' }, 'Undo'),
+    ),
+    view.players.map((player, i) => slot(view, player, i, options)),
   );
 }
 
-function slot(view: MatchView, player: PlayerId | undefined, options: BracketViewOptions): HTMLElement {
-  if (player === undefined) return h('div', { class: 'slot empty' }, '—');
+function slot(view: MatchView, player: PlayerId | undefined, index: number, options: BracketViewOptions): HTMLElement {
+  if (player === undefined) return h('div', { class: 'slot empty' }, comesFrom(view, index, options));
   const name = options.names.get(player) ?? '?';
   if (view.state === 'ready' && options.onPick) {
     return h(
@@ -95,4 +104,12 @@ function slot(view: MatchView, player: PlayerId | undefined, options: BracketVie
     h('span', { class: 'name' }, name),
     won && view.state === 'done' ? h('span', { class: 'tick', 'aria-label': 'won' }, '✓') : null,
   );
+}
+
+/** "Winner of match 3" or "Loser of match 5" for a spot that isn't decided yet. */
+function comesFrom(view: MatchView, index: number, options: BracketViewOptions): string {
+  const source = view.match.slots[index];
+  if ('winnerOf' in source) return `Winner of match ${options.numbers?.get(source.winnerOf) ?? '?'}`;
+  if ('loserOf' in source) return `Loser of match ${options.numbers?.get(source.loserOf) ?? '?'}`;
+  return '—';
 }
