@@ -290,10 +290,6 @@ select {
   accent-color: var(--accent);
 }
 
-.bracket-side {
-  margin-bottom: 1.5rem;
-}
-
 .tree-scroll {
   overflow-x: auto;
   padding: 0.25rem 0.25rem 0.75rem;
@@ -313,9 +309,15 @@ select {
   opacity: 0.55;
 }
 
+.side-title {
+  position: absolute;
+  margin: 0;
+  font-size: 1.15rem;
+  white-space: nowrap;
+}
+
 .round-title {
   position: absolute;
-  top: 0;
   font-size: 0.8rem;
   font-weight: 600;
   text-transform: uppercase;

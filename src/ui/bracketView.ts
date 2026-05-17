@@ -16,60 +16,47 @@ export interface BracketViewOptions {
   canUndo?: (view: MatchView) => boolean;
 }
 
-/** Draws the winners bracket, losers bracket and grand final. */
+/**
+ * Draws the winners bracket with the losers bracket under it, and the grand
+ * final to the right of both, level between the two bracket finals.
+ */
 export function bracketView(tournament: Tournament, options: BracketViewOptions): HTMLElement {
   const views = resolve(tournament.bracket);
   options = { ...options, numbers: new Map(tournament.bracket.matches.map((m) => [m.id, m.number])) };
-  return h(
-    'div',
-    { class: 'bracket' },
-    side(views, 'W', 'Winners bracket', options),
-    side(views, 'L', 'Losers bracket', options),
-    side(views, 'F', 'Final', options),
-  );
-}
 
-// Card and gap sizes in pixels; the CSS for .tree uses the same numbers.
-const CARD_WIDTH = 190;
-const COLUMN_GAP = 44;
-const HEAD = 24;
-const SLOT = 40;
-const CARD_HEIGHT = HEAD + 2 * SLOT;
-const ROW = CARD_HEIGHT + 18;
-const TITLES = 28;
+  const winners = sideBlock(views, 'W', 'Winners bracket', 0, 0);
+  const losers = sideBlock(views, 'L', 'Losers bracket', 0, winners ? winners.height + SIDE_GAP : 0);
+  const blocks = [winners, losers].filter((b): b is Block => b !== null);
+  const leftWidth = Math.max(0, ...blocks.map((b) => b.width));
+  const placedSoFar = blocks.flatMap((b) => b.placed);
 
-function side(views: Views, which: Side, title: string, options: BracketViewOptions): HTMLElement | null {
-  const shown = [...views.values()].filter((v) => v.match.side === which && isShown(v));
-  if (shown.length === 0) return null;
-  const last = Math.max(...[...views.values()].filter((v) => v.match.side === which).map((v) => v.match.round));
-  const spots = layoutTree(shown.map((v) => v.match));
-  const columns = Math.max(...[...spots.values()].map((s) => s.column)) + 1;
-  const rows = Math.max(...[...spots.values()].map((s) => s.row)) + 1;
-  const width = columns * CARD_WIDTH + (columns - 1) * COLUMN_GAP;
-  const height = TITLES + rows * ROW;
-  const left = (column: number) => column * (CARD_WIDTH + COLUMN_GAP);
-  const top = (row: number) => TITLES + row * ROW;
+  // Line the first grand final up between the two matches that feed it.
+  const firstFinal = [...views.values()].find((v) => v.match.side === 'F' && !v.match.reset);
+  const feeders = (firstFinal?.match.slots ?? []).flatMap((source) => {
+    const id = 'winnerOf' in source ? source.winnerOf : 'loserOf' in source ? source.loserOf : undefined;
+    const card = placedSoFar.find((p) => p.view.match.id === id);
+    return card ? [card] : [];
+  });
+  const middle = feeders.length
+    ? feeders.reduce((sum, card) => sum + card.y + CARD_HEIGHT / 2, 0) / feeders.length
+    : CARD_HEIGHT / 2;
+  const finalTop = Math.max(0, middle - CARD_HEIGHT / 2 - SIDE_TITLE - TITLES);
+  const final = sideBlock(views, 'F', 'Final', leftWidth + FINAL_GAP, finalTop);
+  if (final) blocks.push(final);
 
-  const rounds = [...new Set(shown.map((v) => v.match.round))].sort((a, b) => a - b);
-  const titles = rounds.map((round, column) =>
-    h('h3', { class: 'round-title', style: `left:${left(column)}px;width:${CARD_WIDTH}px` }, roundName(which, round, last)),
-  );
-
-  // A line from each match to the spot its winner goes to in the next match.
-  const lines: string[] = [];
-  for (const view of shown) {
-    const to = spots.get(view.match.id)!;
-    view.match.slots.forEach((source, i) => {
-      const from = 'winnerOf' in source ? spots.get(source.winnerOf) : undefined;
-      if (!from) return;
-      const x1 = left(from.column) + CARD_WIDTH;
-      const y1 = top(from.row) + HEAD + SLOT;
-      const x2 = left(to.column);
-      const y2 = top(to.row) + HEAD + SLOT * (i + 0.5);
-      const xm = x2 - COLUMN_GAP / 2;
-      lines.push(`M${x1} ${y1}H${xm}V${y2}H${x2}`);
+  // Lines from the two bracket finals into the grand final.
+  const lines = blocks.flatMap((b) => b.lines);
+  const finalCard = final?.placed.find((p) => !p.view.match.reset);
+  if (finalCard) {
+    finalCard.view.match.slots.forEach((source, i) => {
+      const id = 'winnerOf' in source ? source.winnerOf : 'loserOf' in source ? source.loserOf : undefined;
+      const from = placedSoFar.find((p) => p.view.match.id === id);
+      if (from) lines.push(elbow(from.x + CARD_WIDTH, from.y + HEAD + SLOT, finalCard.x, finalCard.y + HEAD + SLOT * (i + 0.5)));
     });
   }
+
+  const width = Math.max(...blocks.map((b) => b.x + b.width));
+  const height = Math.max(...blocks.map((b) => b.y + b.height));
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('class', 'tree-lines');
   svg.setAttribute('width', String(width));
@@ -80,24 +67,106 @@ function side(views: Views, which: Side, title: string, options: BracketViewOpti
     svg.append(path);
   }
 
-  const cards = shown.map((view) => {
-    const spot = spots.get(view.match.id)!;
-    const card = matchCard(view, options);
-    card.style.left = `${left(spot.column)}px`;
-    card.style.top = `${top(spot.row)}px`;
-    return card;
-  });
-
   return h(
-    'section',
-    { class: `bracket-side side-${which}` },
-    h('h2', null, title),
+    'div',
+    { class: 'bracket tree-scroll' },
     h(
       'div',
-      { class: 'tree-scroll' },
-      h('div', { class: 'tree', style: `width:${width}px;height:${height}px` }, svg, titles, cards),
+      { class: 'tree', style: `width:${width}px;height:${height}px` },
+      svg,
+      blocks.flatMap((b) => b.labels),
+      blocks.flatMap((b) =>
+        b.placed.map((p) => {
+          const card = matchCard(p.view, options);
+          card.style.left = `${p.x}px`;
+          card.style.top = `${p.y}px`;
+          return card;
+        }),
+      ),
     ),
   );
+}
+
+// Card and gap sizes in pixels; the CSS for .tree uses the same numbers.
+const CARD_WIDTH = 190;
+const COLUMN_GAP = 44;
+const HEAD = 24;
+const SLOT = 40;
+const CARD_HEIGHT = HEAD + 2 * SLOT;
+const ROW = CARD_HEIGHT + 18;
+const SIDE_TITLE = 34;
+const TITLES = 26;
+const SIDE_GAP = 36;
+const FINAL_GAP = 80;
+
+interface Placed {
+  view: MatchView;
+  x: number;
+  y: number;
+}
+
+interface Block {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  placed: Placed[];
+  labels: HTMLElement[];
+  lines: string[];
+}
+
+/** A horizontal line out, a vertical one, then into the target. */
+function elbow(x1: number, y1: number, x2: number, y2: number): string {
+  const xm = x2 - COLUMN_GAP / 2;
+  return `M${x1} ${y1}H${xm}V${y2}H${x2}`;
+}
+
+/** Lays out one bracket as a tree, with its top-left corner at (x, y). */
+function sideBlock(views: Views, which: Side, title: string, x: number, y: number): Block | null {
+  const shown = [...views.values()].filter((v) => v.match.side === which && isShown(v));
+  if (shown.length === 0) return null;
+  const last = Math.max(...[...views.values()].filter((v) => v.match.side === which).map((v) => v.match.round));
+  const spots = layoutTree(shown.map((v) => v.match));
+  const columns = Math.max(...[...spots.values()].map((s) => s.column)) + 1;
+  const rows = Math.max(...[...spots.values()].map((s) => s.row)) + 1;
+  const left = (column: number) => x + column * (CARD_WIDTH + COLUMN_GAP);
+  const top = (row: number) => y + SIDE_TITLE + TITLES + row * ROW;
+
+  const rounds = [...new Set(shown.map((v) => v.match.round))].sort((a, b) => a - b);
+  const labels = [
+    h('h2', { class: 'side-title', style: `left:${x}px;top:${y}px` }, title),
+    ...rounds.map((round, column) =>
+      h(
+        'h3',
+        { class: 'round-title', style: `left:${left(column)}px;top:${y + SIDE_TITLE}px;width:${CARD_WIDTH}px` },
+        roundName(which, round, last),
+      ),
+    ),
+  ];
+
+  const placed = shown.map((view) => {
+    const spot = spots.get(view.match.id)!;
+    return { view, x: left(spot.column), y: top(spot.row) };
+  });
+
+  // A line from each match to the spot its winner goes to in the next match.
+  const lines: string[] = [];
+  for (const to of placed) {
+    to.view.match.slots.forEach((source, i) => {
+      const from = 'winnerOf' in source ? placed.find((p) => p.view.match.id === source.winnerOf) : undefined;
+      if (from) lines.push(elbow(from.x + CARD_WIDTH, from.y + HEAD + SLOT, to.x, to.y + HEAD + SLOT * (i + 0.5)));
+    });
+  }
+
+  return {
+    x,
+    y,
+    width: columns * CARD_WIDTH + (columns - 1) * COLUMN_GAP,
+    height: SIDE_TITLE + TITLES + rows * ROW,
+    placed,
+    labels,
+    lines,
+  };
 }
 
 /** The reset is only shown once it's needed. */
