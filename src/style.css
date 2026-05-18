@@ -464,3 +464,32 @@ select {
 .pick-hidden {
   grid-column: 1 / -1;
 }
+
+.standings {
+  margin-bottom: 1.5rem;
+  max-width: 28rem;
+}
+
+.champion {
+  font-size: 1.3rem;
+  font-weight: 700;
+  margin: 0 0 0.75rem;
+}
+
+.standings ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.standings li {
+  display: flex;
+  gap: 0.75rem;
+  padding: 0.25rem 0;
+}
+
+.standings .place {
+  min-width: 3rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}

@@ -1,5 +1,6 @@
 import type { PageFactory } from '../app';
-import { canUndo, recordResult, undoResult, type MatchView } from '../bracket/resolve';
+import { canUndo, recordResult, resolve, undoResult, type MatchView } from '../bracket/resolve';
+import { ordinal, standings } from '../bracket/standings';
 import type { Player, PlayerId } from '../players';
 import type { Tournament } from '../tournament';
 import { bracketView } from '../ui/bracketView';
@@ -49,10 +50,13 @@ export const tournamentPage: PageFactory = ({ store }, { id }) => {
       return;
     }
     const names = new Map(players.map((p) => [p.id, p.name]));
+    const final = standings(resolve(tournament.bracket));
     replaceChildren(
       el,
       h('h1', null, tournament.name),
-      h('p', { class: 'muted' }, "When a game finishes, tap the winner's name."),
+      final
+        ? standingsCard(final, names)
+        : h('p', { class: 'muted' }, "When a game finishes, tap the winner's name."),
       bracketView(tournament, {
         names,
         onPick: pick,
@@ -68,3 +72,24 @@ export const tournamentPage: PageFactory = ({ store }, { id }) => {
   ];
   return { el, dispose: () => stops.forEach((stop) => stop()) };
 };
+
+function standingsCard(list: { place: number; players: PlayerId[] }[], names: Map<PlayerId, string>): HTMLElement {
+  const [winner] = list;
+  return h(
+    'section',
+    { class: 'card standings' },
+    h('p', { class: 'champion' }, `🏆 ${winner.players.map((p) => names.get(p) ?? '?').join(', ')} won!`),
+    h(
+      'ol',
+      null,
+      list.map((s) =>
+        h(
+          'li',
+          null,
+          h('span', { class: 'place' }, s.players.length > 1 ? `=${ordinal(s.place)}` : ordinal(s.place)),
+          h('span', null, s.players.map((p) => names.get(p) ?? '?').join(', ')),
+        ),
+      ),
+    ),
+  );
+}
