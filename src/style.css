@@ -309,6 +309,16 @@ select {
   opacity: 0.55;
 }
 
+.tree-lines marker path {
+  fill: var(--accent);
+  stroke: none;
+}
+
+.tree-lines .arrow-line {
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
 .side-title {
   position: absolute;
   margin: 0;

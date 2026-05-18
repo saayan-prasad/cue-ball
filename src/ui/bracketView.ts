@@ -46,12 +46,13 @@ export function bracketView(tournament: Tournament, options: BracketViewOptions)
 
   // Lines from the two bracket finals into the grand final.
   const lines = blocks.flatMap((b) => b.lines);
+  const arrows: string[] = [];
   const finalCard = final?.placed.find((p) => !p.view.match.reset);
   if (finalCard) {
     finalCard.view.match.slots.forEach((source, i) => {
       const id = 'winnerOf' in source ? source.winnerOf : 'loserOf' in source ? source.loserOf : undefined;
       const from = placedSoFar.find((p) => p.view.match.id === id);
-      if (from) lines.push(elbow(from.x + CARD_WIDTH, from.y + HEAD + SLOT, finalCard.x, finalCard.y + HEAD + SLOT * (i + 0.5)));
+      if (from) arrows.push(elbow(from.x + CARD_WIDTH, from.y + HEAD + SLOT, finalCard.x - 2, finalCard.y + HEAD + SLOT * (i + 0.5)));
     });
   }
 
@@ -61,11 +62,11 @@ export function bracketView(tournament: Tournament, options: BracketViewOptions)
   svg.setAttribute('class', 'tree-lines');
   svg.setAttribute('width', String(width));
   svg.setAttribute('height', String(height));
-  for (const d of lines) {
-    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    path.setAttribute('d', d);
-    svg.append(path);
-  }
+  svg.innerHTML =
+    '<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">' +
+    '<path d="M0 0L10 5L0 10z"/></marker></defs>';
+  for (const d of lines) svg.append(svgPath(d));
+  for (const d of arrows) svg.append(svgPath(d, 'arrow-line'));
 
   return h(
     'div',
@@ -113,6 +114,16 @@ interface Block {
   placed: Placed[];
   labels: HTMLElement[];
   lines: string[];
+}
+
+function svgPath(d: string, className?: string): SVGPathElement {
+  const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  path.setAttribute('d', d);
+  if (className) {
+    path.setAttribute('class', className);
+    path.setAttribute('marker-end', 'url(#arrow)');
+  }
+  return path;
 }
 
 /** A horizontal line out, a vertical one, then into the target. */
