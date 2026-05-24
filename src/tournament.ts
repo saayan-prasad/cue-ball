@@ -7,9 +7,11 @@ export interface Tournament {
   id: string;
   name: string;
   createdAt: number;
-  /** Everyone in the tournament, late arrivals included. */
+  /** The draw: everyone in winners-bracket order, late arrivals included. */
   players: PlayerId[];
   bracket: Bracket;
+  /** The draw before the last mix-up, so it can be undone. */
+  previousDraw?: PlayerId[];
 }
 
 /** A name like "Tuesday 10 December". */
