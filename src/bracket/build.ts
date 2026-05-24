@@ -1,4 +1,5 @@
 import type { PlayerId } from '../players';
+import { treeRows } from './order';
 import type { Bracket, Match, MatchId, Side, Source } from './types';
 
 /**
@@ -29,7 +30,21 @@ export function buildBracket(players: readonly PlayerId[]): Bracket {
   const losersChampion = losersBracket(b, dropsByRound);
   b.add('F', 1, winnersChampion, losersChampion, 'GF1');
   b.add('F', 2, { winnerOf: 'GF1' }, { loserOf: 'GF1' }, 'GF2').reset = true;
-  return { matches: b.matches, results: [] };
+  return { matches: numberInTreeOrder(b.matches), results: [] };
+}
+
+/**
+ * Numbers the matches the way they are drawn: winners bracket, then losers
+ * bracket, then the final; round by round; top to bottom within a round.
+ */
+function numberInTreeOrder(matches: Match[]): Match[] {
+  const sides: Side[] = ['W', 'L', 'F'];
+  const ordered = sides.flatMap((side) => {
+    const own = matches.filter((m) => m.side === side);
+    const rows = treeRows(own);
+    return own.sort((a, b) => a.round - b.round || rows.get(a.id)! - rows.get(b.id)!);
+  });
+  return ordered.map((m, i) => ({ ...m, number: i + 1 }));
 }
 
 /**
