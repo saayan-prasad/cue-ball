@@ -44,15 +44,14 @@ export function bracketView(tournament: Tournament, options: BracketViewOptions)
   const final = sideBlock(views, 'F', 'Final', leftWidth + FINAL_GAP, finalTop);
   if (final) blocks.push(final);
 
-  // Lines from the two bracket finals into the grand final.
+  // Arrows from the two bracket finals into the grand final.
   const lines = blocks.flatMap((b) => b.lines);
-  const arrows: string[] = [];
   const finalCard = final?.placed.find((p) => !p.view.match.reset);
   if (finalCard) {
     finalCard.view.match.slots.forEach((source, i) => {
       const id = 'winnerOf' in source ? source.winnerOf : 'loserOf' in source ? source.loserOf : undefined;
       const from = placedSoFar.find((p) => p.view.match.id === id);
-      if (from) arrows.push(elbow(from.x + CARD_WIDTH, from.y + HEAD + SLOT, finalCard.x - 2, finalCard.y + HEAD + SLOT * (i + 0.5)));
+      if (from) lines.push(elbow(from.x + CARD_WIDTH, from.y + HEAD + SLOT, finalCard.x - 2, finalCard.y + HEAD + SLOT * (i + 0.5)));
     });
   }
 
@@ -63,10 +62,9 @@ export function bracketView(tournament: Tournament, options: BracketViewOptions)
   svg.setAttribute('width', String(width));
   svg.setAttribute('height', String(height));
   svg.innerHTML =
-    '<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">' +
+    '<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">' +
     '<path d="M0 0L10 5L0 10z"/></marker></defs>';
   for (const d of lines) svg.append(svgPath(d));
-  for (const d of arrows) svg.append(svgPath(d, 'arrow-line'));
 
   return h(
     'div',
@@ -116,13 +114,11 @@ interface Block {
   lines: string[];
 }
 
-function svgPath(d: string, className?: string): SVGPathElement {
+/** A line ending in an arrowhead. */
+function svgPath(d: string): SVGPathElement {
   const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
   path.setAttribute('d', d);
-  if (className) {
-    path.setAttribute('class', className);
-    path.setAttribute('marker-end', 'url(#arrow)');
-  }
+  path.setAttribute('marker-end', 'url(#arrow)');
   return path;
 }
 
@@ -160,12 +156,12 @@ function sideBlock(views: Views, which: Side, title: string, x: number, y: numbe
     return { view, x: left(spot.column), y: top(spot.row) };
   });
 
-  // A line from each match to the spot its winner goes to in the next match.
+  // An arrow from each match to the spot its winner goes to in the next match.
   const lines: string[] = [];
   for (const to of placed) {
     to.view.match.slots.forEach((source, i) => {
       const from = 'winnerOf' in source ? placed.find((p) => p.view.match.id === source.winnerOf) : undefined;
-      if (from) lines.push(elbow(from.x + CARD_WIDTH, from.y + HEAD + SLOT, to.x, to.y + HEAD + SLOT * (i + 0.5)));
+      if (from) lines.push(elbow(from.x + CARD_WIDTH, from.y + HEAD + SLOT, to.x - 2, to.y + HEAD + SLOT * (i + 0.5)));
     });
   }
 

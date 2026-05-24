@@ -310,13 +310,8 @@ select {
 }
 
 .tree-lines marker path {
-  fill: var(--accent);
+  fill: var(--muted);
   stroke: none;
-}
-
-.tree-lines .arrow-line {
-  stroke: var(--accent);
-  stroke-width: 2;
 }
 
 .side-title {
