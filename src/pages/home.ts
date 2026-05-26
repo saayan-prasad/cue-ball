@@ -1,5 +1,5 @@
 import type { PageFactory } from '../app';
-import type { Tournament } from '../tournament';
+import { everyone, type Tournament } from '../tournament';
 import { h, replaceChildren } from '../ui/dom';
 
 export const homePage: PageFactory = ({ store }) => {
@@ -20,7 +20,7 @@ export const homePage: PageFactory = ({ store }) => {
                   'a',
                   { class: 'card tournament-link', href: `#/t/${t.id}` },
                   h('strong', null, t.name),
-                  h('span', { class: 'muted' }, `${t.players.length} players`),
+                  h('span', { class: 'muted' }, `${everyone(t).length} players`),
                 ),
               ),
             ),

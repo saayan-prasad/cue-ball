@@ -30,6 +30,15 @@ export interface Result {
   at: number;
 }
 
+/**
+ * A player who arrived late and went straight into the losers bracket. They
+ * join the players who lose in winners-bracket round `round`.
+ */
+export interface LateLoser {
+  player: PlayerId;
+  round: number;
+}
+
 export interface Bracket {
   matches: Match[];
   results: Result[];

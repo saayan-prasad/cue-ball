@@ -31,6 +31,39 @@ export function confirmDialog(options: ConfirmOptions): Promise<boolean> {
   });
 }
 
+interface ChoiceOptions {
+  title: string;
+  message?: string | Node;
+  /** The first choice is the one Enter picks. */
+  choices: { value: string; label: string }[];
+}
+
+/** Asks the person to pick one of a few buttons. Resolves null if cancelled. */
+export function choiceDialog(options: ChoiceOptions): Promise<string | null> {
+  return new Promise((resolve) => {
+    const dialog: HTMLDialogElement = h(
+      'dialog',
+      { class: 'dialog' },
+      h(
+        'form',
+        { method: 'dialog' },
+        h('h2', null, options.title),
+        options.message ? h('div', { class: 'dialog-body' }, options.message) : null,
+        h(
+          'div',
+          { class: 'dialog-actions' },
+          cancelButton((): HTMLDialogElement => dialog),
+          options.choices.map((c, i) => h('button', { value: c.value, class: i === 0 ? 'primary' : null }, c.label)),
+        ),
+      ),
+    );
+    open(dialog, () => {
+      const picked = options.choices.find((c) => c.value === dialog.returnValue);
+      resolve(picked ? picked.value : null);
+    });
+  });
+}
+
 interface PromptOptions {
   title: string;
   label: string;

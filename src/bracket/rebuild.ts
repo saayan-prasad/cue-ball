@@ -1,7 +1,7 @@
 import type { PlayerId } from '../players';
 import { buildBracket } from './build';
 import { resolve } from './resolve';
-import type { Bracket, Result } from './types';
+import type { Bracket, LateLoser, Result } from './types';
 
 /**
  * Builds the bracket afresh for a new draw and carries over every result:
@@ -9,10 +9,19 @@ import type { Bracket, Result } from './types';
  * side. Returns undefined if any game already played has no place in the new
  * bracket, because played games must never change.
  */
-export function rebuild(old: Bracket, draw: readonly PlayerId[]): Bracket | undefined {
+export function rebuild(
+  old: Bracket,
+  draw: readonly PlayerId[],
+  lateLosers: readonly LateLoser[] = [],
+): Bracket | undefined {
   const sideOf = new Map(old.matches.map((m) => [m.id, m.side]));
   const pending: Result[] = [...old.results].sort((a, b) => a.at - b.at);
-  let next = buildBracket(draw);
+  let next: Bracket;
+  try {
+    next = buildBracket(draw, lateLosers);
+  } catch {
+    return undefined;
+  }
 
   let found = true;
   while (pending.length > 0 && found) {
@@ -52,6 +61,7 @@ export function notYetPlayed(bracket: Bracket, draw: readonly PlayerId[]): Playe
 export function mixDraw(
   bracket: Bracket,
   draw: readonly PlayerId[],
+  lateLosers: readonly LateLoser[] = [],
   random = Math.random,
 ): { draw: PlayerId[]; bracket: Bracket } | undefined {
   const movable = notYetPlayed(bracket, draw);
@@ -66,7 +76,7 @@ export function mixDraw(
     if (order.every((p, i) => p === movable[i])) continue;
     const next = [...draw];
     positions.forEach((pos, i) => (next[pos] = order[i]));
-    const rebuilt = rebuild(bracket, next);
+    const rebuilt = rebuild(bracket, next, lateLosers);
     if (rebuilt) return { draw: next, bracket: rebuilt };
   }
   return undefined;

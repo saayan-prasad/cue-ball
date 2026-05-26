@@ -1,6 +1,6 @@
 import type { PlayerId } from '../players';
 import { treeRows } from './order';
-import type { Bracket, Match, MatchId, Side, Source } from './types';
+import type { Bracket, LateLoser, Match, MatchId, Side, Source } from './types';
 
 /**
  * Builds a double-elimination bracket for players in the given order (shuffle
@@ -11,9 +11,10 @@ import type { Bracket, Match, MatchId, Side, Source } from './types';
  * so nobody waits twice in a row. Five players make two games with one
  * waiting, not a bracket of eight with three byes.
  */
-export function buildBracket(players: readonly PlayerId[]): Bracket {
+export function buildBracket(players: readonly PlayerId[], lateLosers: readonly LateLoser[] = []): Bracket {
   if (players.length < 2) throw new Error('A tournament needs at least two players.');
-  if (new Set(players).size !== players.length) throw new Error('A player is in the draw twice.');
+  const everyone = [...players, ...lateLosers.map((l) => l.player)];
+  if (new Set(everyone).size !== everyone.length) throw new Error('A player is in the draw twice.');
 
   const b = new Builder();
 
@@ -26,6 +27,11 @@ export function buildBracket(players: readonly PlayerId[]): Bracket {
     alive = next;
   }
   const winnersChampion = alive[0];
+  for (const late of lateLosers) {
+    const drops = dropsByRound[late.round - 1];
+    if (!drops) throw new Error(`There is no winners round ${late.round} for a late player to join.`);
+    drops.push({ seat: late.player });
+  }
 
   const losersChampion = losersBracket(b, dropsByRound);
   b.add('F', 1, winnersChampion, losersChampion, 'GF1');

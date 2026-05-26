@@ -1,5 +1,5 @@
 import { buildBracket } from './bracket/build';
-import type { Bracket } from './bracket/types';
+import type { Bracket, LateLoser } from './bracket/types';
 import { newId } from './ids';
 import type { PlayerId } from './players';
 
@@ -7,11 +7,13 @@ export interface Tournament {
   id: string;
   name: string;
   createdAt: number;
-  /** The draw: everyone in winners-bracket order, late arrivals included. */
+  /** The draw: everyone in the winners bracket, in order, late arrivals included. */
   players: PlayerId[];
+  /** Late arrivals who went straight into the losers bracket. */
+  lateLosers?: LateLoser[];
   bracket: Bracket;
   /** The draw before the last mix-up or late arrival, so it can be undone. */
-  undo?: { label: string; players: PlayerId[] };
+  undo?: { label: string; players: PlayerId[]; lateLosers?: LateLoser[] };
 }
 
 /** A name like "Tuesday 10 December". */
@@ -44,4 +46,9 @@ export function createTournament(
     players: draw,
     bracket: buildBracket(draw),
   };
+}
+
+/** Everyone in the tournament, including late arrivals in the losers bracket. */
+export function everyone(tournament: Tournament): PlayerId[] {
+  return [...tournament.players, ...(tournament.lateLosers ?? []).map((l) => l.player)];
 }
