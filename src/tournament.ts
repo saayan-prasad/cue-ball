@@ -10,8 +10,8 @@ export interface Tournament {
   /** The draw: everyone in winners-bracket order, late arrivals included. */
   players: PlayerId[];
   bracket: Bracket;
-  /** The draw before the last mix-up, so it can be undone. */
-  previousDraw?: PlayerId[];
+  /** The draw before the last mix-up or late arrival, so it can be undone. */
+  undo?: { label: string; players: PlayerId[] };
 }
 
 /** A name like "Tuesday 10 December". */

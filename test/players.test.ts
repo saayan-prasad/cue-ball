@@ -3,6 +3,7 @@ import {
   cleanName,
   createPlayer,
   createPlayers,
+  findByName,
   nameProblem,
   renamePlayer,
   setHidden,
@@ -65,5 +66,13 @@ describe('adding several players at once', () => {
 
   it('asks for a name when there is none', () => {
     expect(createPlayers([], ' , ')).toEqual({ created: [], rejected: [], problems: ['Enter a name.'] });
+  });
+});
+
+describe('findByName', () => {
+  it('ignores case and spaces', () => {
+    const ann = createPlayer([], 'Ann Lee');
+    expect(findByName([ann], ' ann   lee ')).toBe(ann);
+    expect(findByName([ann], 'Ann')).toBeUndefined();
   });
 });

@@ -1,12 +1,13 @@
 import type { PageFactory } from '../app';
 import { canUndo, recordResult, resolve, undoResult, type MatchView } from '../bracket/resolve';
+import { addToWinners } from '../bracket/late';
 import { mixDraw, notYetPlayed, rebuild } from '../bracket/rebuild';
 import { ordinal, standings } from '../bracket/standings';
 import type { Bracket } from '../bracket/types';
-import type { Player, PlayerId } from '../players';
+import { cleanName, createPlayer, findByName, nameProblem, setHidden, sortByName, type Player, type PlayerId } from '../players';
 import type { Tournament } from '../tournament';
 import { bracketView } from '../ui/bracketView';
-import { confirmDialog } from '../ui/dialog';
+import { confirmDialog, promptDialog } from '../ui/dialog';
 import { h, replaceChildren } from '../ui/dom';
 import { toast } from '../ui/toast';
 
@@ -15,7 +16,8 @@ export const tournamentPage: PageFactory = ({ store }, { id }) => {
   let tournament: Tournament | undefined;
   let players: Player[] = [];
 
-  const name = (id: PlayerId | undefined) => players.find((p) => p.id === id)?.name ?? '?';
+  const nameOf = (id: PlayerId | undefined) => players.find((p) => p.id === id)?.name ?? '?';
+  const name = nameOf;
 
   /** Applies a change to the latest saved tournament; shows any problem. */
   const change = async (update: (t: Tournament) => Tournament) => {
@@ -47,13 +49,14 @@ export const tournamentPage: PageFactory = ({ store }, { id }) => {
   };
 
   /** The round-1 games and waiting player among `who`, for previews. */
-  const firstRound = (bracket: Bracket, who: PlayerId[]) => {
+  const firstRound = (bracket: Bracket, who: PlayerId[], extra = new Map<PlayerId, string>()) => {
+    const name = (id: PlayerId | undefined) => (id && extra.get(id)) ?? nameOf(id);
     const lines: string[] = [];
     for (const view of resolve(bracket).values()) {
       const seats = view.match.slots.flatMap((s) => ('seat' in s ? [s.seat] : []));
       if (view.match.side !== 'W' || !seats.some((p) => who.includes(p))) continue;
       if (seats.length === 2) lines.push(`Match ${view.match.number}: ${name(seats[0])} v ${name(seats[1])}`);
-      else lines.push(`${name(seats[0])} waits, then plays in match ${view.match.number}`);
+      else lines.push(`${name(seats[0])} waits, then plays in match ${view.match.number} (round ${view.match.round})`);
     }
     return h('ul', { class: 'preview' }, lines.map((line) => h('li', null, line)));
   };
@@ -77,33 +80,76 @@ export const tournamentPage: PageFactory = ({ store }, { id }) => {
     await change((latest) => {
       const bracket = rebuild(latest.bracket, mixed.draw);
       if (!bracket) throw new Error('A game was played in the meantime. Try mixing again.');
-      return { ...latest, players: mixed.draw, bracket, previousDraw: latest.players };
+      return { ...latest, players: mixed.draw, bracket, undo: { label: 'Undo the mix', players: latest.players } };
     });
   };
 
-  const undoMix = async () => {
+  const undoChange = async () => {
+    const label = tournament?.undo?.label ?? 'Undo';
     const ok = await confirmDialog({
-      title: 'Undo the mix?',
-      message: 'The games go back to how they were before the mix.',
-      confirm: 'Undo the mix',
+      title: `${label}?`,
+      message: 'The games go back to how they were before.',
+      confirm: label,
     });
     if (!ok) return;
     await change((latest) => {
-      const bracket = latest.previousDraw && rebuild(latest.bracket, latest.previousDraw);
-      if (!bracket) throw new Error('Games played since the mix depend on it, so it can’t be undone.');
-      return { ...latest, players: latest.previousDraw!, bracket, previousDraw: undefined };
+      const bracket = latest.undo && rebuild(latest.bracket, latest.undo.players);
+      if (!bracket) throw new Error('Games played since then depend on it, so it can’t be undone.');
+      return { ...latest, players: latest.undo!.players, bracket, undo: undefined };
+    });
+  };
+
+  const addLate = async () => {
+    const t = tournament!;
+    const outside = sortByName(players.filter((p) => !t.players.includes(p.id)));
+    const typed = await promptDialog({
+      title: 'Add a late player',
+      label: 'Name',
+      confirm: 'Next',
+      suggestions: outside.map((p) => p.name),
+      check: (value) => {
+        if (!cleanName(value)) return 'Enter a name.';
+        const existing = findByName(players, value);
+        if (existing && t.players.includes(existing.id)) return `${existing.name} is already playing.`;
+        return existing ? null : nameProblem(players, value);
+      },
+    });
+    if (typed === null) return;
+    const existing = findByName(players, typed);
+    const player = existing ?? createPlayer(players, typed);
+
+    const placed = addToWinners(t.bracket, t.players, player.id);
+    if (!placed) return toast(`There’s no room for ${player.name} in the winners bracket any more.`);
+    const ok = await confirmDialog({
+      title: `Add ${player.name}?`,
+      message: h(
+        'div',
+        null,
+        h('p', null, 'They go into the winners bracket:'),
+        firstRound(placed.bracket, [player.id], new Map([[player.id, player.name]])),
+        h('p', { class: 'muted' }, 'Games already played stay as they are.'),
+      ),
+      confirm: `Add ${player.name}`,
+    });
+    if (!ok) return;
+    if (!existing) await store.savePlayer(player);
+    else if (existing.hidden) await store.savePlayer(setHidden(existing, false));
+    await change((latest) => {
+      const again = addToWinners(latest.bracket, latest.players, player.id);
+      if (!again) throw new Error('A game was played in the meantime. Try adding them again.');
+      return { ...latest, players: again.draw, bracket: again.bracket, undo: { label: `Undo adding ${player.name}`, players: latest.players } };
     });
   };
 
   const tools = (t: Tournament) => {
     const canMix = notYetPlayed(t.bracket, t.players).length >= 2;
-    const canUndoMix = t.previousDraw !== undefined && rebuild(t.bracket, t.previousDraw) !== undefined;
-    if (!canMix && !canUndoMix) return null;
+    const canUndo = t.undo !== undefined && rebuild(t.bracket, t.undo.players) !== undefined;
     return h(
       'div',
       { class: 'row tools' },
+      h('button', { onclick: addLate }, 'Add late player'),
       canMix && h('button', { onclick: mix }, 'Mix up players who haven’t played'),
-      canUndoMix && h('button', { onclick: undoMix }, 'Undo the mix'),
+      canUndo && h('button', { onclick: undoChange }, t.undo!.label),
     );
   };
 

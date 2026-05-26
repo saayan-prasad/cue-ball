@@ -78,3 +78,9 @@ export function createPlayers(
   }
   return { created, rejected, problems };
 }
+
+/** The player with this name, ignoring case and extra spaces. */
+export function findByName(players: readonly Player[], name: string): Player | undefined {
+  const lower = cleanName(name).toLocaleLowerCase();
+  return players.find((p) => p.name.toLocaleLowerCase() === lower);
+}

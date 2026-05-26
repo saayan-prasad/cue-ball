@@ -38,12 +38,23 @@ interface PromptOptions {
   confirm?: string;
   /** Returns a message to show, or null if the value is fine. */
   check?: (value: string) => string | null;
+  /** Values offered as the person types. */
+  suggestions?: string[];
 }
 
 /** Asks for one line of text. Resolves null if cancelled. */
 export function promptDialog(options: PromptOptions): Promise<string | null> {
   return new Promise((resolve) => {
-    const input = h('input', { type: 'text', value: options.value ?? '', autocomplete: 'off' });
+    const listId = `suggest-${Math.random().toString(36).slice(2)}`;
+    const input = h('input', {
+      type: 'text',
+      value: options.value ?? '',
+      autocomplete: 'off',
+      list: options.suggestions ? listId : null,
+    });
+    const datalist = options.suggestions
+      ? h('datalist', { id: listId }, options.suggestions.map((value) => h('option', { value })))
+      : null;
     const error = h('p', { class: 'error', role: 'alert' });
     const dialog: HTMLDialogElement = h(
       'dialog',
@@ -63,6 +74,7 @@ export function promptDialog(options: PromptOptions): Promise<string | null> {
         },
         h('h2', null, options.title),
         h('label', { class: 'field' }, h('span', null, options.label), input),
+        datalist,
         error,
         h(
           'div',
