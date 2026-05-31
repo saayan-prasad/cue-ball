@@ -3,9 +3,10 @@ import type { Bracket, Match, MatchId, Result, Source } from './types';
 
 /**
  * waiting: someone in it isn't known yet; ready: can be played; done: has a
- * result; skipped: the grand final reset when it isn't needed.
+ * result; forfeit: someone in it has withdrawn, so the other goes through;
+ * skipped: the grand final reset when it isn't needed.
  */
-export type MatchState = 'waiting' | 'ready' | 'done' | 'skipped';
+export type MatchState = 'waiting' | 'ready' | 'done' | 'forfeit' | 'skipped';
 
 export interface MatchView {
   match: Match;
@@ -20,7 +21,7 @@ export interface MatchView {
 export type Views = Map<MatchId, MatchView>;
 
 export function isDecided(view: MatchView): boolean {
-  return view.state === 'done';
+  return view.state === 'done' || view.state === 'forfeit';
 }
 
 /**
@@ -31,6 +32,7 @@ export function isDecided(view: MatchView): boolean {
 export function resolve(bracket: Bracket): Views {
   const byId = new Map(bracket.matches.map((m) => [m.id, m]));
   const results = new Map(bracket.results.map((r) => [r.match, r]));
+  const withdrawn = new Set(bracket.withdrawn ?? []);
   const views: Views = new Map();
   const visiting = new Set<MatchId>();
 
@@ -41,7 +43,7 @@ export function resolve(bracket: Bracket): Views {
     if (!match) throw new Error(`No match ${id}`);
     if (visiting.has(id)) throw new Error(`Match ${id} depends on itself`);
     visiting.add(id);
-    const result = decide(match, players(match), results.get(id));
+    const result = decide(match, players(match), results.get(id), withdrawn);
     visiting.delete(id);
     views.set(id, result);
     return result;
@@ -68,12 +70,22 @@ export function resolve(bracket: Bracket): Views {
   return views;
 }
 
-function decide(match: Match, players: MatchView['players'] | 'skipped', result?: Result): MatchView {
+function decide(
+  match: Match,
+  players: MatchView['players'] | 'skipped',
+  result: Result | undefined,
+  withdrawn: ReadonlySet<PlayerId>,
+): MatchView {
   if (players === 'skipped') return { match, players: [undefined, undefined], state: 'skipped' };
   const [a, b] = players;
   if (a === undefined || b === undefined) return { match, players, state: 'waiting' };
   if (result && sameMatchup(result, a, b)) {
     return { match, players, state: 'done', winner: result.winner, loser: result.loser, result };
+  }
+  if (withdrawn.has(a) || withdrawn.has(b)) {
+    // If both have gone, the first goes through, to forfeit their next game too.
+    const loser = withdrawn.has(b) ? b : a;
+    return { match, players, state: 'forfeit', winner: loser === a ? b : a, loser };
   }
   return { match, players, state: 'ready' };
 }
@@ -89,7 +101,7 @@ export function champion(views: Views): PlayerId | undefined {
   if (reset.state === 'skipped') {
     return views.get((reset.match.slots[0] as { winnerOf: MatchId }).winnerOf)?.winner;
   }
-  return reset.state === 'done' ? reset.winner : undefined;
+  return isDecided(reset) ? reset.winner : undefined;
 }
 
 /** Records that `winner` won a match that is ready to be played. */
@@ -135,4 +147,38 @@ export function canUndo(bracket: Bracket, matchId: MatchId): boolean {
 export function undoResult(bracket: Bracket, matchId: MatchId): Bracket {
   if (!canUndo(bracket, matchId)) throw new Error('Undo the later games that depend on this one first.');
   return withoutResult(bracket, matchId);
+}
+
+/** Players still in: not knocked out and not withdrawn. Nobody once it's over. */
+export function stillIn(bracket: Bracket, everyone: readonly PlayerId[]): PlayerId[] {
+  const views = resolve(bracket);
+  if (champion(views)) return [];
+  const out = new Set(bracket.withdrawn ?? []);
+  for (const v of views.values()) {
+    if (isDecided(v) && v.match.side !== 'W' && v.loser) {
+      // Losing in the losers bracket is the second loss. In the grand final
+      // only the losers-bracket champion can be knocked out before the end.
+      if (v.match.side === 'L' || v.loser === v.players[1]) out.add(v.loser);
+    }
+  }
+  return everyone.filter((p) => !out.has(p));
+}
+
+export function withdraw(bracket: Bracket, player: PlayerId): Bracket {
+  if (bracket.withdrawn?.includes(player)) return bracket;
+  return { ...bracket, withdrawn: [...(bracket.withdrawn ?? []), player] };
+}
+
+/** Takes back a withdrawal, unless games played since depend on it. */
+export function canReturn(bracket: Bracket, player: PlayerId): boolean {
+  return (bracket.withdrawn ?? []).includes(player) && isConsistent(returned(bracket, player));
+}
+
+export function returnPlayer(bracket: Bracket, player: PlayerId): Bracket {
+  if (!canReturn(bracket, player)) throw new Error('Games played since they left depend on it.');
+  return returned(bracket, player);
+}
+
+function returned(bracket: Bracket, player: PlayerId): Bracket {
+  return { ...bracket, withdrawn: (bracket.withdrawn ?? []).filter((p) => p !== player) };
 }

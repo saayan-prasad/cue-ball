@@ -1,6 +1,6 @@
 import type { PlayerId } from '../players';
 import { buildBracket } from './build';
-import { resolve } from './resolve';
+import { isDecided, resolve } from './resolve';
 import type { Bracket, LateLoser, Result } from './types';
 
 /**
@@ -18,7 +18,7 @@ export function rebuild(
   const pending: Result[] = [...old.results].sort((a, b) => a.at - b.at);
   let next: Bracket;
   try {
-    next = buildBracket(draw, lateLosers);
+    next = { ...buildBracket(draw, lateLosers), withdrawn: old.withdrawn };
   } catch {
     return undefined;
   }
@@ -44,12 +44,12 @@ export function rebuild(
   return pending.length === 0 ? next : undefined;
 }
 
-/** Players whose first winners-bracket game hasn't been played. */
+/** Players whose first winners-bracket game hasn't been played (or forfeited). */
 export function notYetPlayed(bracket: Bracket, draw: readonly PlayerId[]): PlayerId[] {
   const views = [...resolve(bracket).values()];
   return draw.filter((player) => {
     const first = views.find((v) => v.match.side === 'W' && v.match.slots.some((s) => 'seat' in s && s.seat === player));
-    return first !== undefined && first.state !== 'done';
+    return first !== undefined && !isDecided(first);
   });
 }
 

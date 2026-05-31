@@ -1,5 +1,15 @@
 import type { PageFactory } from '../app';
-import { canUndo, recordResult, resolve, undoResult, type MatchView } from '../bracket/resolve';
+import {
+  canReturn,
+  canUndo,
+  recordResult,
+  resolve,
+  returnPlayer,
+  stillIn,
+  undoResult,
+  withdraw,
+  type MatchView,
+} from '../bracket/resolve';
 import { addToLosers, addToWinners } from '../bracket/late';
 import { mixDraw, notYetPlayed, rebuild } from '../bracket/rebuild';
 import { ordinal, standings } from '../bracket/standings';
@@ -178,6 +188,28 @@ export const tournamentPage: PageFactory = ({ store }, { id }) => {
     });
   };
 
+  const withdrawPlayer = async () => {
+    const t = tournament!;
+    const inIt = stillIn(t.bracket, everyone(t));
+    const picked = await choiceDialog({
+      title: 'Who is leaving?',
+      message: 'Their games that haven’t been played are given to their opponents.',
+      choices: sortByName(inIt.map((id) => ({ id, name: name(id) }))).map((p) => ({ value: p.id, label: p.name })),
+      list: true,
+    });
+    if (!picked) return;
+    await change((latest) => ({ ...latest, bracket: withdraw(latest.bracket, picked) }));
+  };
+
+  const bringBack = async (player: PlayerId) => {
+    const ok = await confirmDialog({
+      title: `Bring ${name(player)} back?`,
+      message: 'Their games that were given away go back to not played.',
+      confirm: 'Bring them back',
+    });
+    if (ok) await change((latest) => ({ ...latest, bracket: returnPlayer(latest.bracket, player) }));
+  };
+
   const tools = (t: Tournament) => {
     const canMix = notYetPlayed(t.bracket, t.players).length >= 2;
     const canUndo = t.undo !== undefined && rebuild(t.bracket, t.undo.players, t.undo.lateLosers) !== undefined;
@@ -187,6 +219,10 @@ export const tournamentPage: PageFactory = ({ store }, { id }) => {
       h('button', { onclick: addLate }, 'Add late player'),
       canMix && h('button', { onclick: mix }, 'Mix up players who haven’t played'),
       canUndo && h('button', { onclick: undoChange }, t.undo!.label),
+      h('button', { onclick: withdrawPlayer }, 'Withdraw a player'),
+      (t.bracket.withdrawn ?? [])
+        .filter((p) => canReturn(t.bracket, p))
+        .map((p) => h('button', { onclick: () => bringBack(p) }, `Bring back ${name(p)}`)),
     );
   };
 

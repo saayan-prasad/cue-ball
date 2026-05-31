@@ -217,12 +217,14 @@ function slot(view: MatchView, player: PlayerId | undefined, index: number, opti
     );
   }
   const won = view.winner === player;
-  const lost = view.state === 'done' && view.loser === player;
+  const lost = (view.state === 'done' || view.state === 'forfeit') && view.loser === player;
+  const left = view.state === 'forfeit' && view.loser === player;
   return h(
     'div',
     { class: `slot${won ? ' won' : ''}${lost ? ' lost' : ''}` },
     h('span', { class: 'name' }, name),
     won && view.state === 'done' ? h('span', { class: 'tick', 'aria-label': 'won' }, '✓') : null,
+    left ? h('span', { class: 'note' }, 'withdrew') : null,
   );
 }
 

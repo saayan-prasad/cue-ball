@@ -497,3 +497,27 @@ select {
   margin: 0.4rem 0 0.8rem;
   padding-left: 1.2rem;
 }
+
+.choice-list {
+  display: grid;
+  gap: 0.4rem;
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+.choice-list button {
+  justify-content: flex-start;
+}
+
+.slot .note {
+  /* inline-block stops the loser's strike-through running through the note */
+  display: inline-block;
+  font-size: 0.75rem;
+  color: var(--muted);
+  text-decoration: none;
+  font-style: italic;
+}
+
+.match.state-forfeit {
+  border-left-color: transparent;
+}

@@ -36,6 +36,8 @@ interface ChoiceOptions {
   message?: string | Node;
   /** The first choice is the one Enter picks. */
   choices: { value: string; label: string }[];
+  /** Show the choices as a list, for picking from many. */
+  list?: boolean;
 }
 
 /** Asks the person to pick one of a few buttons. Resolves null if cancelled. */
@@ -49,11 +51,14 @@ export function choiceDialog(options: ChoiceOptions): Promise<string | null> {
         { method: 'dialog' },
         h('h2', null, options.title),
         options.message ? h('div', { class: 'dialog-body' }, options.message) : null,
+        options.list &&
+          h('div', { class: 'choice-list' }, options.choices.map((c) => h('button', { value: c.value }, c.label))),
         h(
           'div',
           { class: 'dialog-actions' },
           cancelButton((): HTMLDialogElement => dialog),
-          options.choices.map((c, i) => h('button', { value: c.value, class: i === 0 ? 'primary' : null }, c.label)),
+          !options.list &&
+            options.choices.map((c, i) => h('button', { value: c.value, class: i === 0 ? 'primary' : null }, c.label)),
         ),
       ),
     );

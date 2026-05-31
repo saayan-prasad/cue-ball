@@ -42,4 +42,6 @@ export interface LateLoser {
 export interface Bracket {
   matches: Match[];
   results: Result[];
+  /** Players who left early: they lose every game they haven't played. */
+  withdrawn?: PlayerId[];
 }
