@@ -5,11 +5,13 @@ import { notFoundPage } from './pages/notFound';
 import { playersPage } from './pages/players';
 import { tournamentPage } from './pages/tournament';
 import { parseRoute, type Route, type RouteName } from './router';
+import type { Accounts } from './account';
 import type { Store } from './store/store';
 import { h, replaceChildren } from './ui/dom';
 
 export interface AppContext {
   store: Store;
+  accounts: Accounts;
 }
 
 export interface Page {

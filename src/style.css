@@ -521,3 +521,14 @@ select {
 .match.state-forfeit {
   border-left-color: transparent;
 }
+
+.badge {
+  display: inline-block;
+  margin-bottom: 1rem;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.85rem;
+  font-weight: 600;
+}

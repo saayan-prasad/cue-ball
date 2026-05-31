@@ -12,6 +12,10 @@ export interface Tournament {
   /** Late arrivals who went straight into the losers bracket. */
   lateLosers?: LateLoser[];
   bracket: Bracket;
+  /** Finished tournaments are locked: nothing can change, and they count for ratings. */
+  locked?: boolean;
+  /** When it was first finished; the unlock window runs from here. */
+  finishedAt?: number;
   /** The draw before the last mix-up or late arrival, so it can be undone. */
   undo?: { label: string; players: PlayerId[]; lateLosers?: LateLoser[] };
 }

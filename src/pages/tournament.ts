@@ -15,23 +15,29 @@ import { mixDraw, notYetPlayed, rebuild } from '../bracket/rebuild';
 import { ordinal, standings } from '../bracket/standings';
 import type { Bracket } from '../bracket/types';
 import { cleanName, createPlayer, findByName, nameProblem, setHidden, sortByName, type Player, type PlayerId } from '../players';
+import { canEdit } from '../account';
+import { canUnlock, finish, unlock, unlockableUntil } from '../lock';
 import { everyone, type Tournament } from '../tournament';
 import { bracketView } from '../ui/bracketView';
 import { choiceDialog, confirmDialog, promptDialog } from '../ui/dialog';
 import { h, replaceChildren } from '../ui/dom';
 import { toast } from '../ui/toast';
 
-export const tournamentPage: PageFactory = ({ store }, { id }) => {
+export const tournamentPage: PageFactory = ({ store, accounts }, { id }) => {
   const el = h('section');
   let tournament: Tournament | undefined;
   let players: Player[] = [];
+  let account = accounts.current();
 
   const name = (id: PlayerId | undefined) => players.find((p) => p.id === id)?.name ?? '?';
 
   /** Applies a change to the latest saved tournament; shows any problem. */
   const change = async (update: (t: Tournament) => Tournament) => {
     try {
-      await store.updateTournament(id, update);
+      await store.updateTournament(id, (latest) => {
+        if (latest.locked) throw new Error('This tournament is finished and locked.');
+        return update(latest);
+      });
     } catch (e) {
       toast((e as Error).message);
     }
@@ -226,30 +232,77 @@ export const tournamentPage: PageFactory = ({ store }, { id }) => {
     );
   };
 
+  const finishIt = async () => {
+    const ok = await confirmDialog({
+      title: 'Finish and lock the tournament?',
+      message:
+        'Nothing can be changed once it’s locked, and the results count towards ratings. ' +
+        'If something is wrong, it can be unlocked again for the next 24 hours.',
+      confirm: 'Finish and lock',
+    });
+    if (ok) await change((latest) => finish(latest));
+  };
+
+  const unlockIt = async () => {
+    const ok = await confirmDialog({
+      title: 'Unlock the tournament?',
+      message: 'Results can be changed again. Its games stop counting towards ratings until it’s locked again.',
+      confirm: 'Unlock',
+    });
+    if (!ok) return;
+    try {
+      await store.updateTournament(id, (latest) => unlock(latest, account));
+    } catch (e) {
+      toast((e as Error).message);
+    }
+  };
+
+  const lockPanel = (t: Tournament) => {
+    if (!t.locked) {
+      if (!canEdit(account)) return null;
+      return h(
+        'div',
+        { class: 'row tools' },
+        h('button', { class: 'primary', onclick: finishIt }, 'Finish and lock'),
+        h('span', { class: 'muted' }, 'Lock it when everyone agrees the results are right.'),
+      );
+    }
+    if (!canUnlock(t, account)) return null;
+    const until = unlockableUntil(t);
+    const note =
+      account.role === 'owner'
+        ? 'As the owner you can unlock it at any time.'
+        : `It can be unlocked until ${new Date(until!).toLocaleString(undefined, { weekday: 'long', hour: 'numeric', minute: '2-digit' })}.`;
+    return h('div', { class: 'row tools' }, h('button', { onclick: unlockIt }, 'Unlock'), h('span', { class: 'muted' }, note));
+  };
+
   const render = () => {
     if (!tournament) {
       replaceChildren(el, h('h1', null, 'Tournament not found'), h('a', { href: '#/' }, 'Back to the tournaments'));
       return;
     }
+    const t = tournament;
     const names = new Map(players.map((p) => [p.id, p.name]));
-    const final = standings(resolve(tournament.bracket));
+    const final = standings(resolve(t.bracket));
+    const editable = canEdit(account) && !t.locked;
     replaceChildren(
       el,
-      h('h1', null, tournament.name),
-      final
-        ? standingsCard(final, names)
-        : h('p', { class: 'muted' }, "When a game finishes, tap the winner's name."),
-      !final && tools(tournament),
-      bracketView(tournament, {
+      h('div', { class: 'row' }, h('h1', null, t.name), t.locked && h('span', { class: 'badge' }, '🔒 Locked')),
+      final && standingsCard(final, names),
+      final && lockPanel(t),
+      !final && editable && h('p', { class: 'muted' }, "When a game finishes, tap the winner's name."),
+      !final && editable && tools(t),
+      bracketView(t, {
         names,
-        onPick: pick,
-        onUndo: undo,
-        canUndo: (view) => canUndo(tournament!.bracket, view.match.id),
+        onPick: editable ? pick : undefined,
+        onUndo: editable ? undo : undefined,
+        canUndo: (view) => canUndo(t.bracket, view.match.id),
       }),
     );
   };
 
   const stops = [
+    accounts.watch((latest) => ((account = latest), render())),
     store.watchPlayers((latest) => ((players = latest), render())),
     store.watchTournament(id, (latest) => ((tournament = latest), render())),
   ];
