@@ -1,4 +1,6 @@
 import type { PageFactory } from '../app';
+import { computeRatings, ratingSystem } from '../ratings';
+import type { Rating } from '../ratings/types';
 import { createPlayers, nameProblem, renamePlayer, setHidden, sortByName, type Player } from '../players';
 import { h, replaceChildren } from '../ui/dom';
 import { promptDialog } from '../ui/dialog';
@@ -6,6 +8,8 @@ import { promptDialog } from '../ui/dialog';
 export const playersPage: PageFactory = ({ store }) => {
   let players: Player[] = [];
   let showHidden = false;
+  let ratings = new Map<string, Rating>();
+  let byRating = false;
 
   const input = h('input', { type: 'text', placeholder: 'Name, or several: Ann, Bob, Cat', autocomplete: 'off', 'aria-label': 'New player name' });
   const error = h('p', { class: 'error', role: 'alert' });
@@ -38,6 +42,7 @@ export const playersPage: PageFactory = ({ store }) => {
       { class: 'player-row' },
       h('span', { class: 'player-name' }, player.name),
       h('span', { class: 'spacer' }),
+      ratingBadge(ratings.get(player.id)),
       h('button', { class: 'link', onclick: () => rename(player) }, 'Rename'),
       h(
         'button',
@@ -48,6 +53,7 @@ export const playersPage: PageFactory = ({ store }) => {
 
   const render = () => {
     const sorted = sortByName(players);
+    if (byRating) sorted.sort((a, b) => (ratings.get(b.id)?.rating ?? -1) - (ratings.get(a.id)?.rating ?? -1));
     const active = sorted.filter((p) => !p.hidden);
     const hidden = sorted.filter((p) => p.hidden);
     replaceChildren(
@@ -69,6 +75,20 @@ export const playersPage: PageFactory = ({ store }) => {
     );
   };
 
+  const sortToggle = h('button', {
+    class: 'link',
+    onclick: () => {
+      byRating = !byRating;
+      sortToggle.textContent = byRating ? 'Sort by name' : 'Sort by rating';
+      render();
+    },
+  }, 'Sort by rating');
+
+  const stopTournaments = store.watchTournaments((tournaments) => {
+    ratings = computeRatings(tournaments);
+    render();
+  });
+
   const stop = store.watchPlayers((latest) => {
     players = latest;
     render();
@@ -86,8 +106,28 @@ export const playersPage: PageFactory = ({ store }) => {
       ),
       h('form', { class: 'row add-player', onsubmit: add }, input, h('button', { class: 'primary' }, 'Add player')),
       error,
+      h('div', { class: 'row' }, h('span', { class: 'spacer' }), sortToggle),
       list,
+      h(
+        'p',
+        { class: 'muted small' },
+        `Ratings use ${ratingSystem.name} and only count finished (locked) tournaments. `,
+        'Everyone starts at 1500. A rating marked “new” is based on fewer than 10 games.',
+      ),
     ),
-    dispose: stop,
+    dispose: () => {
+      stop();
+      stopTournaments();
+    },
   };
 };
+
+function ratingBadge(rating: Rating | undefined): HTMLElement {
+  if (!rating) return h('span', { class: 'rating muted', title: 'No finished games yet' }, '—');
+  return h(
+    'span',
+    { class: `rating${rating.provisional ? ' provisional' : ''}`, title: `${rating.games} games` },
+    String(Math.round(rating.rating)),
+    rating.provisional ? h('span', { class: 'new' }, 'new') : null,
+  );
+}
