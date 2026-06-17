@@ -306,7 +306,14 @@ export const tournamentPage: PageFactory = ({ store, accounts }, { id }) => {
     const editable = canEdit(account) && !t.locked;
     replaceChildren(
       el,
-      h('div', { class: 'row' }, h('h1', null, t.name), t.locked && h('span', { class: 'badge' }, '🔒 Locked')),
+      h(
+        'div',
+        { class: 'row' },
+        h('h1', null, t.name),
+        t.locked && h('span', { class: 'badge' }, '🔒 Locked'),
+        h('span', { class: 'spacer' }),
+        h('a', { class: 'button', href: `#/t/${t.id}/display` }, 'Big screen'),
+      ),
       final && standingsCard(final, names),
       final && lockPanel(t),
       !final && editable && h('p', { class: 'muted' }, "When a game finishes, tap the winner's name."),

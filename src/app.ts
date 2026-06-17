@@ -1,4 +1,5 @@
 import { APP_NAME } from './config';
+import { displayPage } from './pages/display';
 import { homePage } from './pages/home';
 import { newTournamentPage } from './pages/newTournament';
 import { notFoundPage } from './pages/notFound';
@@ -27,6 +28,7 @@ const pages: Record<RouteName, PageFactory> = {
   players: playersPage,
   newTournament: newTournamentPage,
   tournament: tournamentPage,
+  display: displayPage,
   notFound: notFoundPage,
 };
 
@@ -44,6 +46,8 @@ export function startApp(root: HTMLElement, ctx: AppContext): void {
     current?.dispose?.();
     current = pages[route.name](ctx, route.params);
     replaceChildren(main, current.el);
+    // The big-screen view fills the whole window, without the top bar.
+    document.body.classList.toggle('big-screen', route.name === 'display');
     renderNav(nav, route);
     window.scrollTo(0, 0);
   };

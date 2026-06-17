@@ -561,3 +561,71 @@ select {
   padding-top: 1rem;
   border-top: 1px solid var(--line);
 }
+
+/* Big screen: dark, no top bar, the bracket scaled to fit. */
+body.big-screen {
+  --bg: #101714;
+  --surface: #1b2420;
+  --text: #f1f5f2;
+  --muted: #9aa8a1;
+  --line: #2d3833;
+  --accent: #3fbf7f;
+  --accent-soft: #1f3a2d;
+  background: var(--bg);
+}
+
+body.big-screen .topbar {
+  display: none;
+}
+
+body.big-screen .page {
+  max-width: none;
+  padding: 1rem;
+}
+
+.display-head {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.display-head h1 {
+  margin: 0;
+  font-size: 2rem;
+}
+
+.display-head .champion {
+  margin: 0;
+  font-size: 1.6rem;
+}
+
+.display-close {
+  color: var(--muted);
+  text-decoration: none;
+  font-size: 1.5rem;
+  padding: 0.25rem 0.6rem;
+}
+
+.display-standings {
+  list-style: none;
+  display: flex;
+  gap: 2rem;
+  padding: 0;
+  margin: 0.5rem 0 0;
+  font-size: 1.2rem;
+  color: var(--muted);
+}
+
+.display-bracket {
+  margin-top: 1rem;
+  overflow: hidden;
+}
+
+.display-bracket .tree-scroll {
+  overflow: visible;
+  padding: 0;
+}
+
+.display-bracket .tree {
+  transform-origin: top left;
+}
