@@ -22,6 +22,7 @@ import { bracketView } from '../ui/bracketView';
 import { navigate } from '../router';
 import { choiceDialog, confirmDialog, promptDialog } from '../ui/dialog';
 import { h, replaceChildren } from '../ui/dom';
+import { qrCode, shareLink } from '../ui/share';
 import { toast } from '../ui/toast';
 
 export const tournamentPage: PageFactory = ({ store, accounts }, { id }) => {
@@ -277,6 +278,40 @@ export const tournamentPage: PageFactory = ({ store, accounts }, { id }) => {
     return h('div', { class: 'row tools' }, h('button', { onclick: unlockIt }, 'Unlock'), h('span', { class: 'muted' }, note));
   };
 
+  const share = async () => {
+    const link = shareLink(id);
+    const copy = h('button', {
+      type: 'button',
+      onclick: async () => {
+        try {
+          await navigator.clipboard.writeText(link);
+          copy.textContent = 'Copied';
+        } catch {
+          toast('Couldn’t copy. Select the link and copy it instead.');
+        }
+      },
+    }, 'Copy link');
+    await confirmDialog({
+      title: 'Share this tournament',
+      message: h(
+        'div',
+        { class: 'share' },
+        qrCode(link),
+        h('p', null, 'Scan the code, or send the link:'),
+        h('div', { class: 'row' }, h('input', { type: 'text', value: link, readonly: true, class: 'share-link', onfocus: (e: Event) => (e.target as HTMLInputElement).select() }), copy),
+        !store.online &&
+          h(
+            'p',
+            { class: 'muted small' },
+            'For now everything is saved on this device only, so the link only works here. ',
+            'Once the app has an online backend, anyone who opens it will see the bracket update live.',
+          ),
+      ),
+      confirm: 'Done',
+      cancel: false,
+    });
+  };
+
   const remove = async () => {
     const ok = await confirmDialog({
       title: 'Delete this tournament?',
@@ -312,6 +347,7 @@ export const tournamentPage: PageFactory = ({ store, accounts }, { id }) => {
         h('h1', null, t.name),
         t.locked && h('span', { class: 'badge' }, '🔒 Locked'),
         h('span', { class: 'spacer' }),
+        h('button', { onclick: share }, 'Share'),
         h('a', { class: 'button', href: `#/t/${t.id}/display` }, 'Big screen'),
       ),
       final && standingsCard(final, names),

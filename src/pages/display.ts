@@ -4,6 +4,7 @@ import { ordinal, standings } from '../bracket/standings';
 import type { Player } from '../players';
 import type { Tournament } from '../tournament';
 import { bracketView } from '../ui/bracketView';
+import { qrCode, shareLink } from '../ui/share';
 import { h, replaceChildren } from '../ui/dom';
 
 /**
@@ -42,6 +43,8 @@ export const displayPage: PageFactory = ({ store }, { id }) => {
         h('h1', null, tournament.name),
         final && h('p', { class: 'champion' }, `🏆 ${final[0].players.map((p) => names.get(p)).join(', ')} won!`),
         h('span', { class: 'spacer' }),
+        // Only worth scanning when other phones can see the same data.
+        store.online && h('div', { class: 'display-qr' }, qrCode(shareLink(id)), h('span', null, 'Follow on your phone')),
         h('a', { class: 'display-close', href: `#/t/${id}`, title: 'Leave the big screen' }, '✕'),
       ),
       final &&

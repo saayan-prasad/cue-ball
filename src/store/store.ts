@@ -9,6 +9,12 @@ export type Unsubscribe = () => void;
  * methods. Every method is asynchronous because a backend's will be.
  */
 export interface Store {
+  /**
+   * True if other devices see the same data. Browser storage is this
+   * device only, so a shared link only works here.
+   */
+  readonly online: boolean;
+
   /** All players, hidden ones included. */
   players(): Promise<Player[]>;
   savePlayer(player: Player): Promise<void>;

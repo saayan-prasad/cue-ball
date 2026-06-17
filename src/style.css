@@ -629,3 +629,31 @@ body.big-screen .page {
 .display-bracket .tree {
   transform-origin: top left;
 }
+
+.share .qr {
+  width: min(60vw, 14rem);
+  margin: 0 auto 0.75rem;
+}
+
+.share-link {
+  flex: 1;
+  min-width: 0;
+}
+
+.qr svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 6px;
+}
+
+.display-qr {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--muted);
+}
+
+.display-qr .qr {
+  width: 6rem;
+}

@@ -4,7 +4,8 @@ interface ConfirmOptions {
   title: string;
   message?: string | Node;
   confirm?: string;
-  cancel?: string;
+  /** Set to false for a dialog that only tells something, with one button. */
+  cancel?: string | false;
   danger?: boolean;
 }
 
@@ -22,7 +23,7 @@ export function confirmDialog(options: ConfirmOptions): Promise<boolean> {
         h(
           'div',
           { class: 'dialog-actions' },
-          cancelButton((): HTMLDialogElement => dialog, options.cancel),
+          options.cancel !== false && cancelButton((): HTMLDialogElement => dialog, options.cancel),
           h('button', { value: 'ok', class: options.danger ? 'danger' : 'primary', autofocus: true }, options.confirm ?? 'OK'),
         ),
       ),

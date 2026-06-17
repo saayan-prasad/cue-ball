@@ -12,6 +12,7 @@ const TOURNAMENTS = PREFIX + 'tournaments';
 
 /** Keeps everything in the browser's local storage, on this device only. */
 export class LocalStore implements Store {
+  readonly online = false;
   private listeners = new Map<string, Set<() => void>>();
 
   constructor(private storage: KeyValueStorage = localStorage) {
