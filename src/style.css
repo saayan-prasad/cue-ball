@@ -11,6 +11,7 @@
   --radius: 10px;
   --shadow: 0 1px 2px rgb(0 0 0 / 8%), 0 1px 6px rgb(0 0 0 / 5%);
 
+  color-scheme: light dark;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   line-height: 1.4;
   color: var(--text);
@@ -656,4 +657,66 @@ body.big-screen .page {
 
 .display-qr .qr {
   width: 6rem;
+}
+
+/* Dark mode follows the phone or computer's setting. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #121815;
+    --surface: #1c2521;
+    --text: #e9efeb;
+    --muted: #97a39d;
+    --line: #2e3934;
+    --accent: #3fbf7f;
+    --accent-text: #08140e;
+    --accent-soft: #1d3529;
+    --danger: #ff8a80;
+    --shadow: 0 1px 2px rgb(0 0 0 / 40%);
+  }
+
+  .topbar {
+    background: #0d3b26;
+    color: #e9efeb;
+  }
+
+  .toast {
+    background: #e9efeb;
+    color: #121815;
+  }
+}
+
+/* Phones: less padding, smaller headings, buttons that wrap neatly. */
+@media (max-width: 600px) {
+  .topbar {
+    gap: 0.75rem;
+    padding: 0.6rem 0.8rem;
+  }
+
+  .nav a {
+    padding: 0.3rem 0.55rem;
+  }
+
+  .page {
+    padding: 1rem 0.8rem 3rem;
+  }
+
+  h1 {
+    font-size: 1.35rem;
+  }
+
+  .tools button {
+    flex: 1 1 auto;
+  }
+
+  .pick-list {
+    grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  }
+
+  .add-player input {
+    max-width: none;
+  }
+
+  .display-head h1 {
+    font-size: 1.3rem;
+  }
 }
