@@ -1,3 +1,4 @@
+import { canEdit } from '../account';
 import type { PageFactory } from '../app';
 import {
   canReturn,
@@ -15,10 +16,10 @@ import { mixDraw, notYetPlayed, rebuild } from '../bracket/rebuild';
 import { ordinal, standings } from '../bracket/standings';
 import type { Bracket } from '../bracket/types';
 import { cleanName, createPlayer, findByName, nameProblem, setHidden, sortByName, type Player, type PlayerId } from '../players';
-import { canEdit } from '../account';
 import { canUnlock, finish, unlock, unlockableUntil } from '../lock';
 import { everyone, type Tournament } from '../tournament';
 import { bracketView } from '../ui/bracketView';
+import { navigate } from '../router';
 import { choiceDialog, confirmDialog, promptDialog } from '../ui/dialog';
 import { h, replaceChildren } from '../ui/dom';
 import { toast } from '../ui/toast';
@@ -276,6 +277,24 @@ export const tournamentPage: PageFactory = ({ store, accounts }, { id }) => {
     return h('div', { class: 'row tools' }, h('button', { onclick: unlockIt }, 'Unlock'), h('span', { class: 'muted' }, note));
   };
 
+  const remove = async () => {
+    const ok = await confirmDialog({
+      title: 'Delete this tournament?',
+      message: 'All its results are lost. This can’t be undone.',
+      confirm: 'Delete',
+      danger: true,
+    });
+    if (!ok) return;
+    try {
+      const latest = await store.tournament(id);
+      if (latest?.locked) throw new Error('Unlock the tournament before deleting it.');
+      await store.deleteTournament(id);
+      navigate('');
+    } catch (e) {
+      toast((e as Error).message);
+    }
+  };
+
   const render = () => {
     if (!tournament) {
       replaceChildren(el, h('h1', null, 'Tournament not found'), h('a', { href: '#/' }, 'Back to the tournaments'));
@@ -298,6 +317,7 @@ export const tournamentPage: PageFactory = ({ store, accounts }, { id }) => {
         onUndo: editable ? undo : undefined,
         canUndo: (view) => canUndo(t.bracket, view.match.id),
       }),
+      editable && h('div', { class: 'danger-zone' }, h('button', { class: 'danger', onclick: remove }, 'Delete this tournament')),
     );
   };
 
