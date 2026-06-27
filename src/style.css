@@ -581,10 +581,20 @@ select {
   font-size: 0.85rem;
 }
 
-.danger-zone {
+.more-options {
   margin-top: 2.5rem;
-  padding-top: 1rem;
+  padding-top: 0.75rem;
   border-top: 1px solid var(--line);
+  color: var(--muted);
+}
+
+.more-options summary {
+  cursor: pointer;
+  width: fit-content;
+}
+
+.danger-zone {
+  margin-top: 0.75rem;
 }
 
 /* Big screen: dark, no top bar, the bracket scaled to fit. */

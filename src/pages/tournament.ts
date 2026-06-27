@@ -360,7 +360,18 @@ export const tournamentPage: PageFactory = ({ store, accounts }, { id }) => {
         onUndo: editable ? undo : undefined,
         canUndo: (view) => canUndo(t.bracket, view.match.id),
       }),
-      editable && h('div', { class: 'danger-zone' }, h('button', { class: 'danger', onclick: remove }, 'Delete this tournament')),
+      // Tucked away, so it takes a deliberate tap to even see it.
+      editable &&
+        h(
+          'details',
+          { class: 'more-options' },
+          h('summary', null, 'More options'),
+          h(
+            'div',
+            { class: 'danger-zone' },
+            h('button', { class: 'danger', onclick: remove }, 'Delete this tournament'),
+          ),
+        ),
     );
   };
 
