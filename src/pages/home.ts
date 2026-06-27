@@ -80,8 +80,17 @@ export const homePage: PageFactory = ({ store, accounts }) => {
 
   const download = async () => {
     const backup = makeBackup(await store.players(), await store.tournaments());
+    const name = backupFileName();
+    const ok = await confirmDialog({
+      title: 'Download a backup?',
+      message:
+        `This saves all ${backup.players.length} players and ${backup.tournaments.length} tournaments ` +
+        `to a file called ${name}. Keep it somewhere safe: anyone with the file can see every result.`,
+      confirm: 'Download',
+    });
+    if (!ok) return;
     const url = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 1)], { type: 'application/json' }));
-    const link = h('a', { href: url, download: backupFileName() });
+    const link = h('a', { href: url, download: name });
     document.body.append(link);
     link.click();
     link.remove();
