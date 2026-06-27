@@ -199,6 +199,7 @@ function matchCard(view: MatchView, options: BracketViewOptions): HTMLElement {
       'div',
       { class: 'match-head' },
       h('span', null, `Match ${view.match.number}`),
+      view.state === 'ready' && h('span', { class: 'ready-label' }, 'Ready to play'),
       undoable &&
         h('button', { class: 'undo', onclick: () => options.onUndo!(view), title: 'Undo this result' }, 'Undo'),
     ),

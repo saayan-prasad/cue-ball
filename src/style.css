@@ -363,6 +363,30 @@ select {
 
 .match.state-ready {
   border-left-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent), 0 4px 14px rgb(0 0 0 / 12%);
+}
+
+.match.state-ready .match-head {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.ready-label {
+  margin-left: auto;
+  margin-right: 0.4rem;
+}
+
+/* Matches that can't be played right now step back a little. */
+.match.state-waiting,
+.match.state-done,
+.match.state-forfeit {
+  opacity: 0.85;
+}
+
+.match.state-waiting {
+  box-shadow: none;
+  border: 1px solid var(--line);
 }
 
 .slot {
