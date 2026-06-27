@@ -1,3 +1,4 @@
+import { canEdit } from '../account';
 import type { PageFactory } from '../app';
 import { backupFileName, makeBackup, parseBackup, restoreBackup } from '../backup';
 import { champion, resolve } from '../bracket/resolve';
@@ -6,8 +7,9 @@ import { everyone, type Tournament } from '../tournament';
 import { confirmDialog } from '../ui/dialog';
 import { h, replaceChildren } from '../ui/dom';
 import { toast } from '../ui/toast';
+import { canRestore, expired, isDeleted, restore, RESTORE_WINDOW } from '../trash';
 
-export const homePage: PageFactory = ({ store }) => {
+export const homePage: PageFactory = ({ store, accounts }) => {
   const list = h('div');
   let tournaments: Tournament[] = [];
   let players: Player[] = [];
@@ -31,15 +33,48 @@ export const homePage: PageFactory = ({ store }) => {
     );
   };
 
+  const deletedItem = (t: Tournament) => {
+    const left = Math.max(1, Math.round((t.deletedAt! + RESTORE_WINDOW - Date.now()) / 3_600_000));
+    return h(
+      'li',
+      { class: 'card tournament-link deleted' },
+      h('strong', null, t.name),
+      h('span', { class: 'muted' }, `${left} ${left === 1 ? 'hour' : 'hours'} left`),
+      h('span', { class: 'spacer' }),
+      h(
+        'button',
+        {
+          onclick: async () => {
+            try {
+              await store.updateTournament(t.id, (latest) => restore(latest));
+              toast(`${t.name} is back.`);
+            } catch (e) {
+              toast((e as Error).message);
+            }
+          },
+        },
+        'Bring back',
+      ),
+    );
+  };
+
   const render = () => {
-    const newest = [...tournaments].sort((a, b) => b.createdAt - a.createdAt);
+    const all = [...tournaments].sort((a, b) => b.createdAt - a.createdAt);
+    const newest = all.filter((t) => !isDeleted(t));
     const current = newest.filter((t) => !t.locked);
     const past = newest.filter((t) => t.locked);
+    const deleted = all.filter((t) => canRestore(t));
     replaceChildren(
       list,
       newest.length === 0 && h('p', { class: 'muted' }, 'No tournaments yet.'),
       current.length > 0 && [h('h2', null, 'In progress'), h('ul', { class: 'tournament-list' }, current.map(item))],
       past.length > 0 && [h('h2', null, 'Finished'), h('ul', { class: 'tournament-list' }, past.map(item))],
+      deleted.length > 0 &&
+        canEdit(accounts.current()) && [
+          h('h2', null, 'Recently deleted'),
+          h('p', { class: 'muted small' }, 'Deleted tournaments can be brought back for 2 days.'),
+          h('ul', { class: 'tournament-list' }, deleted.map(deletedItem)),
+        ],
     );
   };
 
@@ -81,7 +116,12 @@ export const homePage: PageFactory = ({ store }) => {
   });
 
   const stops = [
-    store.watchTournaments((latest) => ((tournaments = latest), render())),
+    store.watchTournaments((latest) => {
+      tournaments = latest;
+      render();
+      // Deleted ones whose 2 days are up are removed for good.
+      if (canEdit(accounts.current())) for (const t of expired(latest)) void store.deleteTournament(t.id);
+    }),
     store.watchPlayers((latest) => ((players = latest), render())),
   ];
   return {

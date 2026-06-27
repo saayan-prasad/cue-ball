@@ -16,6 +16,8 @@ export interface Tournament {
   locked?: boolean;
   /** When it was first finished; the unlock window runs from here. */
   finishedAt?: number;
+  /** Set when deleted; it can be brought back for a while (see trash.ts). */
+  deletedAt?: number;
   /** The draw before the last mix-up or late arrival, so it can be undone. */
   undo?: { label: string; players: PlayerId[]; lateLosers?: LateLoser[] };
 }

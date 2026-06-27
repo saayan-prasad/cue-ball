@@ -24,6 +24,7 @@ import { choiceDialog, confirmDialog, promptDialog } from '../ui/dialog';
 import { h, replaceChildren } from '../ui/dom';
 import { qrCode, shareLink } from '../ui/share';
 import { toast } from '../ui/toast';
+import { canRestore, isDeleted, moveToTrash, restore } from '../trash';
 
 export const tournamentPage: PageFactory = ({ store, accounts }, { id }) => {
   const el = h('section');
@@ -315,16 +316,23 @@ export const tournamentPage: PageFactory = ({ store, accounts }, { id }) => {
   const remove = async () => {
     const ok = await confirmDialog({
       title: 'Delete this tournament?',
-      message: 'All its results are lost. This can’t be undone.',
+      message: 'You can bring it back from the tournaments page for the next 2 days.',
       confirm: 'Delete',
       danger: true,
     });
     if (!ok) return;
     try {
-      const latest = await store.tournament(id);
-      if (latest?.locked) throw new Error('Unlock the tournament before deleting it.');
-      await store.deleteTournament(id);
+      await store.updateTournament(id, (latest) => moveToTrash(latest));
       navigate('');
+      toast('Tournament deleted. It can be brought back for 2 days.');
+    } catch (e) {
+      toast((e as Error).message);
+    }
+  };
+
+  const undelete = async () => {
+    try {
+      await store.updateTournament(id, (latest) => restore(latest));
     } catch (e) {
       toast((e as Error).message);
     }
@@ -336,6 +344,15 @@ export const tournamentPage: PageFactory = ({ store, accounts }, { id }) => {
       return;
     }
     const t = tournament;
+    if (isDeleted(t)) {
+      replaceChildren(
+        el,
+        h('h1', null, t.name),
+        h('p', null, 'This tournament has been deleted.'),
+        canRestore(t) && canEdit(account) && h('button', { class: 'primary', onclick: undelete }, 'Bring it back'),
+      );
+      return;
+    }
     const names = new Map(players.map((p) => [p.id, p.name]));
     const final = standings(resolve(t.bracket));
     const editable = canEdit(account) && !t.locked;

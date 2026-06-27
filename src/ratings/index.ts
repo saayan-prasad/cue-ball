@@ -9,7 +9,7 @@ export const ratingSystem: RatingSystem = glicko2;
 /** One period per locked tournament, with every game actually played in it. */
 export function periodsFrom(tournaments: readonly Tournament[]): Period[] {
   return tournaments
-    .filter((t) => t.locked)
+    .filter((t) => t.locked && t.deletedAt === undefined)
     .map((t) => ({
       id: t.id,
       at: t.createdAt,

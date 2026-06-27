@@ -760,3 +760,8 @@ body.big-screen .page {
   padding-top: 0.5rem;
   border-top: 1px solid var(--line);
 }
+
+.tournament-link.deleted {
+  align-items: center;
+  opacity: 0.8;
+}
