@@ -765,3 +765,10 @@ body.big-screen .page {
   align-items: center;
   opacity: 0.8;
 }
+
+.venue {
+  margin-top: -0.5rem;
+  display: flex;
+  gap: 0.5rem;
+  align-items: baseline;
+}

@@ -68,4 +68,13 @@ describe('LocalStore tournaments', () => {
     await store.deleteTournament(t.id);
     expect(seen).toEqual([undefined, 'Tuesday', undefined]);
   });
+
+  it('remembers where the group plays', async () => {
+    const store = new LocalStore(memoryStorage());
+    const seen: string[] = [];
+    const stop = store.watchGroup((group) => seen.push(group.venue));
+    await store.saveGroup({ venue: 'Noiret Pool and Darts' });
+    stop();
+    expect(seen).toEqual(['', 'Noiret Pool and Darts']);
+  });
 });

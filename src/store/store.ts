@@ -3,6 +3,12 @@ import type { Tournament } from '../tournament';
 
 export type Unsubscribe = () => void;
 
+/** The group of players: who they are stays the same even if they move pubs. */
+export interface Group {
+  /** Where the group plays, such as the pub's name. Empty if not set. */
+  venue: string;
+}
+
 /**
  * Everything the app saves goes through this interface. The browser-storage
  * version is in local.ts; an online backend only has to implement the same
@@ -14,6 +20,9 @@ export interface Store {
    * device only, so a shared link only works here.
    */
   readonly online: boolean;
+
+  watchGroup(callback: (group: Group) => void): Unsubscribe;
+  saveGroup(group: Group): Promise<void>;
 
   /** All players, hidden ones included. */
   players(): Promise<Player[]>;

@@ -1,6 +1,6 @@
 import type { Player, PlayerId } from '../players';
 import type { Tournament } from '../tournament';
-import type { Store, Unsubscribe } from './store';
+import type { Group, Store, Unsubscribe } from './store';
 
 /** The subset of the browser's Storage that this needs, so tests can pass a fake. */
 export type KeyValueStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
@@ -9,6 +9,7 @@ export type KeyValueStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'
 const PREFIX = 'cue-ball:';
 const PLAYERS = PREFIX + 'players';
 const TOURNAMENTS = PREFIX + 'tournaments';
+const GROUP = PREFIX + 'group';
 
 /** Keeps everything in the browser's local storage, on this device only. */
 export class LocalStore implements Store {
@@ -22,6 +23,14 @@ export class LocalStore implements Store {
         if (event.key) this.notify(event.key);
       });
     }
+  }
+
+  watchGroup(callback: (group: Group) => void): Unsubscribe {
+    return this.watch(GROUP, () => callback(this.read<Group>(GROUP, { venue: '' })));
+  }
+
+  async saveGroup(group: Group): Promise<void> {
+    this.write(GROUP, group);
   }
 
   async players(): Promise<Player[]> {

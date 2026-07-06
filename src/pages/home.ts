@@ -4,13 +4,14 @@ import { backupFileName, makeBackup, parseBackup, restoreBackup } from '../backu
 import { champion, resolve } from '../bracket/resolve';
 import type { Player } from '../players';
 import { everyone, type Tournament } from '../tournament';
-import { confirmDialog } from '../ui/dialog';
+import { confirmDialog, promptDialog } from '../ui/dialog';
 import { h, replaceChildren } from '../ui/dom';
 import { toast } from '../ui/toast';
 import { canRestore, expired, isDeleted, restore, RESTORE_WINDOW } from '../trash';
 
 export const homePage: PageFactory = ({ store, accounts }) => {
   const list = h('div');
+  const venue = h('p', { class: 'muted venue' });
   let tournaments: Tournament[] = [];
   let players: Player[] = [];
 
@@ -124,7 +125,32 @@ export const homePage: PageFactory = ({ store, accounts }) => {
     },
   });
 
+  const changeVenue = async (current: string) => {
+    const name = await promptDialog({
+      title: 'Where do you play?',
+      label: 'Pub name',
+      value: current,
+      confirm: 'Save',
+      check: (value) => (value.trim().length > 60 ? 'Keep it to 60 characters.' : null),
+    });
+    if (name === null) return;
+    try {
+      await store.saveGroup({ venue: name.trim() });
+    } catch (e) {
+      toast((e as Error).message);
+    }
+  };
+
   const stops = [
+    store.watchGroup(({ venue: name }) => {
+      // Only the owner sets where the group plays; it can change if they move pubs.
+      const owner = accounts.current().role === 'owner';
+      replaceChildren(
+        venue,
+        name && `at ${name}`,
+        owner && h('button', { class: 'link', onclick: () => changeVenue(name) }, name ? 'Change' : 'Add the pub’s name'),
+      );
+    }),
     store.watchTournaments((latest) => {
       tournaments = latest;
       render();
@@ -144,6 +170,7 @@ export const homePage: PageFactory = ({ store, accounts }) => {
         h('span', { class: 'spacer' }),
         h('a', { class: 'button primary', href: '#/new' }, 'New tournament'),
       ),
+      venue,
       list,
       h(
         'section',
