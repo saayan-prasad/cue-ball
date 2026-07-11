@@ -1,0 +1,155 @@
+import { MIN_KEY_LENGTH, type SignIn } from '../account';
+import type { PageFactory } from '../app';
+import { navigate } from '../router';
+import { h, replaceChildren } from '../ui/dom';
+import { toast } from '../ui/toast';
+
+/** Signing in with the pub key or as the owner, and signing out. */
+export const accountPage: PageFactory = ({ accounts }) => {
+  const el = h('section', { class: 'account' });
+  const signIn = accounts.signIn;
+  if (!signIn) {
+    replaceChildren(el, h('h1', null, 'Sign in'), h('p', { class: 'muted' }, 'This copy of the app saves on this device only, so there is nothing to sign in to.'));
+    return { el };
+  }
+  const render = () => {
+    const role = accounts.current().role;
+    if (role === 'viewer') replaceChildren(el, ...signInForms(signIn));
+    else replaceChildren(el, ...signedIn(signIn, role === 'owner'));
+  };
+  const stop = accounts.watch(render);
+  return { el, dispose: stop };
+};
+
+/** Runs a form's action, showing any problem under the form and keeping the button from double taps. */
+function submitter(form: HTMLFormElement, error: HTMLElement, run: () => Promise<void>) {
+  return async (event: Event) => {
+    event.preventDefault();
+    const button = form.querySelector<HTMLButtonElement>('button[type=submit]');
+    error.textContent = '';
+    if (button) button.disabled = true;
+    try {
+      await run();
+    } catch (e) {
+      error.textContent = (e as Error).message;
+    } finally {
+      if (button) button.disabled = false;
+    }
+  };
+}
+
+function signInForms(signIn: SignIn): HTMLElement[] {
+  const key = h('input', { type: 'password', autocomplete: 'current-password', 'aria-label': 'Pub key', required: true });
+  const keyError = h('p', { class: 'error', role: 'alert' });
+  const pubForm: HTMLFormElement = h(
+    'form',
+    { class: 'card stack' },
+    h('h2', null, 'Running tonight?'),
+    h('p', { class: 'muted' }, 'Type the pub key. This phone will remember it.'),
+    h('div', { class: 'row' }, key, h('button', { type: 'submit', class: 'primary' }, 'Sign in')),
+    keyError,
+  );
+  pubForm.onsubmit = submitter(pubForm, keyError, async () => {
+    await signIn.withPubKey(key.value);
+    navigate('');
+  });
+
+  const email = h('input', { type: 'email', autocomplete: 'username', placeholder: 'Email', 'aria-label': 'Email', required: true });
+  const password = h('input', { type: 'password', autocomplete: 'current-password', placeholder: 'Password', 'aria-label': 'Password', required: true });
+  const ownerError = h('p', { class: 'error', role: 'alert' });
+  const ownerForm: HTMLFormElement = h(
+    'form',
+    { class: 'stack' },
+    email,
+    password,
+    h(
+      'div',
+      { class: 'row' },
+      h('button', { type: 'submit', class: 'primary' }, 'Sign in'),
+      h(
+        'button',
+        {
+          type: 'button',
+          class: 'link',
+          onclick: async () => {
+            ownerError.textContent = '';
+            if (!email.value.trim()) {
+              ownerError.textContent = 'Type your email first, then tap “Forgot password?” again.';
+              return;
+            }
+            try {
+              await signIn.resetPassword(email.value);
+              toast('If that email has an account, a link to reset the password is on its way.');
+            } catch (e) {
+              ownerError.textContent = (e as Error).message;
+            }
+          },
+        },
+        'Forgot password?',
+      ),
+    ),
+    ownerError,
+  );
+  ownerForm.onsubmit = submitter(ownerForm, ownerError, async () => {
+    await signIn.asOwner(email.value, password.value);
+    navigate('');
+  });
+
+  return [
+    h('h1', null, 'Sign in'),
+    h('p', { class: 'muted' }, 'Anyone can follow the results without signing in. Signing in lets you record them.'),
+    pubForm,
+    h('details', { class: 'card' }, h('summary', null, 'Owner sign-in'), ownerForm),
+  ];
+}
+
+function signedIn(signIn: SignIn, owner: boolean): HTMLElement[] {
+  const parts: HTMLElement[] = [
+    h('h1', null, owner ? 'Signed in as the owner' : 'Signed in with the pub key'),
+    h(
+      'p',
+      { class: 'muted' },
+      owner
+        ? 'You can do everything, including unlocking any finished tournament.'
+        : 'This phone can record results. Finished tournaments can be unlocked for 24 hours.',
+    ),
+    h(
+      'div',
+      { class: 'row' },
+      h(
+        'button',
+        {
+          onclick: async () => {
+            await signIn.signOut();
+            toast('Signed out. This phone can now only follow the results.');
+          },
+        },
+        'Sign out',
+      ),
+    ),
+  ];
+  if (!owner) parts.push(changeKeyForm(signIn));
+  return parts;
+}
+
+function changeKeyForm(signIn: SignIn): HTMLElement {
+  const current = h('input', { type: 'password', autocomplete: 'current-password', placeholder: 'Current key', 'aria-label': 'Current pub key', required: true });
+  const next = h('input', { type: 'text', autocomplete: 'off', placeholder: 'New key', 'aria-label': 'New pub key', required: true, minlength: MIN_KEY_LENGTH });
+  const error = h('p', { class: 'error', role: 'alert' });
+  const form: HTMLFormElement = h(
+    'form',
+    { class: 'stack' },
+    h('p', { class: 'muted' }, 'For example after someone leaves the group. Other phones will ask for the new key.'),
+    current,
+    next,
+    h('div', { class: 'row' }, h('button', { type: 'submit', class: 'primary' }, 'Change the key')),
+    error,
+  );
+  form.onsubmit = submitter(form, error, async () => {
+    if (next.value.trim().length < MIN_KEY_LENGTH) throw new Error(`Use at least ${MIN_KEY_LENGTH} characters.`);
+    await signIn.changePubKey(current.value, next.value);
+    current.value = next.value = '';
+    toast('The pub key is changed. Tell whoever runs the nights.');
+  });
+  return h('details', { class: 'card' }, h('summary', null, 'Change the pub key'), form);
+}

@@ -1,10 +1,26 @@
+import { canEdit } from '../account';
 import type { PageFactory } from '../app';
 import { createPlayers, setHidden, sortByName, type Player, type PlayerId } from '../players';
 import { navigate } from '../router';
 import { createTournament, defaultName } from '../tournament';
 import { h, replaceChildren } from '../ui/dom';
 
-export const newTournamentPage: PageFactory = ({ store }) => {
+export const newTournamentPage: PageFactory = (ctx, params) => {
+  if (!canEdit(ctx.accounts.current())) {
+    return {
+      el: h(
+        'section',
+        null,
+        h('h1', null, 'New tournament'),
+        h('p', null, 'Sign in with the pub key to start a tournament.'),
+        h('a', { class: 'button primary', href: '#/account' }, 'Sign in'),
+      ),
+    };
+  }
+  return startTournamentPage(ctx, params);
+};
+
+const startTournamentPage: PageFactory = ({ store }) => {
   let players: Player[] = [];
   const chosen = new Set<PlayerId>();
   let showHidden = false;

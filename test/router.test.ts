@@ -11,4 +11,8 @@ describe('parseRoute', () => {
     expect(parseRoute('#/t/abc/display')).toEqual({ name: 'display', params: { id: 'abc' } });
     expect(parseRoute('#/nope')).toEqual({ name: 'notFound', params: {} });
   });
+
+  it('finds the sign-in page', () => {
+    expect(parseRoute('#/account')).toEqual({ name: 'account', params: {} });
+  });
 });

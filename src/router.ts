@@ -1,4 +1,4 @@
-export type RouteName = 'home' | 'players' | 'newTournament' | 'tournament' | 'display' | 'notFound';
+export type RouteName = 'account' | 'home' | 'players' | 'newTournament' | 'tournament' | 'display' | 'notFound';
 
 export interface Route {
   name: RouteName;
@@ -8,6 +8,7 @@ export interface Route {
 const patterns: [RouteName, string][] = [
   ['home', ''],
   ['players', 'players'],
+  ['account', 'account'],
   ['newTournament', 'new'],
   ['tournament', 't/:id'],
   ['display', 't/:id/display'],

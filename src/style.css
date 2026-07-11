@@ -772,3 +772,21 @@ body.big-screen .page {
   gap: 0.5rem;
   align-items: baseline;
 }
+
+.account {
+  max-width: 28rem;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.account .card {
+  margin-top: 1rem;
+}
+
+.account details form {
+  margin-top: 0.75rem;
+}

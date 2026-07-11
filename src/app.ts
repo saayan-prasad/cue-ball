@@ -1,4 +1,5 @@
 import { APP_NAME } from './config';
+import { accountPage } from './pages/account';
 import { displayPage } from './pages/display';
 import { homePage } from './pages/home';
 import { newTournamentPage } from './pages/newTournament';
@@ -24,6 +25,7 @@ export interface Page {
 export type PageFactory = (ctx: AppContext, params: Record<string, string>) => Page;
 
 const pages: Record<RouteName, PageFactory> = {
+  account: accountPage,
   home: homePage,
   players: playersPage,
   newTournament: newTournamentPage,
@@ -48,19 +50,29 @@ export function startApp(root: HTMLElement, ctx: AppContext): void {
     replaceChildren(main, current.el);
     // The big-screen view fills the whole window, without the top bar.
     document.body.classList.toggle('big-screen', route.name === 'display');
-    renderNav(nav, route);
+    renderNav(nav, route, ctx.accounts);
     window.scrollTo(0, 0);
   };
   window.addEventListener('hashchange', show);
   show();
+  // Signing in or out changes what every page offers, so draw it again.
+  let role = ctx.accounts.current().role;
+  ctx.accounts.watch((account) => {
+    if (account.role === role) return;
+    role = account.role;
+    show();
+  });
 }
 
-function renderNav(nav: HTMLElement, route: Route): void {
+function renderNav(nav: HTMLElement, route: Route, accounts: Accounts): void {
   const link = (href: string, label: string, active: boolean) =>
     h('a', { href, class: active ? 'active' : null }, label);
+  const role = accounts.current().role;
   replaceChildren(
     nav,
-    link('#/', 'Tournaments', route.name !== 'players'),
+    link('#/', 'Tournaments', !['players', 'account'].includes(route.name)),
     link('#/players', 'Players', route.name === 'players'),
+    accounts.signIn &&
+      link('#/account', role === 'owner' ? 'Owner' : role === 'pub' ? 'Pub' : 'Sign in', route.name === 'account'),
   );
 }

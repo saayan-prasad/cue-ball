@@ -1,3 +1,4 @@
+import { canEdit } from '../account';
 import type { PageFactory } from '../app';
 import { computeRatings, ratingSystem } from '../ratings';
 import type { Rating } from '../ratings/types';
@@ -5,7 +6,8 @@ import { createPlayers, nameProblem, renamePlayer, setHidden, sortByName, type P
 import { h, replaceChildren } from '../ui/dom';
 import { promptDialog } from '../ui/dialog';
 
-export const playersPage: PageFactory = ({ store }) => {
+export const playersPage: PageFactory = ({ store, accounts }) => {
+  const editing = canEdit(accounts.current());
   let players: Player[] = [];
   let showHidden = false;
   let ratings = new Map<string, Rating>();
@@ -43,12 +45,13 @@ export const playersPage: PageFactory = ({ store }) => {
       h('span', { class: 'player-name' }, player.name),
       h('span', { class: 'spacer' }),
       ratingBadge(ratings.get(player.id)),
-      h('button', { class: 'link', onclick: () => rename(player) }, 'Rename'),
-      h(
-        'button',
-        { class: 'link', onclick: () => store.savePlayer(setHidden(player, !player.hidden)) },
-        player.hidden ? 'Show' : 'Hide',
-      ),
+      editing && h('button', { class: 'link', onclick: () => rename(player) }, 'Rename'),
+      editing &&
+        h(
+          'button',
+          { class: 'link', onclick: () => store.savePlayer(setHidden(player, !player.hidden)) },
+          player.hidden ? 'Show' : 'Hide',
+        ),
     );
 
   const render = () => {
@@ -104,7 +107,7 @@ export const playersPage: PageFactory = ({ store }) => {
         { class: 'muted' },
         'Everyone who plays at the pub. Hide people who have stopped coming: their old results are kept.',
       ),
-      h('form', { class: 'row add-player', onsubmit: add }, input, h('button', { class: 'primary' }, 'Add player')),
+      editing && h('form', { class: 'row add-player', onsubmit: add }, input, h('button', { class: 'primary' }, 'Add player')),
       error,
       h('div', { class: 'row' }, h('span', { class: 'spacer' }), sortToggle),
       list,
