@@ -18,6 +18,7 @@ Pick who's playing, get a random draw, and tap the winner's name after each game
   can be unlocked for 24 hours to fix a mistake; after that only the owner can unlock it.
 - **Ratings** ([Glicko-2](http://www.glicko.net/glicko/glicko2.pdf)) from every locked tournament.
 - **Big screen** view for a TV, a **share link and QR code**, dark mode, and **backups**.
+- **Live on every phone**, with a pub key for whoever runs the night.
 
 ## How to use it
 
@@ -32,16 +33,29 @@ Pick who's playing, get a random draw, and tap the winner's name after each game
 Match numbers help people find their game: a spot not decided yet says where its player
 comes from, such as "Winner of match 3" or "Loser of match 6".
 
-## Saving data
+## Saving data and signing in
 
-For now everything is saved in the browser of the device running the tournaments, so the
-same phone or laptop should be used each week. Use **Download a backup** on the
-tournaments page now and then. A backup can be restored on another device.
+The live site saves to [Firebase](https://firebase.google.com) (Firestore), so every
+phone sees the bracket update live.
 
-All saving goes through one interface (`src/store/store.ts`), and logins through another
-(`src/account.ts`), so an online backend can be added without changing the rest of the
-app. With one, other phones will see the bracket live, and each pub can have its own
-login.
+- **Anyone** with the link or QR code can follow the results without signing in.
+- **The pub key** lets whoever runs the night record results. A phone asks for it once
+  (**Sign in** at the top) and remembers it. Signed in with it, **Pub > Change the pub key**
+  changes it.
+- **The owner** signs in with an email and password, and can also unlock any finished
+  tournament and set the pub's name. Others can unlock a tournament for 24 hours after it
+  is finished.
+
+Everything is saved under the group of players (`GROUP_ID` in `src/config.ts`), not the
+pub, so the group can move pubs and keep its history. The server enforces all of this
+through `firestore.rules`, whatever the app does. Each phone keeps a copy of the
+results and downloads only what changed since its last visit, which keeps a pub well
+within Firebase's free plan.
+
+All saving goes through one interface (`src/store/store.ts`) and logins through another
+(`src/account.ts`), with a browser-only version of each, so another backend could
+replace Firebase without changing the rest of the app. **Download a backup** now and then
+anyway; a backup can be restored by the owner.
 
 ## Running it locally
 
@@ -52,7 +66,9 @@ npm install
 npm run dev
 ```
 
-Then open the address it prints (usually http://localhost:5173).
+Then open the address it prints (usually http://localhost:5173). This saves in the
+browser only, so trying things out never touches the real results. To use the live
+Firebase data instead, run `npm run dev:online`.
 
 ## Tests
 
@@ -62,18 +78,53 @@ The tournament logic, ratings, storage and backups have unit tests:
 npm test
 ```
 
+The security rules and the Firebase storage are tested on Firebase's emulator, which
+needs Java 21 or newer. It runs on a made-up project, never the live one:
+
+```
+npm run test:emulator
+```
+
+GitHub runs both on every push (`.github/workflows/ci.yml`).
+
+## Firebase setup (once)
+
+1. Create a project at [console.firebase.google.com](https://console.firebase.google.com)
+   on the free Spark plan, and register a web app. Put its settings in `FIREBASE` in
+   `src/config.ts`, and the project id in `.firebaserc`.
+2. **Authentication > Sign-in method:** turn on **Email/Password**. Then, under
+   **Settings > User actions**, untick **Enable create (sign-up)**, so nobody can make
+   their own account.
+3. **Authentication > Users:** add the owner (a real email) and the pub, with the email in
+   `PUB_EMAIL` and the pub key as its password (6 characters or more). Put the owner's
+   **User UID** in `OWNER_UID`. The owner's UID and the pub's email are also in
+   `firestore.rules`.
+4. **Firestore Database:** create one (Standard edition, production mode), in a location
+   near where the games are played.
+
 ## Deploying
 
-Every push to `main` is tested, built and published to GitHub Pages by
-`.github/workflows/deploy.yml`. The first time, in the repository's
-**Settings > Pages**, set **Source** to **GitHub Actions**. The site appears at
-`https://<user>.github.io/<repository>/`.
+Log in once with the Google account that owns the Firebase project:
+
+```
+npx firebase login
+```
+
+Then, whenever there's something new to publish:
+
+```
+npm run deploy
+```
+
+It runs the tests, builds the site and publishes it together with the security rules.
+The site appears at `https://<project-id>.web.app`. To use your own domain, add it under
+**Hosting** in the Firebase console.
 
 ## Renaming
 
 The name shown in the app is set in one place: `APP_NAME` in `src/config.ts`. Also change
 the `<title>` in `index.html`, the `name` in `package.json` and the heading of this README.
-The storage key prefix in `src/store/local.ts` and the `app` field in backups
+The storage key prefix in `src/store/local.ts`, `GROUP_ID` and the `app` field in backups
 (`src/backup.ts`) must stay `cue-ball`, or saved data and old backups won't be found.
 
 ## Ratings
