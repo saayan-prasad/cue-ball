@@ -1,0 +1,56 @@
+rules_version = '2';
+
+// Who may read and change what, checked by Firebase's servers whatever the
+// app does. Anyone may follow the results. Whoever has the pub key runs the
+// nights; 24 hours after a tournament is finished only the owner can change
+// it. The owner's user id and the pub's email are also in src/config.ts.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isOwner() {
+      return request.auth != null && request.auth.uid == 'k65HwWlsEQPgJeugDMEdXtPNUo33';
+    }
+
+    function isPub() {
+      return request.auth != null && request.auth.token.email == 'pub1@cueball-tuesdays.web.app';
+    }
+
+    // Every save carries the server's time, so phones can ask for just what changed.
+    function stampedNow() {
+      return request.resource.data.updatedAt == request.time;
+    }
+
+    function keepsItsId(id) {
+      return request.resource.data.id == id;
+    }
+
+    // A locked tournament stays open to the pub for 24 hours after it was finished.
+    function pubMayChange(tournament) {
+      return tournament.get('locked', false) != true
+        || request.time.toMillis() < tournament.get('finishedAt', 0) + 24 * 60 * 60 * 1000;
+    }
+
+    // A deleted tournament is removed for good only once its 2 days to bring it back are up.
+    function expired(tournament) {
+      return tournament.get('deletedAt', null) is number
+        && request.time.toMillis() >= tournament.deletedAt + 2 * 24 * 60 * 60 * 1000;
+    }
+
+    match /groups/{group} {
+      allow read: if true;
+      allow write: if isOwner() && stampedNow();
+
+      match /players/{id} {
+        allow read: if true;
+        allow create, update: if (isOwner() || isPub()) && stampedNow() && keepsItsId(id);
+        allow delete: if isOwner();
+      }
+
+      match /tournaments/{id} {
+        allow read: if true;
+        allow create: if (isOwner() || isPub()) && stampedNow() && keepsItsId(id);
+        allow update: if (isOwner() || (isPub() && pubMayChange(resource.data))) && stampedNow() && keepsItsId(id);
+        allow delete: if isOwner() || (isPub() && expired(resource.data));
+      }
+    }
+  }
+}

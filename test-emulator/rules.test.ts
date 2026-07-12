@@ -1,0 +1,99 @@
+import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
+import { readFileSync } from 'node:fs';
+import { deleteDoc, doc, getDoc, serverTimestamp, setDoc, Timestamp } from 'firebase/firestore';
+import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
+import { OWNER_UID, PUB_EMAIL } from '../src/config';
+
+let env: RulesTestEnvironment;
+const HOUR = 60 * 60 * 1000;
+
+beforeAll(async () => {
+  env = await initializeTestEnvironment({
+    projectId: 'demo-cue-ball',
+    firestore: { rules: readFileSync('firestore.rules', 'utf8'), host: '127.0.0.1', port: 8080 },
+  });
+});
+afterAll(() => env.cleanup());
+beforeEach(() => env.clearFirestore());
+
+const owner = () => env.authenticatedContext(OWNER_UID, { email: 'owner@example.com' }).firestore();
+const pub = () => env.authenticatedContext('pub-user', { email: PUB_EMAIL }).firestore();
+const stranger = () => env.authenticatedContext('someone', { email: 'someone@example.com' }).firestore();
+const viewer = () => env.unauthenticatedContext().firestore();
+type Db = ReturnType<typeof viewer>;
+
+const tournamentRef = (db: Db, id = 't1') => doc(db, 'groups', 'tuesdays', 'tournaments', id);
+const playerRef = (db: Db, id = 'p1') => doc(db, 'groups', 'tuesdays', 'players', id);
+const tournament = (extra: object = {}) => ({ id: 't1', name: 'Tuesday', players: [], bracket: { matches: [], results: [] }, updatedAt: serverTimestamp(), ...extra });
+
+/** Puts a tournament in place without any rules, as if saved earlier. */
+async function existing(extra: object) {
+  await env.withSecurityRulesDisabled((ctx) =>
+    setDoc(tournamentRef(ctx.firestore()), { ...tournament(extra), updatedAt: Timestamp.now() }),
+  );
+}
+
+describe('reading', () => {
+  it('lets anyone follow the results', async () => {
+    await existing({});
+    await assertSucceeds(getDoc(tournamentRef(viewer())));
+    await assertSucceeds(getDoc(doc(viewer(), 'groups', 'tuesdays')));
+  });
+});
+
+describe('players and tournaments', () => {
+  it('can be saved by the pub and the owner only', async () => {
+    await assertSucceeds(setDoc(tournamentRef(pub()), tournament()));
+    await assertSucceeds(setDoc(tournamentRef(owner(), 't2'), tournament({ id: 't2' })));
+    await assertSucceeds(setDoc(playerRef(pub()), { id: 'p1', name: 'Ann', updatedAt: serverTimestamp() }));
+    await assertFails(setDoc(tournamentRef(viewer(), 't3'), tournament({ id: 't3' })));
+    await assertFails(setDoc(tournamentRef(stranger(), 't3'), tournament({ id: 't3' })));
+    await assertFails(setDoc(playerRef(viewer(), 'p2'), { id: 'p2', name: 'Bob', updatedAt: serverTimestamp() }));
+  });
+
+  it('must carry the server’s time and their own id', async () => {
+    await assertFails(setDoc(tournamentRef(pub()), tournament({ updatedAt: Timestamp.fromMillis(0) })));
+    await assertFails(setDoc(tournamentRef(pub()), tournament({ id: 'other' })));
+  });
+});
+
+describe('locked tournaments', () => {
+  it('stay open to the pub for 24 hours after finishing', async () => {
+    await existing({ locked: true, finishedAt: Date.now() - 2 * HOUR });
+    await assertSucceeds(setDoc(tournamentRef(pub()), tournament({ locked: false, finishedAt: Date.now() - 2 * HOUR })));
+  });
+
+  it('are closed to the pub after that, but never to the owner', async () => {
+    await existing({ locked: true, finishedAt: Date.now() - 25 * HOUR });
+    await assertFails(setDoc(tournamentRef(pub()), tournament({ locked: false })));
+    await assertSucceeds(setDoc(tournamentRef(owner()), tournament({ locked: false })));
+  });
+
+  it('can’t be reopened by the pub changing its finishing time', async () => {
+    await existing({ locked: true, finishedAt: Date.now() - 25 * HOUR });
+    await assertFails(setDoc(tournamentRef(pub()), tournament({ locked: true, finishedAt: Date.now() })));
+  });
+});
+
+describe('deleting', () => {
+  it('lets the pub remove a deleted tournament only after its 2 days', async () => {
+    await existing({ deletedAt: Date.now() - HOUR });
+    await assertFails(deleteDoc(tournamentRef(pub())));
+    await existing({ deletedAt: Date.now() - 49 * HOUR });
+    await assertSucceeds(deleteDoc(tournamentRef(pub())));
+  });
+
+  it('lets the owner remove anything, and nobody else', async () => {
+    await existing({});
+    await assertFails(deleteDoc(tournamentRef(pub())));
+    await assertFails(deleteDoc(tournamentRef(viewer())));
+    await assertSucceeds(deleteDoc(tournamentRef(owner())));
+  });
+});
+
+describe('the group', () => {
+  it('can be renamed by the owner only', async () => {
+    await assertSucceeds(setDoc(doc(owner(), 'groups', 'tuesdays'), { venue: 'Noiret', updatedAt: serverTimestamp() }));
+    await assertFails(setDoc(doc(pub(), 'groups', 'tuesdays'), { venue: 'Elsewhere', updatedAt: serverTimestamp() }));
+  });
+});

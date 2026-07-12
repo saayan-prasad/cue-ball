@@ -111,13 +111,13 @@ export class FirestoreStore implements Store {
         (snapshot) =>
           onChanges(
             snapshot.docChanges().flatMap((change): Change<T>[] => {
-              if (change.type !== 'removed') {
-                const pending = change.doc.metadata.hasPendingWrites;
-                return [{ type: 'saved', item: unstamped<T>(change.doc), savedAt: pending ? null : savedAt(change.doc) }];
-              }
-              // A save from this device briefly drops out of the query, because its
-              // server time isn't known yet: that is not a deletion.
-              return snapshot.metadata.hasPendingWrites ? [] : [{ type: 'removed', id: change.doc.id }];
+              // "Removed" also means a save from this device briefly dropped out of the
+              // query until the server confirms its time, so it is not trusted as a
+              // deletion. Deletions show on the phone that makes them; elsewhere the
+              // only ones are tournaments already 2 days in the trash, hidden anyway.
+              if (change.type === 'removed') return [];
+              const pending = change.doc.metadata.hasPendingWrites;
+              return [{ type: 'saved', item: unstamped<T>(change.doc), savedAt: pending ? null : savedAt(change.doc) }];
             }),
           ),
         onError,

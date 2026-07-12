@@ -1,0 +1,98 @@
+import { deleteApp, initializeApp, type FirebaseApp } from 'firebase/app';
+import { connectFirestoreEmulator, initializeFirestore, terminate } from 'firebase/firestore';
+import { afterEach, describe, expect, it } from 'vitest';
+import { OWNER_UID } from '../src/config';
+import { memoryStorage, type KeyValueStorage } from '../src/store/local';
+import { FirestoreStore } from '../src/store/firestore';
+import type { Tournament } from '../src/tournament';
+import { createTournament } from '../src/tournament';
+
+const apps: FirebaseApp[] = [];
+let group = '';
+
+/** A phone signed in as the owner, talking to the emulator. */
+function phone(storage: KeyValueStorage = memoryStorage()) {
+  const app = initializeApp({ projectId: 'demo-cue-ball', apiKey: 'test' }, `phone-${apps.length}-${Math.random()}`);
+  apps.push(app);
+  const db = initializeFirestore(app, { ignoreUndefinedProperties: true });
+  connectFirestoreEmulator(db, '127.0.0.1', 8080, { mockUserToken: { sub: OWNER_UID, user_id: OWNER_UID } });
+  return new FirestoreStore(db, group, storage);
+}
+
+const next = <T>(watch: (callback: (value: T) => void) => () => void, until: (value: T) => boolean) =>
+  new Promise<T>((resolve) => {
+    const stop = watch((value) => {
+      if (!until(value)) return;
+      queueMicrotask(() => stop());
+      resolve(value);
+    });
+  });
+
+afterEach(async () => {
+  for (const app of apps.splice(0)) await deleteApp(app);
+});
+
+describe('FirestoreStore', () => {
+  it('shows one phone’s changes on another', async () => {
+    group = `g${Date.now()}a`;
+    const a = phone();
+    const b = phone();
+    const t = createTournament('Tuesday', ['p1', 'p2', 'p3']);
+    await a.saveTournament(t);
+    const seen = await next<Tournament[]>((cb) => b.watchTournaments(cb), (all) => all.length === 1);
+    expect(seen[0]).toEqual(t);
+    expect(seen[0]).not.toHaveProperty('updatedAt');
+
+    await a.updateTournament(t.id, (latest) => ({ ...latest, name: 'Renamed' }));
+    const renamed = await next<Tournament | undefined>((cb) => b.watchTournament(t.id, cb), (one) => one?.name === 'Renamed');
+    expect(renamed?.players).toEqual(t.players);
+  });
+
+  it('never shows a tournament as gone while its own save is on the way', async () => {
+    group = `g${Date.now()}b`;
+    const a = phone();
+    const t = createTournament('Tuesday', ['p1', 'p2']);
+    await a.saveTournament(t);
+    const counts: number[] = [];
+    const stop = a.watchTournaments((all) => counts.push(all.length));
+    await next<Tournament[]>((cb) => a.watchTournaments(cb), (all) => all.length === 1);
+    for (let i = 0; i < 3; i++) await a.updateTournament(t.id, (latest) => ({ ...latest, name: `Name ${i}` }));
+    await a.saveTournament({ ...t, name: 'Saved directly' });
+    await new Promise((r) => setTimeout(r, 500));
+    stop();
+    expect(counts.length).toBeGreaterThan(0);
+    expect(counts.every((n) => n === 1)).toBe(true);
+  });
+
+  it('downloads only what changed since the last visit', async () => {
+    group = `g${Date.now()}c`;
+    const storage = memoryStorage();
+    const first = phone(storage);
+    const one = createTournament('One', ['p1', 'p2']);
+    const two = createTournament('Two', ['p1', 'p2']);
+    await first.saveTournament(one);
+    await first.saveTournament(two);
+    await next<Tournament[]>((cb) => first.watchTournaments(cb), (all) => all.length === 2);
+    await first.updateTournament(two.id, (t) => ({ ...t, name: 'Two again' }));
+    await next<Tournament[]>((cb) => first.watchTournaments(cb), (all) => all.some((t) => t.name === 'Two again'));
+    // Give the server's confirmation time to arrive and be remembered.
+    await new Promise((r) => setTimeout(r, 500));
+
+    // Later, on the same phone: only tournaments changed since are asked for.
+    const later = phone(storage);
+    const other = phone();
+    await other.updateTournament(one.id, (t) => ({ ...t, name: 'One again' }));
+    const all = await next<Tournament[]>((cb) => later.watchTournaments(cb), (list) => list.some((t) => t.name === 'One again'));
+    expect(all.map((t) => t.name).sort()).toEqual(['One again', 'Two again']);
+    const saved = JSON.parse(storage.getItem(`cue-ball:cloud:demo-cue-ball/${group}/tournaments`)!);
+    expect(saved.since).toBeGreaterThan(0);
+  });
+
+  it('keeps the pub’s name for the group', async () => {
+    group = `g${Date.now()}d`;
+    const a = phone();
+    await a.saveGroup({ venue: 'Noiret Pool and Darts' });
+    const seen = await next<{ venue: string }>((cb) => phone().watchGroup(cb), (g) => g.venue !== '');
+    expect(seen.venue).toBe('Noiret Pool and Darts');
+  });
+});
