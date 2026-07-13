@@ -15,12 +15,6 @@ export const FIREBASE = {
   appId: '1:191515134606:web:475e8262e0ba972fba17df',
 };
 
-/**
- * The group of players this site is for. Everything is saved under it, so the
- * group can move to another pub without moving any data. Never change it.
- */
-export const GROUP_ID = 'tuesdays';
-
 /** The owner's Firebase user: can unlock anything at any time. Also in firestore.rules. */
 export const OWNER_UID = 'k65HwWlsEQPgJeugDMEdXtPNUo33';
 

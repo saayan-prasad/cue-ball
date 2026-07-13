@@ -1,11 +1,18 @@
 import { MIN_KEY_LENGTH, type SignIn } from '../account';
-import type { PageFactory } from '../app';
+import type { Accounts } from '../account';
+import type { PageFactory, TopPageFactory } from '../app';
+import { goToPub } from '../paths';
 import { navigate } from '../router';
 import { h, replaceChildren } from '../ui/dom';
 import { toast } from '../ui/toast';
 
+/** Signing in outside any pub: only the owner can. */
+export const accountPage: TopPageFactory = (backend) => accountView(backend.accounts, () => navigate(''));
+
 /** Signing in with the pub key or as the owner, and signing out. */
-export const accountPage: PageFactory = ({ accounts }) => {
+export const pubAccountPage: PageFactory = ({ accounts, pub }) => accountView(accounts, () => goToPub(pub.code));
+
+function accountView(accounts: Accounts, done: () => void) {
   const el = h('section', { class: 'account' });
   const signIn = accounts.signIn;
   if (!signIn) {
@@ -14,12 +21,12 @@ export const accountPage: PageFactory = ({ accounts }) => {
   }
   const render = () => {
     const role = accounts.current().role;
-    if (role === 'viewer') replaceChildren(el, ...signInForms(signIn));
+    if (role === 'viewer') replaceChildren(el, ...signInForms(signIn, done));
     else replaceChildren(el, ...signedIn(signIn, role === 'owner'));
   };
   const stop = accounts.watch(render);
   return { el, dispose: stop };
-};
+}
 
 /** Runs a form's action, showing any problem under the form and keeping the button from double taps. */
 function submitter(form: HTMLFormElement, error: HTMLElement, run: () => Promise<void>) {
@@ -38,7 +45,7 @@ function submitter(form: HTMLFormElement, error: HTMLElement, run: () => Promise
   };
 }
 
-function signInForms(signIn: SignIn): HTMLElement[] {
+function signInForms(signIn: SignIn, done: () => void): HTMLElement[] {
   const key = h('input', { type: 'password', autocomplete: 'current-password', 'aria-label': 'Pub key', required: true });
   const keyError = h('p', { class: 'error', role: 'alert' });
   const pubForm: HTMLFormElement = h(
@@ -51,7 +58,7 @@ function signInForms(signIn: SignIn): HTMLElement[] {
   );
   pubForm.onsubmit = submitter(pubForm, keyError, async () => {
     await signIn.withPubKey(key.value);
-    navigate('');
+    done();
   });
 
   const email = h('input', { type: 'email', autocomplete: 'username', placeholder: 'Email', 'aria-label': 'Email', required: true });
@@ -92,7 +99,7 @@ function signInForms(signIn: SignIn): HTMLElement[] {
   );
   ownerForm.onsubmit = submitter(ownerForm, ownerError, async () => {
     await signIn.asOwner(email.value, password.value);
-    navigate('');
+    done();
   });
 
   return [

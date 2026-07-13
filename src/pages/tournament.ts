@@ -1,3 +1,4 @@
+import { goToPub, pubHref } from '../paths';
 import { canEdit } from '../account';
 import type { PageFactory } from '../app';
 import {
@@ -19,14 +20,13 @@ import { cleanName, createPlayer, findByName, nameProblem, setHidden, sortByName
 import { canUnlock, finish, unlock, unlockableUntil } from '../lock';
 import { everyone, type Tournament } from '../tournament';
 import { bracketView } from '../ui/bracketView';
-import { navigate } from '../router';
 import { choiceDialog, confirmDialog, promptDialog } from '../ui/dialog';
 import { h, replaceChildren } from '../ui/dom';
 import { qrCode, shareLink } from '../ui/share';
 import { toast } from '../ui/toast';
 import { canRestore, isDeleted, moveToTrash, restore } from '../trash';
 
-export const tournamentPage: PageFactory = ({ store, accounts }, { id }) => {
+export const tournamentPage: PageFactory = ({ store, accounts, pub }, { id }) => {
   const el = h('section');
   let tournament: Tournament | undefined;
   let players: Player[] = [];
@@ -280,7 +280,7 @@ export const tournamentPage: PageFactory = ({ store, accounts }, { id }) => {
   };
 
   const share = async () => {
-    const link = shareLink(id);
+    const link = shareLink(pub.code, id);
     const copy = h('button', {
       type: 'button',
       onclick: async () => {
@@ -323,7 +323,7 @@ export const tournamentPage: PageFactory = ({ store, accounts }, { id }) => {
     if (!ok) return;
     try {
       await store.updateTournament(id, (latest) => moveToTrash(latest));
-      navigate('');
+      goToPub(pub.code);
       toast('Tournament deleted. It can be brought back for 2 days.');
     } catch (e) {
       toast((e as Error).message);
@@ -340,7 +340,7 @@ export const tournamentPage: PageFactory = ({ store, accounts }, { id }) => {
 
   const render = () => {
     if (!tournament) {
-      replaceChildren(el, h('h1', null, 'Tournament not found'), h('a', { href: '#/' }, 'Back to the tournaments'));
+      replaceChildren(el, h('h1', null, 'Tournament not found'), h('a', { href: pubHref(pub.code) }, 'Back to the tournaments'));
       return;
     }
     const t = tournament;
@@ -365,7 +365,7 @@ export const tournamentPage: PageFactory = ({ store, accounts }, { id }) => {
         t.locked && h('span', { class: 'badge' }, '🔒 Locked'),
         h('span', { class: 'spacer' }),
         h('button', { onclick: share }, 'Share'),
-        h('a', { class: 'button', href: `#/t/${t.id}/display` }, 'Big screen'),
+        h('a', { class: 'button', href: pubHref(pub.code, `t/${t.id}/display`) }, 'Big screen'),
       ),
       final && standingsCard(final, names),
       final && lockPanel(t),

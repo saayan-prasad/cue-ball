@@ -1,7 +1,7 @@
-import { LocalAccounts } from './account';
-import { startApp, type AppContext } from './app';
+import { startApp } from './app';
+import type { Backend } from './backend';
 import { APP_NAME } from './config';
-import { LocalStore } from './store/local';
+import { LocalBackend } from './store/localBackend';
 import './style.css';
 
 document.title = APP_NAME;
@@ -13,16 +13,16 @@ document.title = APP_NAME;
  */
 const online = import.meta.env.MODE === 'production' || import.meta.env.MODE === 'online';
 
-async function context(): Promise<AppContext> {
-  if (!online) return { store: new LocalStore(), accounts: new LocalAccounts() };
+async function backend(): Promise<Backend> {
+  if (!online) return new LocalBackend();
   // Loaded only when needed, so the browser-only version stays small.
   const { connect } = await import('./firebase/connect');
   return connect();
 }
 
 const root = document.querySelector<HTMLDivElement>('#app')!;
-context().then(
-  (ctx) => startApp(root, ctx),
+backend().then(
+  (chosen) => startApp(root, chosen),
   (error) => {
     console.error(error);
     root.textContent = 'Couldn’t start. Check the internet connection and reload the page.';

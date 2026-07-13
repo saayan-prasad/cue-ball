@@ -1,6 +1,6 @@
 import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
 import { readFileSync } from 'node:fs';
-import { deleteDoc, doc, getDoc, serverTimestamp, setDoc, Timestamp } from 'firebase/firestore';
+import { collection, deleteDoc, doc, getDoc, getDocs, serverTimestamp, setDoc, Timestamp } from 'firebase/firestore';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
 import { OWNER_UID, PUB_EMAIL } from '../src/config';
 
@@ -95,5 +95,24 @@ describe('the group', () => {
   it('can be renamed by the owner only', async () => {
     await assertSucceeds(setDoc(doc(owner(), 'groups', 'tuesdays'), { venue: 'Noiret', updatedAt: serverTimestamp() }));
     await assertFails(setDoc(doc(pub(), 'groups', 'tuesdays'), { venue: 'Elsewhere', updatedAt: serverTimestamp() }));
+  });
+});
+
+describe('pubs', () => {
+  it('can be opened by code but listed only by the owner', async () => {
+    await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'groups', 'noiret_pool'), { venue: 'Noiret' }));
+    await assertSucceeds(getDoc(doc(viewer(), 'groups', 'noiret_pool')));
+    await assertSucceeds(getDoc(doc(viewer(), 'groups', 'no_such_pub')));
+    await assertFails(getDocs(collection(viewer(), 'groups')));
+    await assertFails(getDocs(collection(pub(), 'groups')));
+    await assertSucceeds(getDocs(collection(owner(), 'groups')));
+  });
+
+  it('can be created by the owner only, with a proper code', async () => {
+    const make = (db: Db, code: string) => setDoc(doc(db, 'groups', code), { venue: 'X', updatedAt: serverTimestamp() });
+    await assertSucceeds(make(owner(), 'new_pub'));
+    await assertFails(make(pub(), 'pubs_own'));
+    await assertFails(make(viewer(), 'strangers'));
+    await assertFails(make(owner(), 'Bad Code'));
   });
 });

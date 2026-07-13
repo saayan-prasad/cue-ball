@@ -1,4 +1,8 @@
-export type RouteName = 'account' | 'home' | 'players' | 'newTournament' | 'tournament' | 'display' | 'notFound';
+/** Pages that belong to one pub, under #/g/<code>. */
+export type PubRouteName = 'home' | 'players' | 'pubAccount' | 'newTournament' | 'tournament' | 'display';
+/** Pages outside any pub. */
+export type TopRouteName = 'landing' | 'choose' | 'account' | 'notFound';
+export type RouteName = PubRouteName | TopRouteName;
 
 export interface Route {
   name: RouteName;
@@ -6,15 +10,24 @@ export interface Route {
 }
 
 const patterns: [RouteName, string][] = [
-  ['home', ''],
-  ['players', 'players'],
+  // The plain address: goes to the pub this phone last opened, or asks for a code.
+  ['landing', ''],
+  // Always asks for a code, for switching to another pub.
+  ['choose', 'choose'],
   ['account', 'account'],
-  ['newTournament', 'new'],
-  ['tournament', 't/:id'],
-  ['display', 't/:id/display'],
+  ['home', 'g/:pub'],
+  ['players', 'g/:pub/players'],
+  ['pubAccount', 'g/:pub/account'],
+  ['newTournament', 'g/:pub/new'],
+  ['tournament', 'g/:pub/t/:id'],
+  ['display', 'g/:pub/t/:id/display'],
 ];
 
-/** Turns a location hash such as "#/t/abc" into a route. */
+export function isPubRoute(name: RouteName): name is PubRouteName {
+  return ['home', 'players', 'pubAccount', 'newTournament', 'tournament', 'display'].includes(name);
+}
+
+/** Turns a location hash such as "#/g/noiret_pool/t/abc" into a route. */
 export function parseRoute(hash: string): Route {
   const parts = hash.replace(/^#\/?/, '').split('/').filter(Boolean);
   for (const [name, pattern] of patterns) {

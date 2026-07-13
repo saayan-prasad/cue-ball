@@ -1,3 +1,4 @@
+import { pubHref } from '../paths';
 import { canEdit } from '../account';
 import type { PageFactory } from '../app';
 import { backupFileName, makeBackup, parseBackup, restoreBackup } from '../backup';
@@ -9,7 +10,7 @@ import { h, replaceChildren } from '../ui/dom';
 import { toast } from '../ui/toast';
 import { canRestore, expired, isDeleted, restore, RESTORE_WINDOW } from '../trash';
 
-export const homePage: PageFactory = ({ store, accounts }) => {
+export const homePage: PageFactory = ({ store, accounts, pub }) => {
   const list = h('div');
   const venue = h('p', { class: 'muted venue' });
   let tournaments: Tournament[] = [];
@@ -24,7 +25,7 @@ export const homePage: PageFactory = ({ store, accounts }) => {
       null,
       h(
         'a',
-        { class: 'card tournament-link', href: `#/t/${t.id}` },
+        { class: 'card tournament-link', href: pubHref(pub.code, `t/${t.id}`) },
         h('strong', null, t.name),
         h('span', { class: 'muted' }, `${date} · ${everyone(t).length} players`),
         h('span', { class: 'spacer' }),
@@ -149,6 +150,7 @@ export const homePage: PageFactory = ({ store, accounts }) => {
         venue,
         name && `at ${name}`,
         owner && h('button', { class: 'link', onclick: () => changeVenue(name) }, name ? 'Change' : 'Add the pub’s name'),
+        h('a', { class: 'switch-pub', href: '#/choose' }, 'Switch pub'),
       );
     }),
     store.watchTournaments((latest) => {
@@ -168,7 +170,7 @@ export const homePage: PageFactory = ({ store, accounts }) => {
         { class: 'row' },
         h('h1', null, 'Tournaments'),
         h('span', { class: 'spacer' }),
-        canEdit(accounts.current()) && h('a', { class: 'button primary', href: '#/new' }, 'New tournament'),
+        canEdit(accounts.current()) && h('a', { class: 'button primary', href: pubHref(pub.code, 'new') }, 'New tournament'),
       ),
       venue,
       list,

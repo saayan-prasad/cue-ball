@@ -6,17 +6,26 @@ import type { Group, Store, Unsubscribe } from './store';
 export type KeyValueStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
 // Never change this prefix: it would orphan everything already saved.
-const PREFIX = 'cue-ball:';
-const PLAYERS = PREFIX + 'players';
-const TOURNAMENTS = PREFIX + 'tournaments';
-const GROUP = PREFIX + 'group';
+export const PREFIX = 'cue-ball:';
+
+/** Where a pub's data is kept; without a pub, the keys used before there were pubs. */
+export function localKeys(pub?: string) {
+  const base = pub ? `${PREFIX}pub/${pub}/` : PREFIX;
+  return { players: base + 'players', tournaments: base + 'tournaments', group: base + 'group' };
+}
 
 /** Keeps everything in the browser's local storage, on this device only. */
 export class LocalStore implements Store {
   readonly online = false;
   private listeners = new Map<string, Set<() => void>>();
 
-  constructor(private storage: KeyValueStorage = localStorage) {
+  private keys: ReturnType<typeof localKeys>;
+
+  constructor(
+    private storage: KeyValueStorage = localStorage,
+    pub?: string,
+  ) {
+    this.keys = localKeys(pub);
     // Another tab of the app changed something: tell this tab's watchers.
     if (typeof window !== 'undefined' && storage === window.localStorage) {
       window.addEventListener('storage', (event) => {
@@ -26,34 +35,34 @@ export class LocalStore implements Store {
   }
 
   watchGroup(callback: (group: Group) => void): Unsubscribe {
-    return this.watch(GROUP, () => callback(this.read<Group>(GROUP, { venue: '' })));
+    return this.watch(this.keys.group, () => callback(this.read<Group>(this.keys.group, { venue: '' })));
   }
 
   async saveGroup(group: Group): Promise<void> {
-    this.write(GROUP, group);
+    this.write(this.keys.group, group);
   }
 
   async players(): Promise<Player[]> {
-    return this.read<Player[]>(PLAYERS, []);
+    return this.read<Player[]>(this.keys.players, []);
   }
 
   async savePlayer(player: Player): Promise<void> {
-    const players = this.read<Player[]>(PLAYERS, []);
+    const players = this.read<Player[]>(this.keys.players, []);
     const index = players.findIndex((p) => p.id === player.id);
     if (index === -1) players.push(player);
     else players[index] = player;
-    this.write(PLAYERS, players);
+    this.write(this.keys.players, players);
   }
 
   async deletePlayer(id: PlayerId): Promise<void> {
     this.write(
-      PLAYERS,
-      this.read<Player[]>(PLAYERS, []).filter((p) => p.id !== id),
+      this.keys.players,
+      this.read<Player[]>(this.keys.players, []).filter((p) => p.id !== id),
     );
   }
 
   watchPlayers(callback: (players: Player[]) => void): Unsubscribe {
-    return this.watch(PLAYERS, () => callback(this.read<Player[]>(PLAYERS, [])));
+    return this.watch(this.keys.players, () => callback(this.read<Player[]>(this.keys.players, [])));
   }
 
   async tournaments(): Promise<Tournament[]> {
@@ -69,7 +78,7 @@ export class LocalStore implements Store {
     const index = all.findIndex((t) => t.id === tournament.id);
     if (index === -1) all.push(tournament);
     else all[index] = tournament;
-    this.write(TOURNAMENTS, all);
+    this.write(this.keys.tournaments, all);
   }
 
   async updateTournament(id: string, change: (tournament: Tournament) => Tournament): Promise<Tournament> {
@@ -82,21 +91,21 @@ export class LocalStore implements Store {
 
   async deleteTournament(id: string): Promise<void> {
     this.write(
-      TOURNAMENTS,
+      this.keys.tournaments,
       this.allTournaments().filter((t) => t.id !== id),
     );
   }
 
   watchTournaments(callback: (tournaments: Tournament[]) => void): Unsubscribe {
-    return this.watch(TOURNAMENTS, () => callback(this.allTournaments()));
+    return this.watch(this.keys.tournaments, () => callback(this.allTournaments()));
   }
 
   watchTournament(id: string, callback: (tournament: Tournament | undefined) => void): Unsubscribe {
-    return this.watch(TOURNAMENTS, () => callback(this.allTournaments().find((t) => t.id === id)));
+    return this.watch(this.keys.tournaments, () => callback(this.allTournaments().find((t) => t.id === id)));
   }
 
   private allTournaments(): Tournament[] {
-    return this.read<Tournament[]>(TOURNAMENTS, []);
+    return this.read<Tournament[]>(this.keys.tournaments, []);
   }
 
   protected read<T>(key: string, fallback: T): T {

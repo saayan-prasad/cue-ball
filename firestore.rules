@@ -35,9 +35,14 @@ service cloud.firestore {
         && request.time.toMillis() >= tournament.deletedAt + 2 * 24 * 60 * 60 * 1000;
     }
 
+    // Each pub is a group, known by its code. Anyone with the code can open
+    // it, but nobody except the owner can list the pubs.
     match /groups/{group} {
-      allow read: if true;
-      allow write: if isOwner() && stampedNow();
+      allow get: if true;
+      allow list: if isOwner();
+      allow create: if isOwner() && stampedNow() && group.matches('^[a-z0-9_]{3,30}$');
+      allow update: if isOwner() && stampedNow();
+      allow delete: if isOwner();
 
       match /players/{id} {
         allow read: if true;
