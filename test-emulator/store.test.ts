@@ -4,11 +4,22 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { OWNER_UID } from '../src/config';
 import { memoryStorage, type KeyValueStorage } from '../src/store/local';
 import { FirestoreStore } from '../src/store/firestore';
+import { FirebaseBackend } from '../src/firebase/backend';
+import type { FirebaseAccounts } from '../src/firebase/accounts';
 import type { Tournament } from '../src/tournament';
 import { createTournament } from '../src/tournament';
 
 const apps: FirebaseApp[] = [];
 let group = '';
+
+/** The owner's connection to the emulator. */
+function ownerDb() {
+  const app = initializeApp({ projectId: 'demo-cue-ball', apiKey: 'test' }, `owner-${apps.length}-${Math.random()}`);
+  apps.push(app);
+  const db = initializeFirestore(app, { ignoreUndefinedProperties: true });
+  connectFirestoreEmulator(db, '127.0.0.1', 8080, { mockUserToken: { sub: OWNER_UID, user_id: OWNER_UID } });
+  return db;
+}
 
 /** A phone signed in as the owner, talking to the emulator. */
 function phone(storage: KeyValueStorage = memoryStorage()) {
@@ -94,5 +105,18 @@ describe('FirestoreStore', () => {
     await a.saveGroup({ venue: 'Noiret Pool and Darts' });
     const seen = await next<{ venue: string }>((cb) => phone().watchGroup(cb), (g) => g.venue !== '');
     expect(seen.venue).toBe('Noiret Pool and Darts');
+  });
+});
+
+describe('FirebaseBackend', () => {
+  it('creates a pub once, and finds it by its code', async () => {
+    const backend = new FirebaseBackend(ownerDb(), {} as FirebaseAccounts);
+    const code = `pub_${Date.now()}`;
+    expect(await backend.findPub(code)).toBeUndefined();
+    await backend.createPub(code, 'Noiret Pool and Darts');
+    expect(await backend.findPub(code)).toEqual({ code });
+    await expect(backend.createPub(code, 'Again')).rejects.toThrow(/already a pub/);
+    const venue = await next<{ venue: string }>((cb) => backend.store({ code }).watchGroup(cb), (g) => g.venue !== '');
+    expect(venue.venue).toBe('Noiret Pool and Darts');
   });
 });

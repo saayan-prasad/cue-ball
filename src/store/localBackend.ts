@@ -1,5 +1,5 @@
 import { LocalAccounts, type Accounts } from '../account';
-import { isCode, type Backend, type Pub } from '../backend';
+import { CODE_TAKEN, codeProblem, isCode, type Backend, type Pub } from '../backend';
 import { localKeys, LocalStore, PREFIX, type KeyValueStorage } from './local';
 import type { Store } from './store';
 
@@ -14,14 +14,19 @@ export class LocalBackend implements Backend {
   constructor(private storage: KeyValueStorage = localStorage) {}
 
   async findPub(code: string): Promise<Pub | undefined> {
-    if (!isCode(code)) return undefined;
-    // In the browser-only version, opening a pub's address is enough to start it.
+    return isCode(code) && this.pubs().includes(code) ? { code } : undefined;
+  }
+
+  async createPub(code: string, venue: string): Promise<Pub> {
+    const problem = codeProblem(code);
+    if (problem) throw new Error(problem);
     const pubs = this.pubs();
-    if (!pubs.includes(code)) {
-      if (pubs.length === 0) this.adoptOldData(code);
-      this.storage.setItem(PUBS, JSON.stringify([...pubs, code]));
-    }
-    return { code };
+    if (pubs.includes(code)) throw new Error(CODE_TAKEN);
+    if (pubs.length === 0) this.adoptOldData(code);
+    this.storage.setItem(PUBS, JSON.stringify([...pubs, code]));
+    const pub = { code };
+    await this.store(pub).saveGroup({ venue });
+    return pub;
   }
 
   store(pub: Pub): Store {

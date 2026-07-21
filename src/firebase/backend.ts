@@ -1,6 +1,6 @@
-import { doc, getDoc, type Firestore } from 'firebase/firestore';
+import { doc, getDoc, runTransaction, serverTimestamp, type Firestore } from 'firebase/firestore';
 import type { Accounts } from '../account';
-import { isCode, type Backend, type Pub } from '../backend';
+import { CODE_TAKEN, codeProblem, isCode, type Backend, type Pub } from '../backend';
 import { FirestoreStore } from '../store/firestore';
 import type { Store } from '../store/store';
 import type { FirebaseAccounts } from './accounts';
@@ -19,6 +19,17 @@ export class FirebaseBackend implements Backend {
     if (!isCode(code)) return undefined;
     const snapshot = await getDoc(doc(this.db, 'groups', code));
     return snapshot.exists() ? { code } : undefined;
+  }
+
+  async createPub(code: string, venue: string): Promise<Pub> {
+    const problem = codeProblem(code);
+    if (problem) throw new Error(problem);
+    const ref = doc(this.db, 'groups', code);
+    await runTransaction(this.db, async (transaction) => {
+      if ((await transaction.get(ref)).exists()) throw new Error(CODE_TAKEN);
+      transaction.set(ref, { venue, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+    });
+    return { code };
   }
 
   store(pub: Pub): Store {

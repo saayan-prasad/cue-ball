@@ -1,7 +1,7 @@
 /** Pages that belong to one pub, under #/g/<code>. */
 export type PubRouteName = 'home' | 'players' | 'pubAccount' | 'newTournament' | 'tournament' | 'display';
 /** Pages outside any pub. */
-export type TopRouteName = 'landing' | 'choose' | 'account' | 'notFound';
+export type TopRouteName = 'landing' | 'choose' | 'account' | 'newPub' | 'notFound';
 export type RouteName = PubRouteName | TopRouteName;
 
 export interface Route {
@@ -15,6 +15,8 @@ const patterns: [RouteName, string][] = [
   // Always asks for a code, for switching to another pub.
   ['choose', 'choose'],
   ['account', 'account'],
+  ['newPub', 'new-pub'],
+  ['newPub', 'new-pub/:code'],
   ['home', 'g/:pub'],
   ['players', 'g/:pub/players'],
   ['pubAccount', 'g/:pub/account'],

@@ -19,6 +19,8 @@ describe('parseRoute', () => {
     expect(parseRoute('#/')).toEqual({ name: 'landing', params: {} });
     expect(parseRoute('#/choose')).toEqual({ name: 'choose', params: {} });
     expect(parseRoute('#/account')).toEqual({ name: 'account', params: {} });
+    expect(parseRoute('#/new-pub')).toEqual({ name: 'newPub', params: {} });
+    expect(parseRoute('#/new-pub/noiret_pool')).toEqual({ name: 'newPub', params: { code: 'noiret_pool' } });
     expect(parseRoute('#/nope')).toEqual({ name: 'notFound', params: {} });
   });
 

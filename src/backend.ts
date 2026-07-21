@@ -17,6 +17,11 @@ export interface Backend {
   readonly accounts: Accounts;
   /** The pub with this code, or undefined if there is none. */
   findPub(code: string): Promise<Pub | undefined>;
+  /**
+   * Starts a new pub, named after where it plays. Only the owner can; throws
+   * if the code is taken.
+   */
+  createPub(code: string, venue: string): Promise<Pub>;
   /** Where a pub's players and tournaments are saved. */
   store(pub: Pub): Store;
   /** Who is signed in, as far as this pub is concerned. */
@@ -34,3 +39,10 @@ export function cleanCode(text: string): string {
 export function isCode(text: string): boolean {
   return CODE_PATTERN.test(text);
 }
+
+/** Says what's wrong with a code someone typed, or null if it's fine. */
+export function codeProblem(code: string): string | null {
+  return isCode(code) ? null : 'A pub code is 3 to 30 letters, numbers or underscores, like noiret_pool.';
+}
+
+export const CODE_TAKEN = 'There’s already a pub with that code.';

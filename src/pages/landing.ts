@@ -45,6 +45,12 @@ export const landingPage: TopPageFactory = (backend, { missing }) => {
       h('p', { class: 'muted' }, 'Your pub’s code is on the screen at the pub, or ask whoever runs the nights.'),
       h('form', { class: 'row', onsubmit: submit }, input, button),
       error,
+      backend.accounts.current().role === 'owner' &&
+        h(
+          'p',
+          null,
+          h('a', { href: missing ? `#/new-pub/${encodeURIComponent(missing)}` : '#/new-pub' }, missing ? `Create a pub with the code ${missing}` : 'Create a new pub'),
+        ),
     ),
   };
 };

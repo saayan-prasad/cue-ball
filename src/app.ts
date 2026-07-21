@@ -5,6 +5,7 @@ import { accountPage, pubAccountPage } from './pages/account';
 import { displayPage } from './pages/display';
 import { homePage } from './pages/home';
 import { landingPage } from './pages/landing';
+import { newPubPage } from './pages/newPub';
 import { newTournamentPage } from './pages/newTournament';
 import { notFoundPage } from './pages/notFound';
 import { playersPage } from './pages/players';
@@ -45,6 +46,7 @@ const topPages: Record<TopRouteName, TopPageFactory> = {
   landing: landingPage,
   choose: landingPage,
   account: accountPage,
+  newPub: newPubPage,
   notFound: notFoundPage,
 };
 
