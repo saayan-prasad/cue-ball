@@ -4,6 +4,11 @@ import type { Store } from './store/store';
 /** A pub using the app, known by its code, such as noiret_pool. */
 export interface Pub {
   code: string;
+  /**
+   * The hidden email of the pub's Firebase user, whose password is the pub
+   * key. Without one, only the owner can change the pub's results.
+   */
+  pubEmail?: string;
 }
 
 /**

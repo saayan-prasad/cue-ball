@@ -18,7 +18,9 @@ export class FirebaseBackend implements Backend {
   async findPub(code: string): Promise<Pub | undefined> {
     if (!isCode(code)) return undefined;
     const snapshot = await getDoc(doc(this.db, 'groups', code));
-    return snapshot.exists() ? { code } : undefined;
+    if (!snapshot.exists()) return undefined;
+    const pubEmail = snapshot.get('pubEmail');
+    return typeof pubEmail === 'string' && pubEmail ? { code, pubEmail } : { code };
   }
 
   async createPub(code: string, venue: string): Promise<Pub> {
@@ -39,7 +41,7 @@ export class FirebaseBackend implements Backend {
     return store;
   }
 
-  accountsFor(): Accounts {
-    return this.accounts;
+  accountsFor(pub: Pub): Accounts {
+    return this.accounts.forPub(pub.pubEmail);
   }
 }

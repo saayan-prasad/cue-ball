@@ -2,7 +2,9 @@ import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestE
 import { readFileSync } from 'node:fs';
 import { collection, deleteDoc, doc, getDoc, getDocs, serverTimestamp, setDoc, Timestamp } from 'firebase/firestore';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
-import { OWNER_UID, PUB_EMAIL } from '../src/config';
+import { OWNER_UID } from '../src/config';
+
+const PUB_EMAIL = 'pub1@cueball-tuesdays.web.app';
 
 let env: RulesTestEnvironment;
 const HOUR = 60 * 60 * 1000;
@@ -14,7 +16,14 @@ beforeAll(async () => {
   });
 });
 afterAll(() => env.cleanup());
-beforeEach(() => env.clearFirestore());
+beforeEach(async () => {
+  await env.clearFirestore();
+  // The pub in these tests has a pub key; another pub doesn't.
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), 'groups', 'tuesdays'), { venue: 'Noiret', pubEmail: PUB_EMAIL });
+    await setDoc(doc(ctx.firestore(), 'groups', 'keyless'), { venue: 'Elsewhere' });
+  });
+});
 
 const owner = () => env.authenticatedContext(OWNER_UID, { email: 'owner@example.com' }).firestore();
 const pub = () => env.authenticatedContext('pub-user', { email: PUB_EMAIL }).firestore();
@@ -54,6 +63,19 @@ describe('players and tournaments', () => {
   it('must carry the server’s time and their own id', async () => {
     await assertFails(setDoc(tournamentRef(pub()), tournament({ updatedAt: Timestamp.fromMillis(0) })));
     await assertFails(setDoc(tournamentRef(pub()), tournament({ id: 'other' })));
+  });
+});
+
+describe('pub keys', () => {
+  it('only work for their own pub', async () => {
+    const elsewhere = (db: Db) => doc(db, 'groups', 'keyless', 'tournaments', 't1');
+    await assertFails(setDoc(elsewhere(pub()), tournament()));
+    await assertSucceeds(setDoc(elsewhere(owner()), tournament()));
+  });
+
+  it('do nothing for a pub without one', async () => {
+    const someone = env.authenticatedContext('x', { email: 'someone@example.com' }).firestore();
+    await assertFails(setDoc(doc(someone, 'groups', 'keyless', 'players', 'p1'), { id: 'p1', name: 'Ann', updatedAt: serverTimestamp() }));
   });
 });
 

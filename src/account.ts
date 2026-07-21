@@ -12,13 +12,16 @@ export interface Account {
 
 /** Ways to sign in and out, for a backend that has logins. */
 export interface SignIn {
-  /** Signs in as the pub, with the key the pub shares with whoever runs the night. */
-  withPubKey(key: string): Promise<void>;
+  /**
+   * Signs in as the pub, with the key the pub shares with whoever runs the
+   * night. Missing for a pub that has no pub key.
+   */
+  withPubKey?(key: string): Promise<void>;
   asOwner(email: string, password: string): Promise<void>;
   /** Emails the owner a link to choose a new password. */
   resetPassword(email: string): Promise<void>;
   /** Only while signed in as the pub: other phones will need the new key. */
-  changePubKey(current: string, next: string): Promise<void>;
+  changePubKey?(current: string, next: string): Promise<void>;
   signOut(): Promise<void>;
 }
 

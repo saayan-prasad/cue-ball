@@ -56,8 +56,9 @@ function signInForms(signIn: SignIn, done: () => void): HTMLElement[] {
     h('div', { class: 'row' }, key, h('button', { type: 'submit', class: 'primary' }, 'Sign in')),
     keyError,
   );
+  const withPubKey = signIn.withPubKey;
   pubForm.onsubmit = submitter(pubForm, keyError, async () => {
-    await signIn.withPubKey(key.value);
+    await withPubKey?.(key.value);
     done();
   });
 
@@ -102,12 +103,19 @@ function signInForms(signIn: SignIn, done: () => void): HTMLElement[] {
     done();
   });
 
-  return [
-    h('h1', null, 'Sign in'),
-    h('p', { class: 'muted' }, 'Anyone can follow the results without signing in. Signing in lets you record them.'),
-    pubForm,
-    h('details', { class: 'card' }, h('summary', null, 'Owner sign-in'), ownerForm),
-  ];
+  // Without a pub key, the owner's sign-in is the only one, so it's shown open.
+  return withPubKey
+    ? [
+        h('h1', null, 'Sign in'),
+        h('p', { class: 'muted' }, 'Anyone can follow the results without signing in. Signing in lets you record them.'),
+        pubForm,
+        h('details', { class: 'card' }, h('summary', null, 'Owner sign-in'), ownerForm),
+      ]
+    : [
+        h('h1', null, 'Owner sign-in'),
+        h('p', { class: 'muted' }, 'Anyone can follow the results without signing in. Only the owner can record them for now.'),
+        h('div', { class: 'card' }, ownerForm),
+      ];
 }
 
 function signedIn(signIn: SignIn, owner: boolean): HTMLElement[] {
@@ -135,11 +143,12 @@ function signedIn(signIn: SignIn, owner: boolean): HTMLElement[] {
       ),
     ),
   ];
-  if (!owner) parts.push(changeKeyForm(signIn));
+  const change = signIn.changePubKey;
+  if (!owner && change) parts.push(changeKeyForm(change));
   return parts;
 }
 
-function changeKeyForm(signIn: SignIn): HTMLElement {
+function changeKeyForm(changePubKey: (current: string, next: string) => Promise<void>): HTMLElement {
   const current = h('input', { type: 'password', autocomplete: 'current-password', placeholder: 'Current key', 'aria-label': 'Current pub key', required: true });
   const next = h('input', { type: 'text', autocomplete: 'off', placeholder: 'New key', 'aria-label': 'New pub key', required: true, minlength: MIN_KEY_LENGTH });
   const error = h('p', { class: 'error', role: 'alert' });
@@ -154,7 +163,7 @@ function changeKeyForm(signIn: SignIn): HTMLElement {
   );
   form.onsubmit = submitter(form, error, async () => {
     if (next.value.trim().length < MIN_KEY_LENGTH) throw new Error(`Use at least ${MIN_KEY_LENGTH} characters.`);
-    await signIn.changePubKey(current.value, next.value);
+    await changePubKey(current.value, next.value);
     current.value = next.value = '';
     toast('The pub key is changed. Tell whoever runs the nights.');
   });

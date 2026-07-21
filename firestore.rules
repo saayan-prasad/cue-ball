@@ -1,17 +1,21 @@
 rules_version = '2';
 
 // Who may read and change what, checked by Firebase's servers whatever the
-// app does. Anyone may follow the results. Whoever has the pub key runs the
-// nights; 24 hours after a tournament is finished only the owner can change
-// it. The owner's user id and the pub's email are also in src/config.ts.
+// app does. Anyone with a pub's code may follow its results. The owner can do
+// everything; a pub's key, if it has one, runs that pub's nights, and 24
+// hours after a tournament is finished only the owner can change it. The
+// owner's user id is also in src/config.ts.
 service cloud.firestore {
   match /databases/{database}/documents {
     function isOwner() {
       return request.auth != null && request.auth.uid == 'k65HwWlsEQPgJeugDMEdXtPNUo33';
     }
 
-    function isPub() {
-      return request.auth != null && request.auth.token.email == 'pub1@cueball-tuesdays.web.app';
+    // A pub with a pub key names its Firebase user's email in its document.
+    // Without one, nobody but the owner can change that pub.
+    function isPub(group) {
+      return request.auth != null && request.auth.token.email is string
+        && request.auth.token.email == get(/databases/$(database)/documents/groups/$(group)).data.get('pubEmail', '');
     }
 
     // Every save carries the server's time, so phones can ask for just what changed.
@@ -46,15 +50,15 @@ service cloud.firestore {
 
       match /players/{id} {
         allow read: if true;
-        allow create, update: if (isOwner() || isPub()) && stampedNow() && keepsItsId(id);
+        allow create, update: if (isOwner() || isPub(group)) && stampedNow() && keepsItsId(id);
         allow delete: if isOwner();
       }
 
       match /tournaments/{id} {
         allow read: if true;
-        allow create: if (isOwner() || isPub()) && stampedNow() && keepsItsId(id);
-        allow update: if (isOwner() || (isPub() && pubMayChange(resource.data))) && stampedNow() && keepsItsId(id);
-        allow delete: if isOwner() || (isPub() && expired(resource.data));
+        allow create: if (isOwner() || isPub(group)) && stampedNow() && keepsItsId(id);
+        allow update: if (isOwner() || (isPub(group) && pubMayChange(resource.data))) && stampedNow() && keepsItsId(id);
+        allow delete: if isOwner() || (isPub(group) && expired(resource.data));
       }
     }
   }

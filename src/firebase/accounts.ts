@@ -1,16 +1,20 @@
 import {
   EmailAuthProvider, onAuthStateChanged, reauthenticateWithCredential, sendPasswordResetEmail, signInWithEmailAndPassword,
-  signOut, updatePassword, type Auth,
+  signOut, updatePassword, type Auth, type User,
 } from 'firebase/auth';
 import { MIN_KEY_LENGTH, type Account, type Accounts, type Role, type SignIn } from '../account';
-import { OWNER_UID, PUB_EMAIL } from '../config';
+import { OWNER_UID } from '../config';
 import type { Unsubscribe } from '../store/store';
 
-/** The owner is known by their Firebase user id, the pub by its hidden email. */
-export function roleOf(user: { uid: string; email: string | null } | null): Role {
+/**
+ * The owner is known by their Firebase user id. A pub with a pub key has a
+ * Firebase user of its own, whose email nobody sees: whoever signs in as that
+ * user runs that pub.
+ */
+export function roleOf(user: { uid: string; email: string | null } | null, pubEmail?: string): Role {
   if (!user) return 'viewer';
   if (user.uid === OWNER_UID) return 'owner';
-  if (user.email === PUB_EMAIL) return 'pub';
+  if (pubEmail && user.email === pubEmail) return 'pub';
   return 'viewer';
 }
 
@@ -26,49 +30,82 @@ export function signInProblem(error: unknown, what: 'key' | 'password'): Error {
   return new Error('Something went wrong. Try again.');
 }
 
-/** Firebase logins. A phone stays signed in until someone signs out. */
+async function attempt(what: 'key' | 'password', run: () => Promise<unknown>): Promise<void> {
+  try {
+    await run();
+  } catch (e) {
+    throw signInProblem(e, what);
+  }
+}
+
+/**
+ * Firebase logins. A phone stays signed in until someone signs out. This
+ * object is the view outside any pub, where only the owner counts;
+ * `forPub` gives a pub's view.
+ */
 export class FirebaseAccounts implements Accounts {
-  private account: Account = { role: 'viewer' };
-  private watchers = new Set<(account: Account) => void>();
+  private user: User | null;
+  private watchers = new Set<() => void>();
+  private views = new Map<string, Accounts>();
   readonly signIn: SignIn;
 
-  constructor(auth: Auth) {
+  constructor(private auth: Auth) {
+    this.user = auth.currentUser;
     onAuthStateChanged(auth, (user) => {
-      const role = roleOf(user);
-      if (role === this.account.role) return;
-      this.account = { role };
-      for (const watcher of this.watchers) watcher(this.account);
+      this.user = user;
+      for (const watcher of this.watchers) watcher();
     });
-    const attempt = async (what: 'key' | 'password', run: () => Promise<unknown>) => {
-      try {
-        await run();
-      } catch (e) {
-        throw signInProblem(e, what);
-      }
-    };
-    this.signIn = {
-      withPubKey: (key) => attempt('key', () => signInWithEmailAndPassword(auth, PUB_EMAIL, key.trim())),
-      asOwner: (email, password) => attempt('password', () => signInWithEmailAndPassword(auth, email.trim(), password)),
-      // Firebase doesn't say whether the email has an account, so neither do we.
-      resetPassword: (email) => attempt('password', () => sendPasswordResetEmail(auth, email.trim())),
-      changePubKey: (current, next) =>
-        attempt('key', async () => {
-          const user = auth.currentUser;
-          if (!user || roleOf(user) !== 'pub') throw new Error('Sign in with the pub key first.');
-          await reauthenticateWithCredential(user, EmailAuthProvider.credential(PUB_EMAIL, current.trim()));
-          await updatePassword(user, next.trim());
-        }),
-      signOut: () => signOut(auth),
-    };
+    this.signIn = this.signInFor(undefined);
   }
 
   current(): Account {
-    return this.account;
+    return { role: roleOf(this.user) };
   }
 
   watch(callback: (account: Account) => void): Unsubscribe {
-    this.watchers.add(callback);
-    callback(this.account);
-    return () => this.watchers.delete(callback);
+    return this.watchRole(undefined, callback);
+  }
+
+  /** Who is signed in as far as one pub is concerned. A pub without a pub key has no pub sign-in. */
+  forPub(pubEmail: string | undefined): Accounts {
+    const key = pubEmail ?? '';
+    let view = this.views.get(key);
+    if (!view) {
+      view = {
+        current: () => ({ role: roleOf(this.user, pubEmail) }),
+        watch: (callback) => this.watchRole(pubEmail, callback),
+        signIn: this.signInFor(pubEmail),
+      };
+      this.views.set(key, view);
+    }
+    return view;
+  }
+
+  private watchRole(pubEmail: string | undefined, callback: (account: Account) => void): Unsubscribe {
+    const run = () => callback({ role: roleOf(this.user, pubEmail) });
+    this.watchers.add(run);
+    run();
+    return () => this.watchers.delete(run);
+  }
+
+  private signInFor(pubEmail: string | undefined): SignIn {
+    const auth = this.auth;
+    return {
+      withPubKey: pubEmail ? (key) => attempt('key', () => signInWithEmailAndPassword(auth, pubEmail, key.trim())) : undefined,
+      asOwner: (email, password) => attempt('password', () => signInWithEmailAndPassword(auth, email.trim(), password)),
+      // Firebase doesn't say whether the email has an account, so neither do we.
+      resetPassword: (email) => attempt('password', () => sendPasswordResetEmail(auth, email.trim())),
+      changePubKey: pubEmail
+        ? async (current, next) => {
+            const user = auth.currentUser;
+            if (!user || roleOf(user, pubEmail) !== 'pub') throw new Error('Sign in with the pub key first.');
+            await attempt('key', async () => {
+              await reauthenticateWithCredential(user, EmailAuthProvider.credential(pubEmail, current.trim()));
+              await updatePassword(user, next.trim());
+            });
+          }
+        : undefined,
+      signOut: () => signOut(auth),
+    };
   }
 }
