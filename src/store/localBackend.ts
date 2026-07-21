@@ -1,5 +1,6 @@
 import { LocalAccounts, type Accounts } from '../account';
 import { CODE_TAKEN, codeProblem, isCode, type Backend, type Pub } from '../backend';
+import { LocalReports, type Reports } from '../reports';
 import { localKeys, LocalStore, PREFIX, type KeyValueStorage } from './local';
 import type { Store } from './store';
 
@@ -9,9 +10,12 @@ const PUBS = PREFIX + 'pubs';
 export class LocalBackend implements Backend {
   readonly online = false;
   readonly accounts: Accounts = new LocalAccounts();
+  readonly reports: Reports;
   private stores = new Map<string, Store>();
 
-  constructor(private storage: KeyValueStorage = localStorage) {}
+  constructor(private storage: KeyValueStorage = localStorage) {
+    this.reports = new LocalReports(storage);
+  }
 
   async findPub(code: string): Promise<Pub | undefined> {
     return isCode(code) && this.pubs().includes(code) ? { code } : undefined;

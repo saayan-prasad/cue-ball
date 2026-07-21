@@ -1,4 +1,5 @@
 import type { Accounts } from './account';
+import type { Reports } from './reports';
 import type { Store } from './store/store';
 
 /** A pub using the app, known by its code, such as noiret_pool. */
@@ -20,6 +21,8 @@ export interface Backend {
   readonly online: boolean;
   /** Who is signed in, before any pub is chosen. */
   readonly accounts: Accounts;
+  /** Problems people report, for the owner. */
+  readonly reports: Reports;
   /** The pub with this code, or undefined if there is none. */
   findPub(code: string): Promise<Pub | undefined>;
   /**

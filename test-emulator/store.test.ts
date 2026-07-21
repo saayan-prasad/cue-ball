@@ -5,12 +5,23 @@ import { OWNER_UID } from '../src/config';
 import { memoryStorage, type KeyValueStorage } from '../src/store/local';
 import { FirestoreStore } from '../src/store/firestore';
 import { FirebaseBackend } from '../src/firebase/backend';
+import { FirestoreReports } from '../src/firebase/reports';
+import type { Report } from '../src/reports';
 import type { FirebaseAccounts } from '../src/firebase/accounts';
 import type { Tournament } from '../src/tournament';
 import { createTournament } from '../src/tournament';
 
 const apps: FirebaseApp[] = [];
 let group = '';
+
+/** A phone nobody is signed in on. */
+function viewerDb() {
+  const app = initializeApp({ projectId: 'demo-cue-ball', apiKey: 'test' }, `viewer-${apps.length}-${Math.random()}`);
+  apps.push(app);
+  const db = initializeFirestore(app, {});
+  connectFirestoreEmulator(db, '127.0.0.1', 8080);
+  return db;
+}
 
 /** The owner's connection to the emulator. */
 function ownerDb() {
@@ -118,5 +129,19 @@ describe('FirebaseBackend', () => {
     await expect(backend.createPub(code, 'Again')).rejects.toThrow(/already a pub/);
     const venue = await next<{ venue: string }>((cb) => backend.store({ code }).watchGroup(cb), (g) => g.venue !== '');
     expect(venue.venue).toBe('Noiret Pool and Darts');
+  });
+});
+
+describe('FirestoreReports', () => {
+  it('takes a report from anyone and shows it to the owner', async () => {
+    const text = `The bracket froze ${Date.now()}`;
+    await new FirestoreReports(viewerDb()).send({ text, contact: 'Ann', pub: 'noiret_pool', page: '#/g/noiret_pool' });
+    const owner = new FirestoreReports(ownerDb());
+    const seen = await next<Report[]>((cb) => owner.watch(cb), (list) => list.some((r) => r.text === text));
+    const mine = seen.find((r) => r.text === text)!;
+    expect(mine).toMatchObject({ contact: 'Ann', pub: 'noiret_pool', done: false });
+    expect(mine.createdAt).toBeGreaterThan(0);
+    await owner.setDone(mine.id, true);
+    await owner.remove(mine.id);
   });
 });

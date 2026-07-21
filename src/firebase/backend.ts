@@ -3,17 +3,22 @@ import type { Accounts } from '../account';
 import { CODE_TAKEN, codeProblem, isCode, type Backend, type Pub } from '../backend';
 import { FirestoreStore } from '../store/firestore';
 import type { Store } from '../store/store';
+import type { Reports } from '../reports';
 import type { FirebaseAccounts } from './accounts';
+import { FirestoreReports } from './reports';
 
 /** Each pub is a document groups/<code>, with its players and tournaments inside. */
 export class FirebaseBackend implements Backend {
   readonly online = true;
+  readonly reports: Reports;
   private stores = new Map<string, Store>();
 
   constructor(
     private db: Firestore,
     readonly accounts: FirebaseAccounts,
-  ) {}
+  ) {
+    this.reports = new FirestoreReports(db);
+  }
 
   async findPub(code: string): Promise<Pub | undefined> {
     if (!isCode(code)) return undefined;

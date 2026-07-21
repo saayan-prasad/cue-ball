@@ -14,6 +14,7 @@ import { lastPub, pubHref, rememberPub } from './paths';
 import { isPubRoute, parseRoute, type PubRouteName, type Route, type TopRouteName } from './router';
 import type { Store } from './store/store';
 import { h, replaceChildren } from './ui/dom';
+import { reportDialog } from './ui/reportDialog';
 
 /** What a pub's pages work with. */
 export interface AppContext {
@@ -54,7 +55,19 @@ export function startApp(root: HTMLElement, backend: Backend): void {
   const brand = h('a', { class: 'brand', href: '#/' }, APP_NAME);
   const nav = h('nav', { class: 'nav' });
   const main = h('main', { class: 'page' });
-  root.append(h('header', { class: 'topbar' }, brand, nav), main);
+  const footer = h(
+    'footer',
+    { class: 'footer' },
+    h(
+      'button',
+      {
+        class: 'link',
+        onclick: () => reportDialog(backend.reports, { pub: parseRoute(location.hash).params.pub ?? '', page: location.hash }),
+      },
+      'Report a problem',
+    ),
+  );
+  root.append(h('header', { class: 'topbar' }, brand, nav), main, footer);
 
   // Each pub is looked up once, and its context kept while the app is open.
   const contexts = new Map<string, Promise<AppContext | undefined>>();

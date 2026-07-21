@@ -39,6 +39,23 @@ service cloud.firestore {
         && request.time.toMillis() >= tournament.deletedAt + 2 * 24 * 60 * 60 * 1000;
     }
 
+    // "Report a problem": anyone can send one, within limits; only the owner
+    // can read them. Limits also in src/reports.ts.
+    match /reports/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['id', 'text', 'contact', 'pub', 'page', 'createdAt', 'done'])
+        && request.resource.data.keys().hasAll(['id', 'text', 'contact', 'pub', 'page', 'createdAt', 'done'])
+        && request.resource.data.id == id
+        && request.resource.data.text is string
+        && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 2000
+        && request.resource.data.contact is string && request.resource.data.contact.size() <= 200
+        && request.resource.data.pub is string && request.resource.data.pub.size() <= 30
+        && request.resource.data.page is string && request.resource.data.page.size() <= 200
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.done == false;
+      allow read, delete: if isOwner();
+      allow update: if isOwner() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['done']);
+    }
+
     // Each pub is a group, known by its code. Anyone with the code can open
     // it, but nobody except the owner can list the pubs.
     match /groups/{group} {

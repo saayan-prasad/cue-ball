@@ -804,3 +804,21 @@ body.big-screen .page {
 .landing input {
   flex: 1;
 }
+
+.footer {
+  max-width: 60rem;
+  margin: 2rem auto 1rem;
+  padding: 0 1rem;
+  text-align: center;
+  font-size: 0.9rem;
+}
+
+body.big-screen .footer {
+  display: none;
+}
+
+.dialog textarea {
+  width: 100%;
+  font: inherit;
+  resize: vertical;
+}

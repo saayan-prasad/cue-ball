@@ -1,6 +1,6 @@
 import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
 import { readFileSync } from 'node:fs';
-import { collection, deleteDoc, doc, getDoc, getDocs, serverTimestamp, setDoc, Timestamp } from 'firebase/firestore';
+import { collection, deleteDoc, doc, getDoc, getDocs, serverTimestamp, setDoc, Timestamp, updateDoc } from 'firebase/firestore';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
 import { OWNER_UID } from '../src/config';
 
@@ -136,5 +136,39 @@ describe('pubs', () => {
     await assertFails(make(pub(), 'pubs_own'));
     await assertFails(make(viewer(), 'strangers'));
     await assertFails(make(owner(), 'Bad Code'));
+  });
+});
+
+describe('reports', () => {
+  const report = (extra: object = {}) => ({
+    id: 'r1', text: 'The bracket froze', contact: '', pub: 'tuesdays', page: '#/g/tuesdays', done: false, createdAt: serverTimestamp(), ...extra,
+  });
+  const reportRef = (db: Db, id = 'r1') => doc(db, 'reports', id);
+
+  it('can be sent by anyone, but read only by the owner', async () => {
+    await assertSucceeds(setDoc(reportRef(viewer()), report()));
+    await assertFails(getDoc(reportRef(viewer())));
+    await assertFails(getDoc(reportRef(pub())));
+    await assertFails(getDocs(collection(viewer(), 'reports')));
+    await assertSucceeds(getDoc(reportRef(owner())));
+    await assertSucceeds(getDocs(collection(owner(), 'reports')));
+  });
+
+  it('must stay within limits', async () => {
+    await assertFails(setDoc(reportRef(viewer()), report({ text: '' })));
+    await assertFails(setDoc(reportRef(viewer()), report({ text: 'x'.repeat(2001) })));
+    await assertFails(setDoc(reportRef(viewer()), report({ contact: 'x'.repeat(201) })));
+    await assertFails(setDoc(reportRef(viewer()), report({ done: true })));
+    await assertFails(setDoc(reportRef(viewer()), report({ extra: 'field' })));
+    await assertFails(setDoc(reportRef(viewer()), report({ createdAt: Timestamp.fromMillis(0) })));
+  });
+
+  it('can’t be overwritten by someone else, only marked or removed by the owner', async () => {
+    await assertSucceeds(setDoc(reportRef(viewer()), report()));
+    await assertFails(setDoc(reportRef(viewer()), report({ text: 'Changed' })));
+    await assertFails(deleteDoc(reportRef(viewer())));
+    await assertSucceeds(updateDoc(reportRef(owner()), { done: true }));
+    await assertFails(updateDoc(reportRef(owner()), { text: 'Changed' }));
+    await assertSucceeds(deleteDoc(reportRef(owner())));
   });
 });
