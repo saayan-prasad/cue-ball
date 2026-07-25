@@ -9,6 +9,7 @@ import { newPubPage } from './pages/newPub';
 import { newTournamentPage } from './pages/newTournament';
 import { notFoundPage } from './pages/notFound';
 import { playersPage } from './pages/players';
+import { reportsPage } from './pages/reports';
 import { tournamentPage } from './pages/tournament';
 import { lastPub, pubHref, rememberPub } from './paths';
 import { isPubRoute, parseRoute, type PubRouteName, type Route, type TopRouteName } from './router';
@@ -48,6 +49,7 @@ const topPages: Record<TopRouteName, TopPageFactory> = {
   choose: landingPage,
   account: accountPage,
   newPub: newPubPage,
+  reports: reportsPage,
   notFound: notFoundPage,
 };
 
@@ -84,6 +86,29 @@ export function startApp(root: HTMLElement, backend: Backend): void {
     return found;
   };
 
+  // The owner sees how many reports are waiting.
+  let openReports = 0;
+  let navArgs: [Route, Accounts, string | undefined] | undefined;
+  const drawNav = (route: Route, accounts: Accounts, pub: string | undefined) => {
+    navArgs = [route, accounts, pub];
+    renderNav(nav, route, accounts, pub, openReports);
+  };
+  let stopReports: (() => void) | undefined;
+  const watchReports = () => {
+    const owner = backend.accounts.current().role === 'owner';
+    if (owner && !stopReports) {
+      stopReports = backend.reports.watch((all) => {
+        openReports = all.filter((r) => !r.done).length;
+        if (navArgs) renderNav(nav, ...navArgs, openReports);
+      });
+    } else if (!owner && stopReports) {
+      stopReports();
+      stopReports = undefined;
+      openReports = 0;
+    }
+  };
+  backend.accounts.watch(watchReports);
+
   let current: Page | undefined;
   let showing = 0;
   let stopWatching = () => {};
@@ -109,7 +134,7 @@ export function startApp(root: HTMLElement, backend: Backend): void {
 
     if (!isPubRoute(route.name)) {
       brand.setAttribute('href', '#/');
-      renderNav(nav, route, backend.accounts, undefined);
+      drawNav(route, backend.accounts, undefined);
       watchRole(backend.accounts);
       render(topPages[route.name](backend, route.params));
       return;
@@ -129,13 +154,13 @@ export function startApp(root: HTMLElement, backend: Backend): void {
     if (!ctx) {
       // An old link or a mistyped code: ask again, rather than open an empty pub.
       if (remembered === code) rememberPub(null);
-      renderNav(nav, route, backend.accounts, undefined);
+      drawNav(route, backend.accounts, undefined);
       render(landingPage(backend, { missing: code }));
       return;
     }
     rememberPub(code);
     brand.setAttribute('href', pubHref(code));
-    renderNav(nav, route, ctx.accounts, code);
+    drawNav(route, ctx.accounts, code);
     watchRole(ctx.accounts);
     render(pubPages[route.name](ctx, route.params));
   };
@@ -158,7 +183,7 @@ export function startApp(root: HTMLElement, backend: Backend): void {
   void show();
 }
 
-function renderNav(nav: HTMLElement, route: Route, accounts: Accounts, pub: string | undefined): void {
+function renderNav(nav: HTMLElement, route: Route, accounts: Accounts, pub: string | undefined, openReports: number): void {
   const link = (href: string, label: string, active: boolean) =>
     h('a', { href, class: active ? 'active' : null }, label);
   const role = accounts.current().role;
@@ -169,6 +194,7 @@ function renderNav(nav: HTMLElement, route: Route, accounts: Accounts, pub: stri
       link(pubHref(pub), 'Tournaments', !['players', 'pubAccount'].includes(route.name)),
       link(pubHref(pub, 'players'), 'Players', route.name === 'players'),
     ],
+    role === 'owner' && link('#/reports', openReports ? `Reports (${openReports})` : 'Reports', route.name === 'reports'),
     accounts.signIn &&
       (pub
         ? link(pubHref(pub, 'account'), signInLabel, route.name === 'pubAccount')
