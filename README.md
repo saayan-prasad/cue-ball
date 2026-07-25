@@ -18,7 +18,8 @@ Pick who's playing, get a random draw, and tap the winner's name after each game
   can be unlocked for 24 hours to fix a mistake; after that only the owner can unlock it.
 - **Ratings** ([Glicko-2](http://www.glicko.net/glicko/glicko2.pdf)) from every locked tournament.
 - **Big screen** view for a TV, a **share link and QR code**, dark mode, and **backups**.
-- **Live on every phone**, with a pub key for whoever runs the night.
+- **Live on every phone**, for any number of pubs, each opened by its own code.
+- **Report a problem** from any page, read only by the owner.
 
 ## How to use it
 
@@ -33,29 +34,35 @@ Pick who's playing, get a random draw, and tap the winner's name after each game
 Match numbers help people find their game: a spot not decided yet says where its player
 comes from, such as "Winner of match 3" or "Loser of match 6".
 
-## Saving data and signing in
+## Pubs, signing in and saving
 
 The live site saves to [Firebase](https://firebase.google.com) (Firestore), so every
 phone sees the bracket update live.
 
-- **Anyone** with the link or QR code can follow the results without signing in.
-- **The pub key** lets whoever runs the night record results. A phone asks for it once
-  (**Sign in** at the top) and remembers it. Signed in with it, **Pub > Change the pub key**
-  changes it.
-- **The owner** signs in with an email and password, and can also unlock any finished
-  tournament and set the pub's name. Others can unlock a tournament for 24 hours after it
-  is finished.
+- **Pubs:** the site opens on **Enter your pub code**. Each pub has its own code (such as
+  `noiret_pool`), players, tournaments and ratings, and its pages live under
+  `#/g/<code>/`, so shared links and QR codes open the right pub. A phone remembers the
+  last pub it opened; **Switch pub** asks again. Nobody can list the pubs.
+- **Anyone** with a pub's code or link can follow its results without signing in.
+- **The owner** signs in with an email and password (**Sign in** at the top), and can do
+  everything in every pub: create pubs (**Create a new pub** on the code page), set a
+  pub's name, record results and unlock any finished tournament.
+- **A pub key** (optional, off until set up) lets whoever runs that pub's nights record
+  results. A phone asks for it once and remembers it; signed in with it, **Pub > Change the
+  pub key** changes it. It only works for its own pub, and it can unlock a tournament for
+  24 hours after it is finished.
+- **Report a problem**, at the bottom of every page, sends the owner a message with the
+  pub and page it came from. Only the owner can read them, on **Reports** at the top.
 
-Everything is saved under the group of players (`GROUP_ID` in `src/config.ts`), not the
-pub, so the group can move pubs and keep its history. The server enforces all of this
-through `firestore.rules`, whatever the app does. Each phone keeps a copy of the
-results and downloads only what changed since its last visit, which keeps a pub well
-within Firebase's free plan.
+A pub's code never changes, but its name does, so a group can move pubs and keep its
+history. The server enforces all of this through `firestore.rules`, whatever the app
+does. Each phone keeps a copy of a pub's results and downloads only what changed since
+its last visit, which keeps pubs well within Firebase's free plan.
 
-All saving goes through one interface (`src/store/store.ts`) and logins through another
-(`src/account.ts`), with a browser-only version of each, so another backend could
-replace Firebase without changing the rest of the app. **Download a backup** now and then
-anyway; a backup can be restored by the owner.
+All saving goes through one interface (`src/backend.ts`, with `src/store/store.ts` for a
+pub's data) and logins through another (`src/account.ts`), with a browser-only version
+of each, so another backend could replace Firebase without changing the rest of the app.
+**Download a backup** of a pub now and then anyway.
 
 ## Running it locally
 
@@ -95,12 +102,23 @@ GitHub runs both on every push (`.github/workflows/ci.yml`).
 2. **Authentication > Sign-in method:** turn on **Email/Password**. Then, under
    **Settings > User actions**, untick **Enable create (sign-up)**, so nobody can make
    their own account.
-3. **Authentication > Users:** add the owner (a real email) and the pub, with the email in
-   `PUB_EMAIL` and the pub key as its password (6 characters or more). Put the owner's
-   **User UID** in `OWNER_UID`. The owner's UID and the pub's email are also in
+3. **Authentication > Users:** add the owner, with a real email so **Forgot password?**
+   works. Put the owner's **User UID** in `OWNER_UID` in `src/config.ts` and in
    `firestore.rules`.
 4. **Firestore Database:** create one (Standard edition, production mode), in a location
    near where the games are played.
+5. Deploy (below), sign in as the owner and create the first pub.
+
+### Giving a pub a pub key
+
+1. **Authentication > Users > Add user:** an email that is only a name, never used for
+   mail, such as `noiret_pool@cueball-tuesdays.web.app`, and the pub key as its password
+   (6 characters or more).
+2. **Firestore Database > Data > groups > the pub's code:** add a field `pubEmail`
+   (string) with that email.
+
+That pub's sign-in page then asks for its key. To turn the key off, delete the field. To
+reset a forgotten key, delete the user and add it again with the same email.
 
 ## Deploying
 
@@ -124,7 +142,7 @@ The site appears at `https://<project-id>.web.app`. To use your own domain, add 
 
 The name shown in the app is set in one place: `APP_NAME` in `src/config.ts`. Also change
 the `<title>` in `index.html`, the `name` in `package.json` and the heading of this README.
-The storage key prefix in `src/store/local.ts`, `GROUP_ID` and the `app` field in backups
+The storage key prefix in `src/store/local.ts`, pub codes and the `app` field in backups
 (`src/backup.ts`) must stay `cue-ball`, or saved data and old backups won't be found.
 
 ## Ratings
