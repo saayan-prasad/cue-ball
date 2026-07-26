@@ -1,26 +1,26 @@
 import type { Accounts } from './account';
-import type { Backend, Pub } from './backend';
+import type { Backend, League } from './backend';
 import { APP_NAME } from './config';
-import { accountPage, pubAccountPage } from './pages/account';
+import { accountPage, leagueAccountPage } from './pages/account';
 import { displayPage } from './pages/display';
 import { homePage } from './pages/home';
 import { landingPage } from './pages/landing';
-import { newPubPage } from './pages/newPub';
+import { newLeaguePage } from './pages/newLeague';
 import { newTournamentPage } from './pages/newTournament';
 import { notFoundPage } from './pages/notFound';
 import { playersPage } from './pages/players';
 import { reportsPage } from './pages/reports';
 import { tournamentPage } from './pages/tournament';
-import { lastPub, pubHref, rememberPub } from './paths';
-import { isPubRoute, parseRoute, type PubRouteName, type Route, type TopRouteName } from './router';
+import { lastLeague, leagueHref, rememberLeague } from './paths';
+import { isLeagueRoute, parseRoute, type LeagueRouteName, type Route, type TopRouteName } from './router';
 import type { Store } from './store/store';
 import { h, replaceChildren } from './ui/dom';
 import { reportDialog } from './ui/reportDialog';
 
-/** What a pub's pages work with. */
+/** What a league's pages work with. */
 export interface AppContext {
   backend: Backend;
-  pub: Pub;
+  league: League;
   store: Store;
   accounts: Accounts;
 }
@@ -32,13 +32,13 @@ export interface Page {
 }
 
 export type PageFactory = (ctx: AppContext, params: Record<string, string>) => Page;
-/** Pages outside any pub. */
+/** Pages outside any league. */
 export type TopPageFactory = (backend: Backend, params: Record<string, string>) => Page;
 
-const pubPages: Record<PubRouteName, PageFactory> = {
+const leaguePages: Record<LeagueRouteName, PageFactory> = {
   home: homePage,
   players: playersPage,
-  pubAccount: pubAccountPage,
+  leagueAccount: leagueAccountPage,
   newTournament: newTournamentPage,
   tournament: tournamentPage,
   display: displayPage,
@@ -48,7 +48,7 @@ const topPages: Record<TopRouteName, TopPageFactory> = {
   landing: landingPage,
   choose: landingPage,
   account: accountPage,
-  newPub: newPubPage,
+  newLeague: newLeaguePage,
   reports: reportsPage,
   notFound: notFoundPage,
 };
@@ -64,20 +64,20 @@ export function startApp(root: HTMLElement, backend: Backend): void {
       'button',
       {
         class: 'link',
-        onclick: () => reportDialog(backend.reports, { pub: parseRoute(location.hash).params.pub ?? '', page: location.hash }),
+        onclick: () => reportDialog(backend.reports, { league: parseRoute(location.hash).params.league ?? '', page: location.hash }),
       },
       'Report a problem',
     ),
   );
   root.append(h('header', { class: 'topbar' }, brand, nav), main, footer);
 
-  // Each pub is looked up once, and its context kept while the app is open.
+  // Each league is looked up once, and its context kept while the app is open.
   const contexts = new Map<string, Promise<AppContext | undefined>>();
   const contextFor = (code: string) => {
     let found = contexts.get(code);
     if (!found) {
-      found = backend.findPub(code).then((pub) =>
-        pub ? { backend, pub, store: backend.store(pub), accounts: backend.accountsFor(pub) } : undefined,
+      found = backend.findLeague(code).then((league) =>
+        league ? { backend, league, store: backend.store(league), accounts: backend.accountsFor(league) } : undefined,
       );
       // A failed lookup (no connection, say) is tried again next time.
       found.catch(() => contexts.delete(code));
@@ -89,9 +89,9 @@ export function startApp(root: HTMLElement, backend: Backend): void {
   // The owner sees how many reports are waiting.
   let openReports = 0;
   let navArgs: [Route, Accounts, string | undefined] | undefined;
-  const drawNav = (route: Route, accounts: Accounts, pub: string | undefined) => {
-    navArgs = [route, accounts, pub];
-    renderNav(nav, route, accounts, pub, openReports);
+  const drawNav = (route: Route, accounts: Accounts, league: string | undefined) => {
+    navArgs = [route, accounts, league];
+    renderNav(nav, route, accounts, league, openReports);
   };
   let stopReports: (() => void) | undefined;
   const watchReports = () => {
@@ -125,14 +125,14 @@ export function startApp(root: HTMLElement, backend: Backend): void {
     const turn = ++showing;
     document.body.classList.toggle('big-screen', route.name === 'display');
 
-    // The plain address goes straight to the pub this phone last opened.
-    const remembered = lastPub();
+    // The plain address goes straight to the league this phone last opened.
+    const remembered = lastLeague();
     if (route.name === 'landing' && remembered) {
-      location.replace(pubHref(remembered));
+      location.replace(leagueHref(remembered));
       return;
     }
 
-    if (!isPubRoute(route.name)) {
+    if (!isLeagueRoute(route.name)) {
       brand.setAttribute('href', '#/');
       drawNav(route, backend.accounts, undefined);
       watchRole(backend.accounts);
@@ -140,29 +140,29 @@ export function startApp(root: HTMLElement, backend: Backend): void {
       return;
     }
 
-    const code = route.params.pub;
+    const code = route.params.league;
     let ctx: AppContext | undefined;
     try {
-      if (!contexts.has(code)) render({ el: h('p', { class: 'muted' }, 'Opening the pub…') });
+      if (!contexts.has(code)) render({ el: h('p', { class: 'muted' }, 'Opening the league…') });
       ctx = await contextFor(code);
     } catch (error) {
       console.error(error);
-      if (turn === showing) render({ el: h('p', { class: 'error' }, 'Couldn’t open the pub. Check the internet connection and reload.') });
+      if (turn === showing) render({ el: h('p', { class: 'error' }, 'Couldn’t open the league. Check the internet connection and reload.') });
       return;
     }
     if (turn !== showing) return; // someone moved on meanwhile
     if (!ctx) {
-      // An old link or a mistyped code: ask again, rather than open an empty pub.
-      if (remembered === code) rememberPub(null);
+      // An old link or a mistyped code: ask again, rather than open an empty league.
+      if (remembered === code) rememberLeague(null);
       drawNav(route, backend.accounts, undefined);
       render(landingPage(backend, { missing: code }));
       return;
     }
-    rememberPub(code);
-    brand.setAttribute('href', pubHref(code));
+    rememberLeague(code);
+    brand.setAttribute('href', leagueHref(code));
     drawNav(route, ctx.accounts, code);
     watchRole(ctx.accounts);
-    render(pubPages[route.name](ctx, route.params));
+    render(leaguePages[route.name](ctx, route.params));
   };
 
   // Signing in or out changes what every page offers, so draw it again.
@@ -183,21 +183,21 @@ export function startApp(root: HTMLElement, backend: Backend): void {
   void show();
 }
 
-function renderNav(nav: HTMLElement, route: Route, accounts: Accounts, pub: string | undefined, openReports: number): void {
+function renderNav(nav: HTMLElement, route: Route, accounts: Accounts, league: string | undefined, openReports: number): void {
   const link = (href: string, label: string, active: boolean) =>
     h('a', { href, class: active ? 'active' : null }, label);
   const role = accounts.current().role;
-  const signInLabel = role === 'owner' ? 'Owner' : role === 'pub' ? 'Pub' : 'Sign in';
+  const signInLabel = role === 'owner' ? 'Owner' : role === 'keyholder' ? 'League' : 'Sign in';
   replaceChildren(
     nav,
-    pub && [
-      link(pubHref(pub), 'Tournaments', !['players', 'pubAccount'].includes(route.name)),
-      link(pubHref(pub, 'players'), 'Players', route.name === 'players'),
+    league && [
+      link(leagueHref(league), 'Tournaments', !['players', 'leagueAccount'].includes(route.name)),
+      link(leagueHref(league, 'players'), 'Players', route.name === 'players'),
     ],
     role === 'owner' && link('#/reports', openReports ? `Reports (${openReports})` : 'Reports', route.name === 'reports'),
     accounts.signIn &&
-      (pub
-        ? link(pubHref(pub, 'account'), signInLabel, route.name === 'pubAccount')
+      (league
+        ? link(leagueHref(league, 'account'), signInLabel, route.name === 'leagueAccount')
         : link('#/account', signInLabel, route.name === 'account')),
   );
 }

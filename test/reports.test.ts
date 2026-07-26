@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { cleanReport, LocalReports, reportProblem, type Report } from '../src/reports';
 import { memoryStorage } from '../src/store/local';
 
-const where = { pub: 'noiret_pool', page: '#/g/noiret_pool' };
+const where = { league: 'noiret_pool', page: '#/g/noiret_pool' };
 
 describe('reportProblem', () => {
   it('needs some text, within limits', () => {
@@ -13,8 +13,8 @@ describe('reportProblem', () => {
   });
 
   it('trims what is sent to what the server accepts', () => {
-    const clean = cleanReport({ text: ' hi ', contact: ' Ann ', pub: 'p'.repeat(40), page: '#'.repeat(300) });
-    expect(clean).toEqual({ text: 'hi', contact: 'Ann', pub: 'p'.repeat(30), page: '#'.repeat(200) });
+    const clean = cleanReport({ text: ' hi ', contact: ' Ann ', league: 'p'.repeat(40), page: '#'.repeat(300) });
+    expect(clean).toEqual({ text: 'hi', contact: 'Ann', league: 'p'.repeat(30), page: '#'.repeat(200) });
   });
 });
 

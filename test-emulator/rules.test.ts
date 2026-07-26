@@ -4,7 +4,7 @@ import { collection, deleteDoc, doc, getDoc, getDocs, serverTimestamp, setDoc, T
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
 import { OWNER_UID } from '../src/config';
 
-const PUB_EMAIL = 'pub1@cueball-tuesdays.web.app';
+const KEY_EMAIL = 'league1@cueball-tuesdays.web.app';
 
 let env: RulesTestEnvironment;
 const HOUR = 60 * 60 * 1000;
@@ -18,15 +18,15 @@ beforeAll(async () => {
 afterAll(() => env.cleanup());
 beforeEach(async () => {
   await env.clearFirestore();
-  // The pub in these tests has a pub key; another pub doesn't.
+  // The league in these tests has a league key; another league doesn't.
   await env.withSecurityRulesDisabled(async (ctx) => {
-    await setDoc(doc(ctx.firestore(), 'groups', 'tuesdays'), { venue: 'Noiret', pubEmail: PUB_EMAIL });
+    await setDoc(doc(ctx.firestore(), 'groups', 'tuesdays'), { venue: 'Noiret', keyEmail: KEY_EMAIL });
     await setDoc(doc(ctx.firestore(), 'groups', 'keyless'), { venue: 'Elsewhere' });
   });
 });
 
 const owner = () => env.authenticatedContext(OWNER_UID, { email: 'owner@example.com' }).firestore();
-const pub = () => env.authenticatedContext('pub-user', { email: PUB_EMAIL }).firestore();
+const league = () => env.authenticatedContext('league-user', { email: KEY_EMAIL }).firestore();
 const stranger = () => env.authenticatedContext('someone', { email: 'someone@example.com' }).firestore();
 const viewer = () => env.unauthenticatedContext().firestore();
 type Db = ReturnType<typeof viewer>;
@@ -51,63 +51,63 @@ describe('reading', () => {
 });
 
 describe('players and tournaments', () => {
-  it('can be saved by the pub and the owner only', async () => {
-    await assertSucceeds(setDoc(tournamentRef(pub()), tournament()));
+  it('can be saved by the league and the owner only', async () => {
+    await assertSucceeds(setDoc(tournamentRef(league()), tournament()));
     await assertSucceeds(setDoc(tournamentRef(owner(), 't2'), tournament({ id: 't2' })));
-    await assertSucceeds(setDoc(playerRef(pub()), { id: 'p1', name: 'Ann', updatedAt: serverTimestamp() }));
+    await assertSucceeds(setDoc(playerRef(league()), { id: 'p1', name: 'Ann', updatedAt: serverTimestamp() }));
     await assertFails(setDoc(tournamentRef(viewer(), 't3'), tournament({ id: 't3' })));
     await assertFails(setDoc(tournamentRef(stranger(), 't3'), tournament({ id: 't3' })));
     await assertFails(setDoc(playerRef(viewer(), 'p2'), { id: 'p2', name: 'Bob', updatedAt: serverTimestamp() }));
   });
 
   it('must carry the server’s time and their own id', async () => {
-    await assertFails(setDoc(tournamentRef(pub()), tournament({ updatedAt: Timestamp.fromMillis(0) })));
-    await assertFails(setDoc(tournamentRef(pub()), tournament({ id: 'other' })));
+    await assertFails(setDoc(tournamentRef(league()), tournament({ updatedAt: Timestamp.fromMillis(0) })));
+    await assertFails(setDoc(tournamentRef(league()), tournament({ id: 'other' })));
   });
 });
 
-describe('pub keys', () => {
-  it('only work for their own pub', async () => {
+describe('league keys', () => {
+  it('only work for their own league', async () => {
     const elsewhere = (db: Db) => doc(db, 'groups', 'keyless', 'tournaments', 't1');
-    await assertFails(setDoc(elsewhere(pub()), tournament()));
+    await assertFails(setDoc(elsewhere(league()), tournament()));
     await assertSucceeds(setDoc(elsewhere(owner()), tournament()));
   });
 
-  it('do nothing for a pub without one', async () => {
+  it('do nothing for a league without one', async () => {
     const someone = env.authenticatedContext('x', { email: 'someone@example.com' }).firestore();
     await assertFails(setDoc(doc(someone, 'groups', 'keyless', 'players', 'p1'), { id: 'p1', name: 'Ann', updatedAt: serverTimestamp() }));
   });
 });
 
 describe('locked tournaments', () => {
-  it('stay open to the pub for 24 hours after finishing', async () => {
+  it('stay open to the league for 24 hours after finishing', async () => {
     await existing({ locked: true, finishedAt: Date.now() - 2 * HOUR });
-    await assertSucceeds(setDoc(tournamentRef(pub()), tournament({ locked: false, finishedAt: Date.now() - 2 * HOUR })));
+    await assertSucceeds(setDoc(tournamentRef(league()), tournament({ locked: false, finishedAt: Date.now() - 2 * HOUR })));
   });
 
-  it('are closed to the pub after that, but never to the owner', async () => {
+  it('are closed to the league after that, but never to the owner', async () => {
     await existing({ locked: true, finishedAt: Date.now() - 25 * HOUR });
-    await assertFails(setDoc(tournamentRef(pub()), tournament({ locked: false })));
+    await assertFails(setDoc(tournamentRef(league()), tournament({ locked: false })));
     await assertSucceeds(setDoc(tournamentRef(owner()), tournament({ locked: false })));
   });
 
-  it('can’t be reopened by the pub changing its finishing time', async () => {
+  it('can’t be reopened by the league changing its finishing time', async () => {
     await existing({ locked: true, finishedAt: Date.now() - 25 * HOUR });
-    await assertFails(setDoc(tournamentRef(pub()), tournament({ locked: true, finishedAt: Date.now() })));
+    await assertFails(setDoc(tournamentRef(league()), tournament({ locked: true, finishedAt: Date.now() })));
   });
 });
 
 describe('deleting', () => {
-  it('lets the pub remove a deleted tournament only after its 2 days', async () => {
+  it('lets the league remove a deleted tournament only after its 2 days', async () => {
     await existing({ deletedAt: Date.now() - HOUR });
-    await assertFails(deleteDoc(tournamentRef(pub())));
+    await assertFails(deleteDoc(tournamentRef(league())));
     await existing({ deletedAt: Date.now() - 49 * HOUR });
-    await assertSucceeds(deleteDoc(tournamentRef(pub())));
+    await assertSucceeds(deleteDoc(tournamentRef(league())));
   });
 
   it('lets the owner remove anything, and nobody else', async () => {
     await existing({});
-    await assertFails(deleteDoc(tournamentRef(pub())));
+    await assertFails(deleteDoc(tournamentRef(league())));
     await assertFails(deleteDoc(tournamentRef(viewer())));
     await assertSucceeds(deleteDoc(tournamentRef(owner())));
   });
@@ -116,24 +116,24 @@ describe('deleting', () => {
 describe('the group', () => {
   it('can be renamed by the owner only', async () => {
     await assertSucceeds(setDoc(doc(owner(), 'groups', 'tuesdays'), { venue: 'Noiret', updatedAt: serverTimestamp() }));
-    await assertFails(setDoc(doc(pub(), 'groups', 'tuesdays'), { venue: 'Elsewhere', updatedAt: serverTimestamp() }));
+    await assertFails(setDoc(doc(league(), 'groups', 'tuesdays'), { venue: 'Elsewhere', updatedAt: serverTimestamp() }));
   });
 });
 
-describe('pubs', () => {
+describe('leagues', () => {
   it('can be opened by code but listed only by the owner', async () => {
     await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'groups', 'noiret_pool'), { venue: 'Noiret' }));
     await assertSucceeds(getDoc(doc(viewer(), 'groups', 'noiret_pool')));
-    await assertSucceeds(getDoc(doc(viewer(), 'groups', 'no_such_pub')));
+    await assertSucceeds(getDoc(doc(viewer(), 'groups', 'no_such_league')));
     await assertFails(getDocs(collection(viewer(), 'groups')));
-    await assertFails(getDocs(collection(pub(), 'groups')));
+    await assertFails(getDocs(collection(league(), 'groups')));
     await assertSucceeds(getDocs(collection(owner(), 'groups')));
   });
 
   it('can be created by the owner only, with a proper code', async () => {
     const make = (db: Db, code: string) => setDoc(doc(db, 'groups', code), { venue: 'X', updatedAt: serverTimestamp() });
-    await assertSucceeds(make(owner(), 'new_pub'));
-    await assertFails(make(pub(), 'pubs_own'));
+    await assertSucceeds(make(owner(), 'new_league'));
+    await assertFails(make(league(), 'own_league'));
     await assertFails(make(viewer(), 'strangers'));
     await assertFails(make(owner(), 'Bad Code'));
   });
@@ -141,14 +141,14 @@ describe('pubs', () => {
 
 describe('reports', () => {
   const report = (extra: object = {}) => ({
-    id: 'r1', text: 'The bracket froze', contact: '', pub: 'tuesdays', page: '#/g/tuesdays', done: false, createdAt: serverTimestamp(), ...extra,
+    id: 'r1', text: 'The bracket froze', contact: '', league: 'tuesdays', page: '#/g/tuesdays', done: false, createdAt: serverTimestamp(), ...extra,
   });
   const reportRef = (db: Db, id = 'r1') => doc(db, 'reports', id);
 
   it('can be sent by anyone, but read only by the owner', async () => {
     await assertSucceeds(setDoc(reportRef(viewer()), report()));
     await assertFails(getDoc(reportRef(viewer())));
-    await assertFails(getDoc(reportRef(pub())));
+    await assertFails(getDoc(reportRef(league())));
     await assertFails(getDocs(collection(viewer(), 'reports')));
     await assertSucceeds(getDoc(reportRef(owner())));
     await assertSucceeds(getDocs(collection(owner(), 'reports')));

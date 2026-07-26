@@ -1,10 +1,10 @@
 import { LocalAccounts, type Accounts } from '../account';
-import { CODE_TAKEN, codeProblem, isCode, type Backend, type Pub } from '../backend';
+import { CODE_TAKEN, codeProblem, isCode, type Backend, type League } from '../backend';
 import { LocalReports, type Reports } from '../reports';
 import { localKeys, LocalStore, PREFIX, type KeyValueStorage } from './local';
 import type { Store } from './store';
 
-const PUBS = PREFIX + 'pubs';
+const LEAGUES = PREFIX + 'leagues';
 
 /** Everything in this browser. There are no logins, so whoever has the device is the owner. */
 export class LocalBackend implements Backend {
@@ -17,25 +17,25 @@ export class LocalBackend implements Backend {
     this.reports = new LocalReports(storage);
   }
 
-  async findPub(code: string): Promise<Pub | undefined> {
-    return isCode(code) && this.pubs().includes(code) ? { code } : undefined;
+  async findLeague(code: string): Promise<League | undefined> {
+    return isCode(code) && this.leagues().includes(code) ? { code } : undefined;
   }
 
-  async createPub(code: string, venue: string): Promise<Pub> {
+  async createLeague(code: string, venue: string): Promise<League> {
     const problem = codeProblem(code);
     if (problem) throw new Error(problem);
-    const pubs = this.pubs();
-    if (pubs.includes(code)) throw new Error(CODE_TAKEN);
-    if (pubs.length === 0) this.adoptOldData(code);
-    this.storage.setItem(PUBS, JSON.stringify([...pubs, code]));
-    const pub = { code };
-    await this.store(pub).saveGroup({ venue });
-    return pub;
+    const leagues = this.leagues();
+    if (leagues.includes(code)) throw new Error(CODE_TAKEN);
+    if (leagues.length === 0) this.adoptOldData(code);
+    this.storage.setItem(LEAGUES, JSON.stringify([...leagues, code]));
+    const league = { code };
+    await this.store(league).saveGroup({ venue });
+    return league;
   }
 
-  store(pub: Pub): Store {
-    let store = this.stores.get(pub.code);
-    if (!store) this.stores.set(pub.code, (store = new LocalStore(this.storage, pub.code)));
+  store(league: League): Store {
+    let store = this.stores.get(league.code);
+    if (!store) this.stores.set(league.code, (store = new LocalStore(this.storage, league.code)));
     return store;
   }
 
@@ -43,15 +43,15 @@ export class LocalBackend implements Backend {
     return this.accounts;
   }
 
-  protected pubs(): string[] {
+  protected leagues(): string[] {
     try {
-      return JSON.parse(this.storage.getItem(PUBS) ?? '[]') as string[];
+      return JSON.parse(this.storage.getItem(LEAGUES) ?? '[]') as string[];
     } catch {
       return [];
     }
   }
 
-  /** Data saved before there were pubs becomes the first pub's. */
+  /** Data saved before there were leagues becomes the first league's. */
   protected adoptOldData(code: string): void {
     const from = localKeys();
     const to = localKeys(code);

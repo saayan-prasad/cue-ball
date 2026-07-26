@@ -1,6 +1,6 @@
 # Cue Ball
 
-A tracker for double-elimination pool tournaments, made for a weekly pub night.
+A tracker for double-elimination pool tournaments, made for a weekly league night.
 Pick who's playing, get a random draw, and tap the winner's name after each game.
 
 - **Double elimination:** everyone gets two lives. Losers drop into the losers bracket,
@@ -18,7 +18,7 @@ Pick who's playing, get a random draw, and tap the winner's name after each game
   can be unlocked for 24 hours to fix a mistake; after that only the owner can unlock it.
 - **Ratings** ([Glicko-2](http://www.glicko.net/glicko/glicko2.pdf)) from every locked tournament.
 - **Big screen** view for a TV, a **share link and QR code**, dark mode, and **backups**.
-- **Live on every phone**, for any number of pubs, each opened by its own code.
+- **Live on every phone**, for any number of leagues, each opened by its own code.
 - **Report a problem** from any page, read only by the owner.
 
 ## How to use it
@@ -34,35 +34,35 @@ Pick who's playing, get a random draw, and tap the winner's name after each game
 Match numbers help people find their game: a spot not decided yet says where its player
 comes from, such as "Winner of match 3" or "Loser of match 6".
 
-## Pubs, signing in and saving
+## Leagues, signing in and saving
 
 The live site saves to [Firebase](https://firebase.google.com) (Firestore), so every
 phone sees the bracket update live.
 
-- **Pubs:** the site opens on **Enter your pub code**. Each pub has its own code (such as
+- **Leagues:** the site opens on **Enter your league code**. Each league has its own code (such as
   `noiret_pool`), players, tournaments and ratings, and its pages live under
-  `#/g/<code>/`, so shared links and QR codes open the right pub. A phone remembers the
-  last pub it opened; **Switch pub** asks again. Nobody can list the pubs.
-- **Anyone** with a pub's code or link can follow its results without signing in.
+  `#/g/<code>/`, so shared links and QR codes open the right league. A phone remembers the
+  last league it opened; **Switch league** asks again. Nobody can list the leagues.
+- **Anyone** with a league's code or link can follow its results without signing in.
 - **The owner** signs in with an email and password (**Sign in** at the top), and can do
-  everything in every pub: create pubs (**Create a new pub** on the code page), set a
-  pub's name, record results and unlock any finished tournament.
-- **A pub key** (optional, off until set up) lets whoever runs that pub's nights record
-  results. A phone asks for it once and remembers it; signed in with it, **Pub > Change the
-  pub key** changes it. It only works for its own pub, and it can unlock a tournament for
+  everything in every league: create leagues (**Create a new league** on the code page), set a
+  league's venue, record results and unlock any finished tournament.
+- **A league key** (optional, off until set up) lets whoever runs that league's nights record
+  results. A phone asks for it once and remembers it; signed in with it, **League > Change the
+  league key** changes it. It only works for its own league, and it can unlock a tournament for
   24 hours after it is finished.
 - **Report a problem**, at the bottom of every page, sends the owner a message with the
-  pub and page it came from. Only the owner can read them, on **Reports** at the top.
+  league and page it came from. Only the owner can read them, on **Reports** at the top.
 
-A pub's code never changes, but its name does, so a group can move pubs and keep its
-history. The server enforces all of this through `firestore.rules`, whatever the app
-does. Each phone keeps a copy of a pub's results and downloads only what changed since
-its last visit, which keeps pubs well within Firebase's free plan.
+A league's code never changes, but where it plays can, so a league can move venues and
+keep its history. The server enforces all of this through `firestore.rules`, whatever the app
+does. Each phone keeps a copy of a league's results and downloads only what changed since
+its last visit, which keeps leagues well within Firebase's free plan.
 
 All saving goes through one interface (`src/backend.ts`, with `src/store/store.ts` for a
-pub's data) and logins through another (`src/account.ts`), with a browser-only version
+league's data) and logins through another (`src/account.ts`), with a browser-only version
 of each, so another backend could replace Firebase without changing the rest of the app.
-**Download a backup** of a pub now and then anyway.
+**Download a backup** of a league now and then anyway.
 
 ## Running it locally
 
@@ -107,17 +107,17 @@ GitHub runs both on every push (`.github/workflows/ci.yml`).
    `firestore.rules`.
 4. **Firestore Database:** create one (Standard edition, production mode), in a location
    near where the games are played.
-5. Deploy (below), sign in as the owner and create the first pub.
+5. Deploy (below), sign in as the owner and create the first league.
 
-### Giving a pub a pub key
+### Giving a league a league key
 
 1. **Authentication > Users > Add user:** an email that is only a name, never used for
-   mail, such as `noiret_pool@cueball-tuesdays.web.app`, and the pub key as its password
+   mail, such as `noiret_pool@cueball-tuesdays.web.app`, and the league key as its password
    (6 characters or more).
-2. **Firestore Database > Data > groups > the pub's code:** add a field `pubEmail`
+2. **Firestore Database > Data > groups > the league's code:** add a field `keyEmail`
    (string) with that email.
 
-That pub's sign-in page then asks for its key. To turn the key off, delete the field. To
+That league's sign-in page then asks for its key. To turn the key off, delete the field. To
 reset a forgotten key, delete the user and add it again with the same email.
 
 ## Deploying
@@ -142,7 +142,7 @@ The site appears at `https://<project-id>.web.app`. To use your own domain, add 
 
 The name shown in the app is set in one place: `APP_NAME` in `src/config.ts`. Also change
 the `<title>` in `index.html`, the `name` in `package.json` and the heading of this README.
-The storage key prefix in `src/store/local.ts`, pub codes and the `app` field in backups
+The storage key prefix in `src/store/local.ts`, league codes and the `app` field in backups
 (`src/backup.ts`) must stay `cue-ball`, or saved data and old backups won't be found.
 
 ## Ratings

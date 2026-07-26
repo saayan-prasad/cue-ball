@@ -1,8 +1,8 @@
 rules_version = '2';
 
 // Who may read and change what, checked by Firebase's servers whatever the
-// app does. Anyone with a pub's code may follow its results. The owner can do
-// everything; a pub's key, if it has one, runs that pub's nights, and 24
+// app does. Anyone with a league's code may follow its results. The owner can do
+// everything; a league's key, if it has one, runs that league's nights, and 24
 // hours after a tournament is finished only the owner can change it. The
 // owner's user id is also in src/config.ts.
 service cloud.firestore {
@@ -11,11 +11,11 @@ service cloud.firestore {
       return request.auth != null && request.auth.uid == 'k65HwWlsEQPgJeugDMEdXtPNUo33';
     }
 
-    // A pub with a pub key names its Firebase user's email in its document.
-    // Without one, nobody but the owner can change that pub.
-    function isPub(group) {
+    // A league with a league key names its Firebase user's email in its document.
+    // Without one, nobody but the owner can change that league.
+    function hasLeagueKey(group) {
       return request.auth != null && request.auth.token.email is string
-        && request.auth.token.email == get(/databases/$(database)/documents/groups/$(group)).data.get('pubEmail', '');
+        && request.auth.token.email == get(/databases/$(database)/documents/groups/$(group)).data.get('keyEmail', '');
     }
 
     // Every save carries the server's time, so phones can ask for just what changed.
@@ -27,8 +27,8 @@ service cloud.firestore {
       return request.resource.data.id == id;
     }
 
-    // A locked tournament stays open to the pub for 24 hours after it was finished.
-    function pubMayChange(tournament) {
+    // A locked tournament stays open to the league for 24 hours after it was finished.
+    function keyMayChange(tournament) {
       return tournament.get('locked', false) != true
         || request.time.toMillis() < tournament.get('finishedAt', 0) + 24 * 60 * 60 * 1000;
     }
@@ -42,13 +42,13 @@ service cloud.firestore {
     // "Report a problem": anyone can send one, within limits; only the owner
     // can read them. Limits also in src/reports.ts.
     match /reports/{id} {
-      allow create: if request.resource.data.keys().hasOnly(['id', 'text', 'contact', 'pub', 'page', 'createdAt', 'done'])
-        && request.resource.data.keys().hasAll(['id', 'text', 'contact', 'pub', 'page', 'createdAt', 'done'])
+      allow create: if request.resource.data.keys().hasOnly(['id', 'text', 'contact', 'league', 'page', 'createdAt', 'done'])
+        && request.resource.data.keys().hasAll(['id', 'text', 'contact', 'league', 'page', 'createdAt', 'done'])
         && request.resource.data.id == id
         && request.resource.data.text is string
         && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 2000
         && request.resource.data.contact is string && request.resource.data.contact.size() <= 200
-        && request.resource.data.pub is string && request.resource.data.pub.size() <= 30
+        && request.resource.data.league is string && request.resource.data.league.size() <= 30
         && request.resource.data.page is string && request.resource.data.page.size() <= 200
         && request.resource.data.createdAt == request.time
         && request.resource.data.done == false;
@@ -56,8 +56,8 @@ service cloud.firestore {
       allow update: if isOwner() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['done']);
     }
 
-    // Each pub is a group, known by its code. Anyone with the code can open
-    // it, but nobody except the owner can list the pubs.
+    // Each league is a group, known by its code. Anyone with the code can open
+    // it, but nobody except the owner can list the leagues.
     match /groups/{group} {
       allow get: if true;
       allow list: if isOwner();
@@ -67,15 +67,15 @@ service cloud.firestore {
 
       match /players/{id} {
         allow read: if true;
-        allow create, update: if (isOwner() || isPub(group)) && stampedNow() && keepsItsId(id);
+        allow create, update: if (isOwner() || hasLeagueKey(group)) && stampedNow() && keepsItsId(id);
         allow delete: if isOwner();
       }
 
       match /tournaments/{id} {
         allow read: if true;
-        allow create: if (isOwner() || isPub(group)) && stampedNow() && keepsItsId(id);
-        allow update: if (isOwner() || (isPub(group) && pubMayChange(resource.data))) && stampedNow() && keepsItsId(id);
-        allow delete: if isOwner() || (isPub(group) && expired(resource.data));
+        allow create: if (isOwner() || hasLeagueKey(group)) && stampedNow() && keepsItsId(id);
+        allow update: if (isOwner() || (hasLeagueKey(group) && keyMayChange(resource.data))) && stampedNow() && keepsItsId(id);
+        allow delete: if isOwner() || (hasLeagueKey(group) && expired(resource.data));
       }
     }
   }

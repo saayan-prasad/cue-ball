@@ -7,8 +7,8 @@ export interface NewReport {
   text: string;
   /** How to reach them, if they want an answer. Optional. */
   contact: string;
-  /** The pub's code, or empty outside any pub. */
-  pub: string;
+  /** The league's code, or empty outside any league. */
+  league: string;
   /** The page's address, to see what they were looking at. */
   page: string;
 }
@@ -46,7 +46,7 @@ export function cleanReport(report: NewReport): NewReport {
   return {
     text: report.text.trim(),
     contact: report.contact.trim(),
-    pub: report.pub.slice(0, 30),
+    league: report.league.slice(0, 30),
     page: report.page.slice(0, MAX_PAGE_LENGTH),
   };
 }

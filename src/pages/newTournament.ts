@@ -1,4 +1,4 @@
-import { goToPub, pubHref } from '../paths';
+import { goToLeague, leagueHref } from '../paths';
 import { canEdit } from '../account';
 import type { PageFactory } from '../app';
 import { createPlayers, setHidden, sortByName, type Player, type PlayerId } from '../players';
@@ -12,15 +12,15 @@ export const newTournamentPage: PageFactory = (ctx, params) => {
         'section',
         null,
         h('h1', null, 'New tournament'),
-        h('p', null, 'Sign in with the pub key to start a tournament.'),
-        h('a', { class: 'button primary', href: pubHref(ctx.pub.code, 'account') }, 'Sign in'),
+        h('p', null, 'Sign in with the league key to start a tournament.'),
+        h('a', { class: 'button primary', href: leagueHref(ctx.league.code, 'account') }, 'Sign in'),
       ),
     };
   }
   return startTournamentPage(ctx, params);
 };
 
-const startTournamentPage: PageFactory = ({ store, pub }) => {
+const startTournamentPage: PageFactory = ({ store, league }) => {
   let players: Player[] = [];
   const chosen = new Set<PlayerId>();
   let showHidden = false;
@@ -106,7 +106,7 @@ const startTournamentPage: PageFactory = ({ store, pub }) => {
     }
     const tournament = createTournament(nameInput.value, [...chosen]);
     await store.saveTournament(tournament);
-    goToPub(pub.code, `t/${tournament.id}`);
+    goToLeague(league.code, `t/${tournament.id}`);
   };
 
   const stop = store.watchPlayers((latest) => {

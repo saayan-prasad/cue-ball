@@ -1,10 +1,10 @@
 import type { Unsubscribe } from './store/store';
 
 /**
- * viewer: anyone with a link, can only look; pub: whoever has the pub key,
+ * viewer: anyone with a link, can only look; league: whoever has the league key,
  * runs tournaments; owner: can also unlock finished tournaments at any time.
  */
-export type Role = 'viewer' | 'pub' | 'owner';
+export type Role = 'viewer' | 'keyholder' | 'owner';
 
 export interface Account {
   role: Role;
@@ -13,15 +13,15 @@ export interface Account {
 /** Ways to sign in and out, for a backend that has logins. */
 export interface SignIn {
   /**
-   * Signs in as the pub, with the key the pub shares with whoever runs the
-   * night. Missing for a pub that has no pub key.
+   * Signs in as the league, with the key the league shares with whoever runs the
+   * night. Missing for a league that has no league key.
    */
-  withPubKey?(key: string): Promise<void>;
+  withLeagueKey?(key: string): Promise<void>;
   asOwner(email: string, password: string): Promise<void>;
   /** Emails the owner a link to choose a new password. */
   resetPassword(email: string): Promise<void>;
-  /** Only while signed in as the pub: other phones will need the new key. */
-  changePubKey?(current: string, next: string): Promise<void>;
+  /** Only while signed in as the league: other phones will need the new key. */
+  changeLeagueKey?(current: string, next: string): Promise<void>;
   signOut(): Promise<void>;
 }
 
@@ -52,5 +52,5 @@ export function canEdit(account: Account): boolean {
   return account.role !== 'viewer';
 }
 
-/** Pub keys are passwords, which Firebase requires to be at least this long. */
+/** League keys are passwords, which Firebase requires to be at least this long. */
 export const MIN_KEY_LENGTH = 6;

@@ -1,4 +1,4 @@
-import { pubHref } from '../paths';
+import { leagueHref } from '../paths';
 import { canEdit } from '../account';
 import type { PageFactory } from '../app';
 import { backupFileName, makeBackup, parseBackup, restoreBackup } from '../backup';
@@ -10,7 +10,7 @@ import { h, replaceChildren } from '../ui/dom';
 import { toast } from '../ui/toast';
 import { canRestore, expired, isDeleted, restore, RESTORE_WINDOW } from '../trash';
 
-export const homePage: PageFactory = ({ store, accounts, pub }) => {
+export const homePage: PageFactory = ({ store, accounts, league }) => {
   const list = h('div');
   const venue = h('p', { class: 'muted venue' });
   let tournaments: Tournament[] = [];
@@ -25,7 +25,7 @@ export const homePage: PageFactory = ({ store, accounts, pub }) => {
       null,
       h(
         'a',
-        { class: 'card tournament-link', href: pubHref(pub.code, `t/${t.id}`) },
+        { class: 'card tournament-link', href: leagueHref(league.code, `t/${t.id}`) },
         h('strong', null, t.name),
         h('span', { class: 'muted' }, `${date} · ${everyone(t).length} players`),
         h('span', { class: 'spacer' }),
@@ -129,7 +129,7 @@ export const homePage: PageFactory = ({ store, accounts, pub }) => {
   const changeVenue = async (current: string) => {
     const name = await promptDialog({
       title: 'Where do you play?',
-      label: 'Pub name',
+      label: 'Venue',
       value: current,
       confirm: 'Save',
       check: (value) => (value.trim().length > 60 ? 'Keep it to 60 characters.' : null),
@@ -144,13 +144,13 @@ export const homePage: PageFactory = ({ store, accounts, pub }) => {
 
   const stops = [
     store.watchGroup(({ venue: name }) => {
-      // Only the owner sets where the group plays; it can change if they move pubs.
+      // Only the owner sets where the group plays; it can change if they move leagues.
       const owner = accounts.current().role === 'owner';
       replaceChildren(
         venue,
         name && `at ${name}`,
-        owner && h('button', { class: 'link', onclick: () => changeVenue(name) }, name ? 'Change' : 'Add the pub’s name'),
-        h('a', { class: 'switch-pub', href: '#/choose' }, 'Switch pub'),
+        owner && h('button', { class: 'link', onclick: () => changeVenue(name) }, name ? 'Change' : 'Add where you play'),
+        h('a', { class: 'switch-league', href: '#/choose' }, 'Switch league'),
       );
     }),
     store.watchTournaments((latest) => {
@@ -170,7 +170,7 @@ export const homePage: PageFactory = ({ store, accounts, pub }) => {
         { class: 'row' },
         h('h1', null, 'Tournaments'),
         h('span', { class: 'spacer' }),
-        canEdit(accounts.current()) && h('a', { class: 'button primary', href: pubHref(pub.code, 'new') }, 'New tournament'),
+        canEdit(accounts.current()) && h('a', { class: 'button primary', href: leagueHref(league.code, 'new') }, 'New tournament'),
       ),
       venue,
       list,

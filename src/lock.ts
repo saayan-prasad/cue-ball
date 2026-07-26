@@ -2,7 +2,7 @@ import type { Account } from './account';
 import { champion, resolve } from './bracket/resolve';
 import type { Tournament } from './tournament';
 
-/** How long after finishing a tournament the pub can still unlock it. */
+/** How long after finishing a tournament the league can still unlock it. */
 export const UNLOCK_WINDOW = 24 * 60 * 60 * 1000;
 
 export function isFinished(tournament: Tournament): boolean {
@@ -16,7 +16,7 @@ export function finish(tournament: Tournament, now = Date.now()): Tournament {
   return { ...tournament, locked: true, finishedAt: tournament.finishedAt ?? now };
 }
 
-/** When the pub stops being able to unlock it; the owner always can. */
+/** When the league stops being able to unlock it; the owner always can. */
 export function unlockableUntil(tournament: Tournament): number | undefined {
   return tournament.finishedAt === undefined ? undefined : tournament.finishedAt + UNLOCK_WINDOW;
 }
@@ -24,7 +24,7 @@ export function unlockableUntil(tournament: Tournament): number | undefined {
 export function canUnlock(tournament: Tournament, account: Account, now = Date.now()): boolean {
   if (!tournament.locked) return false;
   if (account.role === 'owner') return true;
-  return account.role === 'pub' && now < (unlockableUntil(tournament) ?? 0);
+  return account.role === 'keyholder' && now < (unlockableUntil(tournament) ?? 0);
 }
 
 export function unlock(tournament: Tournament, account: Account, now = Date.now()): Tournament {

@@ -1,16 +1,16 @@
 import { MIN_KEY_LENGTH, type SignIn } from '../account';
 import type { Accounts } from '../account';
 import type { PageFactory, TopPageFactory } from '../app';
-import { goToPub } from '../paths';
+import { goToLeague } from '../paths';
 import { navigate } from '../router';
 import { h, replaceChildren } from '../ui/dom';
 import { toast } from '../ui/toast';
 
-/** Signing in outside any pub: only the owner can. */
+/** Signing in outside any league: only the owner can. */
 export const accountPage: TopPageFactory = (backend) => accountView(backend.accounts, () => navigate(''));
 
-/** Signing in with the pub key or as the owner, and signing out. */
-export const pubAccountPage: PageFactory = ({ accounts, pub }) => accountView(accounts, () => goToPub(pub.code));
+/** Signing in with the league key or as the owner, and signing out. */
+export const leagueAccountPage: PageFactory = ({ accounts, league }) => accountView(accounts, () => goToLeague(league.code));
 
 function accountView(accounts: Accounts, done: () => void) {
   const el = h('section', { class: 'account' });
@@ -46,19 +46,19 @@ function submitter(form: HTMLFormElement, error: HTMLElement, run: () => Promise
 }
 
 function signInForms(signIn: SignIn, done: () => void): HTMLElement[] {
-  const key = h('input', { type: 'password', autocomplete: 'current-password', 'aria-label': 'Pub key', required: true });
+  const key = h('input', { type: 'password', autocomplete: 'current-password', 'aria-label': 'League key', required: true });
   const keyError = h('p', { class: 'error', role: 'alert' });
-  const pubForm: HTMLFormElement = h(
+  const keyForm: HTMLFormElement = h(
     'form',
     { class: 'card stack' },
     h('h2', null, 'Running tonight?'),
-    h('p', { class: 'muted' }, 'Type the pub key. This phone will remember it.'),
+    h('p', { class: 'muted' }, 'Type the league key. This phone will remember it.'),
     h('div', { class: 'row' }, key, h('button', { type: 'submit', class: 'primary' }, 'Sign in')),
     keyError,
   );
-  const withPubKey = signIn.withPubKey;
-  pubForm.onsubmit = submitter(pubForm, keyError, async () => {
-    await withPubKey?.(key.value);
+  const withLeagueKey = signIn.withLeagueKey;
+  keyForm.onsubmit = submitter(keyForm, keyError, async () => {
+    await withLeagueKey?.(key.value);
     done();
   });
 
@@ -103,12 +103,12 @@ function signInForms(signIn: SignIn, done: () => void): HTMLElement[] {
     done();
   });
 
-  // Without a pub key, the owner's sign-in is the only one, so it's shown open.
-  return withPubKey
+  // Without a league key, the owner's sign-in is the only one, so it's shown open.
+  return withLeagueKey
     ? [
         h('h1', null, 'Sign in'),
         h('p', { class: 'muted' }, 'Anyone can follow the results without signing in. Signing in lets you record them.'),
-        pubForm,
+        keyForm,
         h('details', { class: 'card' }, h('summary', null, 'Owner sign-in'), ownerForm),
       ]
     : [
@@ -120,7 +120,7 @@ function signInForms(signIn: SignIn, done: () => void): HTMLElement[] {
 
 function signedIn(signIn: SignIn, owner: boolean): HTMLElement[] {
   const parts: HTMLElement[] = [
-    h('h1', null, owner ? 'Signed in as the owner' : 'Signed in with the pub key'),
+    h('h1', null, owner ? 'Signed in as the owner' : 'Signed in with the league key'),
     h(
       'p',
       { class: 'muted' },
@@ -143,14 +143,14 @@ function signedIn(signIn: SignIn, owner: boolean): HTMLElement[] {
       ),
     ),
   ];
-  const change = signIn.changePubKey;
+  const change = signIn.changeLeagueKey;
   if (!owner && change) parts.push(changeKeyForm(change));
   return parts;
 }
 
-function changeKeyForm(changePubKey: (current: string, next: string) => Promise<void>): HTMLElement {
-  const current = h('input', { type: 'password', autocomplete: 'current-password', placeholder: 'Current key', 'aria-label': 'Current pub key', required: true });
-  const next = h('input', { type: 'text', autocomplete: 'off', placeholder: 'New key', 'aria-label': 'New pub key', required: true, minlength: MIN_KEY_LENGTH });
+function changeKeyForm(changeLeagueKey: (current: string, next: string) => Promise<void>): HTMLElement {
+  const current = h('input', { type: 'password', autocomplete: 'current-password', placeholder: 'Current key', 'aria-label': 'Current league key', required: true });
+  const next = h('input', { type: 'text', autocomplete: 'off', placeholder: 'New key', 'aria-label': 'New league key', required: true, minlength: MIN_KEY_LENGTH });
   const error = h('p', { class: 'error', role: 'alert' });
   const form: HTMLFormElement = h(
     'form',
@@ -163,9 +163,9 @@ function changeKeyForm(changePubKey: (current: string, next: string) => Promise<
   );
   form.onsubmit = submitter(form, error, async () => {
     if (next.value.trim().length < MIN_KEY_LENGTH) throw new Error(`Use at least ${MIN_KEY_LENGTH} characters.`);
-    await changePubKey(current.value, next.value);
+    await changeLeagueKey(current.value, next.value);
     current.value = next.value = '';
-    toast('The pub key is changed. Tell whoever runs the nights.');
+    toast('The league key is changed. Tell whoever runs the nights.');
   });
-  return h('details', { class: 'card' }, h('summary', null, 'Change the pub key'), form);
+  return h('details', { class: 'card' }, h('summary', null, 'Change the league key'), form);
 }

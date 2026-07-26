@@ -8,9 +8,9 @@ export type KeyValueStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'
 // Never change this prefix: it would orphan everything already saved.
 export const PREFIX = 'cue-ball:';
 
-/** Where a pub's data is kept; without a pub, the keys used before there were pubs. */
-export function localKeys(pub?: string) {
-  const base = pub ? `${PREFIX}pub/${pub}/` : PREFIX;
+/** Where a league's data is kept; without a league, the keys used before there were leagues. */
+export function localKeys(league?: string) {
+  const base = league ? `${PREFIX}league/${league}/` : PREFIX;
   return { players: base + 'players', tournaments: base + 'tournaments', group: base + 'group' };
 }
 
@@ -23,9 +23,9 @@ export class LocalStore implements Store {
 
   constructor(
     private storage: KeyValueStorage = localStorage,
-    pub?: string,
+    league?: string,
   ) {
-    this.keys = localKeys(pub);
+    this.keys = localKeys(league);
     // Another tab of the app changed something: tell this tab's watchers.
     if (typeof window !== 'undefined' && storage === window.localStorage) {
       window.addEventListener('storage', (event) => {

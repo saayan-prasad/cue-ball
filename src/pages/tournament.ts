@@ -1,4 +1,4 @@
-import { goToPub, pubHref } from '../paths';
+import { goToLeague, leagueHref } from '../paths';
 import { canEdit } from '../account';
 import type { PageFactory } from '../app';
 import {
@@ -26,7 +26,7 @@ import { qrCode, shareLink } from '../ui/share';
 import { toast } from '../ui/toast';
 import { canRestore, isDeleted, moveToTrash, restore } from '../trash';
 
-export const tournamentPage: PageFactory = ({ store, accounts, pub }, { id }) => {
+export const tournamentPage: PageFactory = ({ store, accounts, league }, { id }) => {
   const el = h('section');
   let tournament: Tournament | undefined;
   let players: Player[] = [];
@@ -280,7 +280,7 @@ export const tournamentPage: PageFactory = ({ store, accounts, pub }, { id }) =>
   };
 
   const share = async () => {
-    const link = shareLink(pub.code, id);
+    const link = shareLink(league.code, id);
     const copy = h('button', {
       type: 'button',
       onclick: async () => {
@@ -323,7 +323,7 @@ export const tournamentPage: PageFactory = ({ store, accounts, pub }, { id }) =>
     if (!ok) return;
     try {
       await store.updateTournament(id, (latest) => moveToTrash(latest));
-      goToPub(pub.code);
+      goToLeague(league.code);
       toast('Tournament deleted. It can be brought back for 2 days.');
     } catch (e) {
       toast((e as Error).message);
@@ -340,7 +340,7 @@ export const tournamentPage: PageFactory = ({ store, accounts, pub }, { id }) =>
 
   const render = () => {
     if (!tournament) {
-      replaceChildren(el, h('h1', null, 'Tournament not found'), h('a', { href: pubHref(pub.code) }, 'Back to the tournaments'));
+      replaceChildren(el, h('h1', null, 'Tournament not found'), h('a', { href: leagueHref(league.code) }, 'Back to the tournaments'));
       return;
     }
     const t = tournament;
@@ -365,7 +365,7 @@ export const tournamentPage: PageFactory = ({ store, accounts, pub }, { id }) =>
         t.locked && h('span', { class: 'badge' }, '🔒 Locked'),
         h('span', { class: 'spacer' }),
         h('button', { onclick: share }, 'Share'),
-        h('a', { class: 'button', href: pubHref(pub.code, `t/${t.id}/display`) }, 'Big screen'),
+        h('a', { class: 'button', href: leagueHref(league.code, `t/${t.id}/display`) }, 'Big screen'),
       ),
       final && standingsCard(final, names),
       final && lockPanel(t),

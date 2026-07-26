@@ -37,7 +37,7 @@ export class FirestoreStore implements Store {
   }
 
   async saveGroup(group: Group): Promise<void> {
-    // Merged, so the pub's other settings are kept.
+    // Merged, so the league's other settings are kept.
     await setDoc(doc(this.db, 'groups', this.group), { ...group, updatedAt: serverTimestamp() }, { merge: true });
   }
 

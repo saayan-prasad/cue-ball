@@ -110,7 +110,7 @@ describe('FirestoreStore', () => {
     expect(saved.since).toBeGreaterThan(0);
   });
 
-  it('keeps the pub’s name for the group', async () => {
+  it('keeps where the league plays', async () => {
     group = `g${Date.now()}d`;
     const a = phone();
     await a.saveGroup({ venue: 'Noiret Pool and Darts' });
@@ -120,13 +120,13 @@ describe('FirestoreStore', () => {
 });
 
 describe('FirebaseBackend', () => {
-  it('creates a pub once, and finds it by its code', async () => {
+  it('creates a league once, and finds it by its code', async () => {
     const backend = new FirebaseBackend(ownerDb(), {} as FirebaseAccounts);
-    const code = `pub_${Date.now()}`;
-    expect(await backend.findPub(code)).toBeUndefined();
-    await backend.createPub(code, 'Noiret Pool and Darts');
-    expect(await backend.findPub(code)).toEqual({ code });
-    await expect(backend.createPub(code, 'Again')).rejects.toThrow(/already a pub/);
+    const code = `league_${Date.now()}`;
+    expect(await backend.findLeague(code)).toBeUndefined();
+    await backend.createLeague(code, 'Noiret Pool and Darts');
+    expect(await backend.findLeague(code)).toEqual({ code });
+    await expect(backend.createLeague(code, 'Again')).rejects.toThrow(/already a league/);
     const venue = await next<{ venue: string }>((cb) => backend.store({ code }).watchGroup(cb), (g) => g.venue !== '');
     expect(venue.venue).toBe('Noiret Pool and Darts');
   });
@@ -135,11 +135,11 @@ describe('FirebaseBackend', () => {
 describe('FirestoreReports', () => {
   it('takes a report from anyone and shows it to the owner', async () => {
     const text = `The bracket froze ${Date.now()}`;
-    await new FirestoreReports(viewerDb()).send({ text, contact: 'Ann', pub: 'noiret_pool', page: '#/g/noiret_pool' });
+    await new FirestoreReports(viewerDb()).send({ text, contact: 'Ann', league: 'noiret_pool', page: '#/g/noiret_pool' });
     const owner = new FirestoreReports(ownerDb());
     const seen = await next<Report[]>((cb) => owner.watch(cb), (list) => list.some((r) => r.text === text));
     const mine = seen.find((r) => r.text === text)!;
-    expect(mine).toMatchObject({ contact: 'Ann', pub: 'noiret_pool', done: false });
+    expect(mine).toMatchObject({ contact: 'Ann', league: 'noiret_pool', done: false });
     expect(mine.createdAt).toBeGreaterThan(0);
     await owner.setDone(mine.id, true);
     await owner.remove(mine.id);

@@ -3,9 +3,9 @@ import type { Tournament } from '../tournament';
 
 export type Unsubscribe = () => void;
 
-/** The group of players: who they are stays the same even if they move pubs. */
+/** The group of players: who they are stays the same even if they move leagues. */
 export interface Group {
-  /** Where the group plays, such as the pub's name. Empty if not set. */
+  /** Where the league plays, such as a bar's name. Empty if not set. */
   venue: string;
 }
 

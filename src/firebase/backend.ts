@@ -1,13 +1,13 @@
 import { doc, getDoc, runTransaction, serverTimestamp, type Firestore } from 'firebase/firestore';
 import type { Accounts } from '../account';
-import { CODE_TAKEN, codeProblem, isCode, type Backend, type Pub } from '../backend';
+import { CODE_TAKEN, codeProblem, isCode, type Backend, type League } from '../backend';
 import { FirestoreStore } from '../store/firestore';
 import type { Store } from '../store/store';
 import type { Reports } from '../reports';
 import type { FirebaseAccounts } from './accounts';
 import { FirestoreReports } from './reports';
 
-/** Each pub is a document groups/<code>, with its players and tournaments inside. */
+/** Each league is a document groups/<code>, with its players and tournaments inside. */
 export class FirebaseBackend implements Backend {
   readonly online = true;
   readonly reports: Reports;
@@ -20,15 +20,15 @@ export class FirebaseBackend implements Backend {
     this.reports = new FirestoreReports(db);
   }
 
-  async findPub(code: string): Promise<Pub | undefined> {
+  async findLeague(code: string): Promise<League | undefined> {
     if (!isCode(code)) return undefined;
     const snapshot = await getDoc(doc(this.db, 'groups', code));
     if (!snapshot.exists()) return undefined;
-    const pubEmail = snapshot.get('pubEmail');
-    return typeof pubEmail === 'string' && pubEmail ? { code, pubEmail } : { code };
+    const keyEmail = snapshot.get('keyEmail');
+    return typeof keyEmail === 'string' && keyEmail ? { code, keyEmail } : { code };
   }
 
-  async createPub(code: string, venue: string): Promise<Pub> {
+  async createLeague(code: string, venue: string): Promise<League> {
     const problem = codeProblem(code);
     if (problem) throw new Error(problem);
     const ref = doc(this.db, 'groups', code);
@@ -39,14 +39,14 @@ export class FirebaseBackend implements Backend {
     return { code };
   }
 
-  store(pub: Pub): Store {
-    // One store per pub, so its connection and copy are shared by every page.
-    let store = this.stores.get(pub.code);
-    if (!store) this.stores.set(pub.code, (store = new FirestoreStore(this.db, pub.code)));
+  store(league: League): Store {
+    // One store per league, so its connection and copy are shared by every page.
+    let store = this.stores.get(league.code);
+    if (!store) this.stores.set(league.code, (store = new FirestoreStore(this.db, league.code)));
     return store;
   }
 
-  accountsFor(pub: Pub): Accounts {
-    return this.accounts.forPub(pub.pubEmail);
+  accountsFor(league: League): Accounts {
+    return this.accounts.forLeague(league.keyEmail);
   }
 }

@@ -1,4 +1,4 @@
-import { pubHref } from '../paths';
+import { leagueHref } from '../paths';
 import type { PageFactory } from '../app';
 import { resolve } from '../bracket/resolve';
 import { ordinal, standings } from '../bracket/standings';
@@ -12,7 +12,7 @@ import { h, replaceChildren } from '../ui/dom';
  * A read-only view for a TV or projector: the bracket scaled to fill the
  * screen, updating as results come in.
  */
-export const displayPage: PageFactory = ({ store, pub }, { id }) => {
+export const displayPage: PageFactory = ({ store, league }, { id }) => {
   const el = h('section', { class: 'display' });
   let tournament: Tournament | undefined;
   let players: Player[] = [];
@@ -45,8 +45,8 @@ export const displayPage: PageFactory = ({ store, pub }, { id }) => {
         final && h('p', { class: 'champion' }, `🏆 ${final[0].players.map((p) => names.get(p)).join(', ')} won!`),
         h('span', { class: 'spacer' }),
         // Only worth scanning when other phones can see the same data.
-        store.online && h('div', { class: 'display-qr' }, qrCode(shareLink(pub.code, id)), h('span', null, 'Follow on your phone')),
-        h('a', { class: 'display-close', href: pubHref(pub.code, `t/${id}`), title: 'Leave the big screen' }, '✕'),
+        store.online && h('div', { class: 'display-qr' }, qrCode(shareLink(league.code, id)), h('span', null, 'Follow on your phone')),
+        h('a', { class: 'display-close', href: leagueHref(league.code, `t/${id}`), title: 'Leave the big screen' }, '✕'),
       ),
       final &&
         h(

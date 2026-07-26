@@ -105,7 +105,7 @@ export const playersPage: PageFactory = ({ store, accounts }) => {
       h(
         'p',
         { class: 'muted' },
-        'Everyone who plays at the pub. Hide people who have stopped coming: their old results are kept.',
+        'Everyone who plays in the league. Hide people who have stopped coming: their old results are kept.',
       ),
       editing && h('form', { class: 'row add-player', onsubmit: add }, input, h('button', { class: 'primary' }, 'Add player')),
       error,

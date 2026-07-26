@@ -1,41 +1,41 @@
 import { describe, expect, it } from 'vitest';
 import { cleanCode, isCode } from '../src/backend';
-import { pubHref } from '../src/paths';
-import { isPubRoute, parseRoute } from '../src/router';
+import { leagueHref } from '../src/paths';
+import { isLeagueRoute, parseRoute } from '../src/router';
 
 describe('parseRoute', () => {
-  it('reads a pub’s pages from the hash', () => {
-    const pub = 'noiret_pool';
-    expect(parseRoute('#/g/noiret_pool')).toEqual({ name: 'home', params: { pub } });
-    expect(parseRoute('#/g/noiret_pool/players')).toEqual({ name: 'players', params: { pub } });
-    expect(parseRoute('#/g/noiret_pool/new')).toEqual({ name: 'newTournament', params: { pub } });
-    expect(parseRoute('#/g/noiret_pool/account')).toEqual({ name: 'pubAccount', params: { pub } });
-    expect(parseRoute('#/g/noiret_pool/t/abc')).toEqual({ name: 'tournament', params: { pub, id: 'abc' } });
-    expect(parseRoute('#/g/noiret_pool/t/abc/display')).toEqual({ name: 'display', params: { pub, id: 'abc' } });
+  it('reads a league’s pages from the hash', () => {
+    const league = 'noiret_pool';
+    expect(parseRoute('#/g/noiret_pool')).toEqual({ name: 'home', params: { league } });
+    expect(parseRoute('#/g/noiret_pool/players')).toEqual({ name: 'players', params: { league } });
+    expect(parseRoute('#/g/noiret_pool/new')).toEqual({ name: 'newTournament', params: { league } });
+    expect(parseRoute('#/g/noiret_pool/account')).toEqual({ name: 'leagueAccount', params: { league } });
+    expect(parseRoute('#/g/noiret_pool/t/abc')).toEqual({ name: 'tournament', params: { league, id: 'abc' } });
+    expect(parseRoute('#/g/noiret_pool/t/abc/display')).toEqual({ name: 'display', params: { league, id: 'abc' } });
   });
 
-  it('reads the pages outside any pub', () => {
+  it('reads the pages outside any league', () => {
     expect(parseRoute('')).toEqual({ name: 'landing', params: {} });
     expect(parseRoute('#/')).toEqual({ name: 'landing', params: {} });
     expect(parseRoute('#/choose')).toEqual({ name: 'choose', params: {} });
     expect(parseRoute('#/account')).toEqual({ name: 'account', params: {} });
-    expect(parseRoute('#/new-pub')).toEqual({ name: 'newPub', params: {} });
+    expect(parseRoute('#/new-league')).toEqual({ name: 'newLeague', params: {} });
     expect(parseRoute('#/reports')).toEqual({ name: 'reports', params: {} });
-    expect(parseRoute('#/new-pub/noiret_pool')).toEqual({ name: 'newPub', params: { code: 'noiret_pool' } });
+    expect(parseRoute('#/new-league/noiret_pool')).toEqual({ name: 'newLeague', params: { code: 'noiret_pool' } });
     expect(parseRoute('#/nope')).toEqual({ name: 'notFound', params: {} });
   });
 
-  it('tells pub pages from the rest', () => {
-    expect(isPubRoute('tournament')).toBe(true);
-    expect(isPubRoute('landing')).toBe(false);
+  it('tells league pages from the rest', () => {
+    expect(isLeagueRoute('tournament')).toBe(true);
+    expect(isLeagueRoute('landing')).toBe(false);
   });
 
-  it('goes back and forth with pubHref', () => {
-    expect(parseRoute(pubHref('noiret_pool', 't/abc'))).toEqual({ name: 'tournament', params: { pub: 'noiret_pool', id: 'abc' } });
+  it('goes back and forth with leagueHref', () => {
+    expect(parseRoute(leagueHref('noiret_pool', 't/abc'))).toEqual({ name: 'tournament', params: { league: 'noiret_pool', id: 'abc' } });
   });
 });
 
-describe('pub codes', () => {
+describe('league codes', () => {
   it('forgive capitals and spaces', () => {
     expect(cleanCode('  Noiret Pool ')).toBe('noiret_pool');
     expect(cleanCode('noiret-pool')).toBe('noiret_pool');

@@ -15,5 +15,5 @@ export const FIREBASE = {
   appId: '1:191515134606:web:475e8262e0ba972fba17df',
 };
 
-/** The owner's Firebase user: can do anything in every pub. Also in firestore.rules. */
+/** The owner's Firebase user: can do anything in every league. Also in firestore.rules. */
 export const OWNER_UID = 'k65HwWlsEQPgJeugDMEdXtPNUo33';

@@ -9,7 +9,7 @@ const LAST_SENT = 'cue-ball:last-report';
 const WAIT = 60 * 1000;
 
 /** Asks what went wrong and sends it to the owner. */
-export function reportDialog(reports: Reports, where: Pick<NewReport, 'pub' | 'page'>): void {
+export function reportDialog(reports: Reports, where: Pick<NewReport, 'league' | 'page'>): void {
   const text = h('textarea', { rows: 5, maxlength: MAX_REPORT_LENGTH, required: true, placeholder: 'What happened, and what did you expect?' });
   const contact = h('input', { type: 'text', maxlength: MAX_CONTACT_LENGTH, autocomplete: 'off', placeholder: 'Optional' });
   const error = h('p', { class: 'error', role: 'alert' });

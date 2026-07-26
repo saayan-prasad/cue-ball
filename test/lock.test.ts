@@ -3,7 +3,7 @@ import { canUnlock, finish, isFinished, unlock, UNLOCK_WINDOW } from '../src/loc
 import { createTournament, type Tournament } from '../src/tournament';
 import { playOut } from './helpers';
 
-const pub = { role: 'pub' as const };
+const league = { role: 'keyholder' as const };
 const owner = { role: 'owner' as const };
 const viewer = { role: 'viewer' as const };
 
@@ -19,20 +19,20 @@ describe('locking', () => {
     expect(finish(finished(), 1000)).toMatchObject({ locked: true, finishedAt: 1000 });
   });
 
-  it('lets the pub unlock for 24 hours, the owner always, viewers never', () => {
+  it('lets the league unlock for 24 hours, the owner always, viewers never', () => {
     const t = finish(finished(), 0);
-    expect(canUnlock(t, pub, UNLOCK_WINDOW - 1)).toBe(true);
-    expect(canUnlock(t, pub, UNLOCK_WINDOW)).toBe(false);
+    expect(canUnlock(t, league, UNLOCK_WINDOW - 1)).toBe(true);
+    expect(canUnlock(t, league, UNLOCK_WINDOW)).toBe(false);
     expect(canUnlock(t, owner, UNLOCK_WINDOW * 30)).toBe(true);
     expect(canUnlock(t, viewer, 0)).toBe(false);
-    expect(() => unlock(t, pub, UNLOCK_WINDOW + 1)).toThrow();
-    expect(unlock(t, pub, 5).locked).toBe(false);
+    expect(() => unlock(t, league, UNLOCK_WINDOW + 1)).toThrow();
+    expect(unlock(t, league, 5).locked).toBe(false);
   });
 
   it('keeps the window from the first finish when locked again', () => {
-    const again = finish(unlock(finish(finished(), 0), pub, 10), 20 * 60 * 60 * 1000);
+    const again = finish(unlock(finish(finished(), 0), league, 10), 20 * 60 * 60 * 1000);
     expect(again.finishedAt).toBe(0);
-    expect(canUnlock(again, pub, UNLOCK_WINDOW + 1)).toBe(false);
+    expect(canUnlock(again, league, UNLOCK_WINDOW + 1)).toBe(false);
   });
 
   it('cannot be unlocked when it isn’t locked', () => {

@@ -1,8 +1,8 @@
-/** Pages that belong to one pub, under #/g/<code>. */
-export type PubRouteName = 'home' | 'players' | 'pubAccount' | 'newTournament' | 'tournament' | 'display';
-/** Pages outside any pub. */
-export type TopRouteName = 'landing' | 'choose' | 'account' | 'newPub' | 'reports' | 'notFound';
-export type RouteName = PubRouteName | TopRouteName;
+/** Pages that belong to one league, under #/g/<code>. */
+export type LeagueRouteName = 'home' | 'players' | 'leagueAccount' | 'newTournament' | 'tournament' | 'display';
+/** Pages outside any league. */
+export type TopRouteName = 'landing' | 'choose' | 'account' | 'newLeague' | 'reports' | 'notFound';
+export type RouteName = LeagueRouteName | TopRouteName;
 
 export interface Route {
   name: RouteName;
@@ -10,24 +10,24 @@ export interface Route {
 }
 
 const patterns: [RouteName, string][] = [
-  // The plain address: goes to the pub this phone last opened, or asks for a code.
+  // The plain address: goes to the league this phone last opened, or asks for a code.
   ['landing', ''],
-  // Always asks for a code, for switching to another pub.
+  // Always asks for a code, for switching to another league.
   ['choose', 'choose'],
   ['account', 'account'],
-  ['newPub', 'new-pub'],
+  ['newLeague', 'new-league'],
   ['reports', 'reports'],
-  ['newPub', 'new-pub/:code'],
-  ['home', 'g/:pub'],
-  ['players', 'g/:pub/players'],
-  ['pubAccount', 'g/:pub/account'],
-  ['newTournament', 'g/:pub/new'],
-  ['tournament', 'g/:pub/t/:id'],
-  ['display', 'g/:pub/t/:id/display'],
+  ['newLeague', 'new-league/:code'],
+  ['home', 'g/:league'],
+  ['players', 'g/:league/players'],
+  ['leagueAccount', 'g/:league/account'],
+  ['newTournament', 'g/:league/new'],
+  ['tournament', 'g/:league/t/:id'],
+  ['display', 'g/:league/t/:id/display'],
 ];
 
-export function isPubRoute(name: RouteName): name is PubRouteName {
-  return ['home', 'players', 'pubAccount', 'newTournament', 'tournament', 'display'].includes(name);
+export function isLeagueRoute(name: RouteName): name is LeagueRouteName {
+  return ['home', 'players', 'leagueAccount', 'newTournament', 'tournament', 'display'].includes(name);
 }
 
 /** Turns a location hash such as "#/g/noiret_pool/t/abc" into a route. */
