@@ -158,11 +158,14 @@ export function startApp(root: HTMLElement, backend: Backend): void {
       render(landingPage(backend, { missing: code }));
       return;
     }
-    rememberLeague(code);
+    // Looking at the example shouldn't replace the phone's own league.
+    if (!ctx.league.example) rememberLeague(code);
     brand.setAttribute('href', leagueHref(code));
     drawNav(route, ctx.accounts, code);
     watchRole(ctx.accounts);
-    render(leaguePages[route.name](ctx, route.params));
+    const page = leaguePages[route.name](ctx, route.params);
+    if (ctx.league.example && route.name !== 'display') page.el.prepend(exampleNotice());
+    render(page);
   };
 
   // Signing in or out changes what every page offers, so draw it again.
@@ -181,6 +184,15 @@ export function startApp(root: HTMLElement, backend: Backend): void {
 
   window.addEventListener('hashchange', () => void show());
   void show();
+}
+
+function exampleNotice(): HTMLElement {
+  return h(
+    'p',
+    { class: 'example-notice' },
+    'This is an example league with made-up players. Look around: nothing here can be changed. ',
+    h('a', { href: '#/choose' }, 'Enter your own league code'),
+  );
 }
 
 function renderNav(nav: HTMLElement, route: Route, accounts: Accounts, league: string | undefined, openReports: number): void {

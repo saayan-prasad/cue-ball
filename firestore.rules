@@ -61,7 +61,8 @@ service cloud.firestore {
     match /groups/{group} {
       allow get: if true;
       allow list: if isOwner();
-      allow create: if isOwner() && stampedNow() && group.matches('^[a-z0-9_]{3,30}$');
+      // "example" is the example league built into the site.
+      allow create: if isOwner() && stampedNow() && group.matches('^[a-z0-9_]{3,30}$') && group != 'example';
       allow update: if isOwner() && stampedNow();
       allow delete: if isOwner();
 

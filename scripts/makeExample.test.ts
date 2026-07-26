@@ -1,0 +1,81 @@
+// Makes src/example/league.json, the example league anyone can look around:
+// made-up players and ten weeks of tournaments, played with the app's own
+// bracket code. Run with `npm run make:example`; the same file comes out every time.
+import { writeFileSync } from 'node:fs';
+import { expect, it } from 'vitest';
+import { buildBracket } from '../src/bracket/build';
+import { addToLosers, addToWinners } from '../src/bracket/late';
+import { isConsistent, recordResult, resolve, stillIn, withdraw } from '../src/bracket/resolve';
+import type { ExampleData } from '../src/example';
+import { finish } from '../src/lock';
+import type { Player } from '../src/players';
+import { everyone, shuffled, type Tournament } from '../src/tournament';
+
+let seed = 4242;
+const random = () => {
+  seed = (seed * 1664525 + 1013904223) % 4294967296;
+  return seed / 4294967296;
+};
+const normal = () => Math.sqrt(-2 * Math.log(random() + 1e-12)) * Math.cos(2 * Math.PI * random());
+
+const NAMES = ['Ada', 'Bruno', 'Chloe', 'Dev', 'Elif', 'Finn', 'Grace', 'Hugo', 'Isla', 'Jonas', 'Kemi', 'Liam', 'Maya', 'Nico', 'Olga', 'Pete'];
+const WEEKS = 10;
+const LAST = Date.UTC(2026, 11, 8, 19, 30); // a Tuesday evening
+const WEEK = 7 * 24 * 60 * 60 * 1000;
+const MINUTE = 60 * 1000;
+
+it('makes the example league', () => {
+  const id = (name: string) => `ex-${name.toLowerCase()}`;
+  const skill = new Map(NAMES.map((n) => [id(n), 110 * normal()]));
+  const beats = (a: string, b: string) => random() < 1 / (1 + 2 ** (-(skill.get(a)! - skill.get(b)!) / 100));
+  const tournaments: Tournament[] = [];
+  const firstSeen = new Map<string, number>();
+
+  for (let w = 0; w < WEEKS; w++) {
+    const start = LAST - (WEEKS - 1 - w) * WEEK;
+    const last = w === WEEKS - 1;
+    const tonight = shuffled(NAMES, random).slice(0, 8 + Math.floor(random() * 5)).map(id);
+    const spare = NAMES.map(id).filter((p) => !tonight.includes(p));
+    let t: Tournament = {
+      id: `example-${w + 1}`,
+      name: new Date(start).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }),
+      createdAt: start,
+      players: tonight,
+      bracket: buildBracket(tonight),
+    };
+    let clock = start;
+    // A few weeks show the less common things: someone late, someone leaving.
+    const lateWinners = w === 2 || w === 7 ? 1 : -1;
+    const lateLosers = w === 5 ? 5 : -1;
+    const leaving = w === 4 ? 6 : -1;
+    // The latest tournament is still being played, to show a live bracket.
+    const stopAfter = last ? 9 : Infinity;
+
+    for (let game = 0; game < stopAfter; game++) {
+      if (game === lateWinners && spare.length) {
+        const added = addToWinners(t.bracket, t.players, spare.shift()!, t.lateLosers ?? []);
+        if (added) t = { ...t, players: added.draw, bracket: added.bracket };
+      }
+      if (game === lateLosers && spare.length) {
+        const added = addToLosers(t.bracket, t.players, spare.shift()!, t.lateLosers ?? []);
+        if (added) t = { ...t, lateLosers: added.lateLosers, bracket: added.bracket };
+      }
+      if (game === leaving) t = { ...t, bracket: withdraw(t.bracket, stillIn(t.bracket, everyone(t))[0]) };
+      const ready = [...resolve(t.bracket).values()].filter((v) => v.state === 'ready');
+      if (ready.length === 0) break;
+      const match = ready[Math.floor(random() * ready.length)];
+      const [a, b] = match.players as [string, string];
+      clock += (10 + Math.floor(random() * 15)) * MINUTE;
+      t = { ...t, bracket: recordResult(t.bracket, match.match.id, beats(a, b) ? a : b, clock) };
+    }
+    expect(isConsistent(t.bracket)).toBe(true);
+    if (!last) t = finish(t, clock + 5 * MINUTE);
+    for (const p of everyone(t)) if (!firstSeen.has(p)) firstSeen.set(p, start);
+    tournaments.push(t);
+  }
+
+  const players: Player[] = NAMES.map((n) => ({ id: id(n), name: n, hidden: false, createdAt: firstSeen.get(id(n)) ?? LAST }));
+  const data: ExampleData = { venue: 'The Corner Bar (an example)', players, tournaments };
+  writeFileSync('src/example/league.json', JSON.stringify(data) + '\n');
+  expect(tournaments.filter((t) => t.locked)).toHaveLength(WEEKS - 1);
+});

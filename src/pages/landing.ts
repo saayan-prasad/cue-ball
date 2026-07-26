@@ -1,3 +1,4 @@
+import { EXAMPLE_CODE } from '../example';
 import type { TopPageFactory } from '../app';
 import { cleanCode, isCode } from '../backend';
 import { goToLeague } from '../paths';
@@ -45,6 +46,7 @@ export const landingPage: TopPageFactory = (backend, { missing }) => {
       h('p', { class: 'muted' }, 'It’s on the screen where you play, or ask whoever runs your league.'),
       h('form', { class: 'row', onsubmit: submit }, input, button),
       error,
+      h('p', { class: 'muted' }, 'Just looking? ', h('a', { href: `#/g/${EXAMPLE_CODE}` }, 'Explore the example league'), '.'),
       backend.accounts.current().role === 'owner' &&
         h(
           'p',
