@@ -12,7 +12,6 @@ export const reportsPage: TopPageFactory = (backend) => {
       el,
       h('h1', null, 'Reports'),
       h('p', null, 'Only the owner can read reports.'),
-      backend.accounts.signIn && h('a', { class: 'button primary', href: '#/account' }, 'Sign in'),
     );
     return { el };
   }

@@ -12,7 +12,6 @@ export const newLeaguePage: TopPageFactory = (backend, { code: suggested }) => {
         { class: 'landing' },
         h('h1', null, 'New league'),
         h('p', null, 'Only the owner can create leagues.'),
-        backend.accounts.signIn && h('a', { class: 'button primary', href: '#/account' }, 'Sign in'),
       ),
     };
   }

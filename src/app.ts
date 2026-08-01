@@ -209,7 +209,11 @@ function renderNav(nav: HTMLElement, route: Route, accounts: Accounts, league: s
       link(leagueHref(league, 'players'), 'Players', route.name === 'players'),
     ],
     role === 'owner' && link('#/reports', openReports ? `Reports (${openReports})` : 'Reports', route.name === 'reports'),
+    // Signing in is only offered where someone besides the owner can: in a
+    // league with a league key. The owner signs in at #/account, which
+    // nothing links to until they're signed in.
     accounts.signIn &&
+      (role !== 'viewer' || (isLeagueRoute(route.name) && accounts.signIn.withLeagueKey)) &&
       (isLeagueRoute(route.name) && league
         ? link(leagueHref(league, 'account'), signInLabel, route.name === 'leagueAccount')
         : link('#/account', signInLabel, route.name === 'account')),

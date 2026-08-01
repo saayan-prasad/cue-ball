@@ -44,7 +44,9 @@ phone sees the bracket update live.
   `#/g/<code>/`, so shared links and QR codes open the right league. A phone remembers the
   last league it opened; **Switch league** asks again. Nobody can list the leagues.
 - **Anyone** with a league's code or link can follow its results without signing in.
-- **The owner** signs in with an email and password (**Sign in** at the top), and can do
+- **The owner** signs in with an email and password at `<site>/#/account`. Nothing links
+  there, so others don't see a sign-in (unless a league has a league key). Once signed
+  in, **Owner** at the top leads back to it to sign out. The owner can do
   everything in every league: create leagues (**Create a new league** on the code page), set a
   league's venue, record results and unlock any finished tournament.
 - **A league key** (optional, off until set up) lets whoever runs that league's nights record

@@ -12,8 +12,13 @@ export const newTournamentPage: PageFactory = (ctx, params) => {
         'section',
         null,
         h('h1', null, 'New tournament'),
-        h('p', null, 'Sign in with the league key to start a tournament.'),
-        h('a', { class: 'button primary', href: leagueHref(ctx.league.code, 'account') }, 'Sign in'),
+        // Without a league key, only the owner can, and the sign-in page isn't linked.
+        ctx.accounts.signIn?.withLeagueKey
+          ? [
+              h('p', null, 'Sign in with the league key to start a tournament.'),
+              h('a', { class: 'button primary', href: leagueHref(ctx.league.code, 'account') }, 'Sign in'),
+            ]
+          : h('p', null, 'Only whoever runs the league can start a tournament.'),
       ),
     };
   }
