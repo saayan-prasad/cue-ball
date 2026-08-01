@@ -133,8 +133,10 @@ export function startApp(root: HTMLElement, backend: Backend): void {
     }
 
     if (!isLeagueRoute(route.name)) {
-      brand.setAttribute('href', '#/');
-      drawNav(route, backend.accounts, undefined);
+      // Pages such as Reports keep the tabs of the league this phone last opened.
+      const last = lastLeague() ?? undefined;
+      brand.setAttribute('href', last ? leagueHref(last) : '#/');
+      drawNav(route, backend.accounts, last);
       watchRole(backend.accounts);
       render(topPages[route.name](backend, route.params));
       return;
@@ -203,12 +205,12 @@ function renderNav(nav: HTMLElement, route: Route, accounts: Accounts, league: s
   replaceChildren(
     nav,
     league && [
-      link(leagueHref(league), 'Tournaments', !['players', 'leagueAccount'].includes(route.name)),
+      link(leagueHref(league), 'Tournaments', ['home', 'newTournament', 'tournament'].includes(route.name)),
       link(leagueHref(league, 'players'), 'Players', route.name === 'players'),
     ],
     role === 'owner' && link('#/reports', openReports ? `Reports (${openReports})` : 'Reports', route.name === 'reports'),
     accounts.signIn &&
-      (league
+      (isLeagueRoute(route.name) && league
         ? link(leagueHref(league, 'account'), signInLabel, route.name === 'leagueAccount')
         : link('#/account', signInLabel, route.name === 'account')),
   );
