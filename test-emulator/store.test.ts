@@ -122,7 +122,7 @@ describe('FirestoreStore', () => {
 describe('FirebaseBackend', () => {
   it('creates a league once, and finds it by its code', async () => {
     const backend = new FirebaseBackend(ownerDb(), {} as FirebaseAccounts);
-    const code = `league_${Date.now()}`;
+    const code = `league-${Date.now()}`;
     expect(await backend.findLeague(code)).toBeUndefined();
     await backend.createLeague(code, 'Noiret Pool and Darts');
     expect(await backend.findLeague(code)).toEqual({ code });
@@ -135,11 +135,11 @@ describe('FirebaseBackend', () => {
 describe('FirestoreReports', () => {
   it('takes a report from anyone and shows it to the owner', async () => {
     const text = `The bracket froze ${Date.now()}`;
-    await new FirestoreReports(viewerDb()).send({ text, contact: 'Ann', league: 'noiret_pool', page: '#/g/noiret_pool' });
+    await new FirestoreReports(viewerDb()).send({ text, contact: 'Ann', league: 'noiret-pool', page: '#/g/noiret-pool' });
     const owner = new FirestoreReports(ownerDb());
     const seen = await next<Report[]>((cb) => owner.watch(cb), (list) => list.some((r) => r.text === text));
     const mine = seen.find((r) => r.text === text)!;
-    expect(mine).toMatchObject({ contact: 'Ann', league: 'noiret_pool', done: false });
+    expect(mine).toMatchObject({ contact: 'Ann', league: 'noiret-pool', done: false });
     expect(mine.createdAt).toBeGreaterThan(0);
     await owner.setDone(mine.id, true);
     await owner.remove(mine.id);

@@ -30,7 +30,7 @@ export function isLeagueRoute(name: RouteName): name is LeagueRouteName {
   return ['home', 'players', 'leagueAccount', 'newTournament', 'tournament', 'display'].includes(name);
 }
 
-/** Turns a location hash such as "#/g/noiret_pool/t/abc" into a route. */
+/** Turns a location hash such as "#/g/tuesday-league/t/abc" into a route. */
 export function parseRoute(hash: string): Route {
   const parts = hash.replace(/^#\/?/, '').split('/').filter(Boolean);
   for (const [name, pattern] of patterns) {

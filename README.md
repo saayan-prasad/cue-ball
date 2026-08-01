@@ -40,7 +40,7 @@ The live site saves to [Firebase](https://firebase.google.com) (Firestore), so e
 phone sees the bracket update live.
 
 - **Leagues:** the site opens on **Enter your league code**. Each league has its own code (such as
-  `noiret_pool`), players, tournaments and ratings, and its pages live under
+  `tuesday-league`), players, tournaments and ratings, and its pages live under
   `#/g/<code>/`, so shared links and QR codes open the right league. A phone remembers the
   last league it opened; **Switch league** asks again. Nobody can list the leagues.
 - **Anyone** with a league's code or link can follow its results without signing in.
@@ -112,7 +112,7 @@ GitHub runs both on every push (`.github/workflows/ci.yml`).
 ### Giving a league a league key
 
 1. **Authentication > Users > Add user:** an email that is only a name, never used for
-   mail, such as `noiret_pool@cueball-tuesdays.web.app`, and the league key as its password
+   mail, such as `tuesday-league@cueball-tuesdays.web.app`, and the league key as its password
    (6 characters or more).
 2. **Firestore Database > Data > groups > the league's code:** add a field `keyEmail`
    (string) with that email.

@@ -16,8 +16,8 @@ export const newLeaguePage: TopPageFactory = (backend, { code: suggested }) => {
       ),
     };
   }
-  const code = h('input', { type: 'text', value: suggested ?? '', placeholder: 'e.g. noiret_pool', autocomplete: 'off', autocapitalize: 'none', spellcheck: false, required: true });
-  const venue = h('input', { type: 'text', placeholder: 'e.g. Noiret Pool and Darts', autocomplete: 'off', maxlength: 60 });
+  const code = h('input', { type: 'text', value: suggested ?? '', placeholder: 'e.g. tuesday-league', autocomplete: 'off', autocapitalize: 'none', spellcheck: false, required: true });
+  const venue = h('input', { type: 'text', placeholder: 'e.g. The Corner Bar', autocomplete: 'off', maxlength: 60 });
   const error = h('p', { class: 'error', role: 'alert' });
   const button = h('button', { type: 'submit', class: 'primary' }, 'Create the league');
 

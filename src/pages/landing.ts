@@ -1,6 +1,6 @@
 import { EXAMPLE_CODE } from '../example';
 import type { TopPageFactory } from '../app';
-import { cleanCode, isCode } from '../backend';
+import { cleanCode, codeProblem } from '../backend';
 import { goToLeague } from '../paths';
 import { h } from '../ui/dom';
 
@@ -9,7 +9,7 @@ export const landingPage: TopPageFactory = (backend, { missing }) => {
   const input = h('input', {
     type: 'text',
     value: missing ?? '',
-    placeholder: 'e.g. noiret_pool',
+    placeholder: 'e.g. tuesday-league',
     autocomplete: 'off',
     autocapitalize: 'none',
     spellcheck: false,
@@ -23,8 +23,9 @@ export const landingPage: TopPageFactory = (backend, { missing }) => {
     event.preventDefault();
     const code = cleanCode(input.value);
     error.textContent = '';
-    if (!isCode(code)) {
-      error.textContent = 'A league code is 3 to 30 letters, numbers or underscores, like noiret_pool.';
+    const problem = codeProblem(code);
+    if (problem) {
+      error.textContent = problem;
       return;
     }
     button.disabled = true;

@@ -30,8 +30,8 @@ describe('the example league', () => {
   it('keeps its code for itself, and leaves other leagues alone', async () => {
     const backend = withExample(new LocalBackend(memoryStorage()));
     await expect(backend.createLeague(EXAMPLE_CODE, '')).rejects.toThrow(/already a league/);
-    const real = await backend.createLeague('noiret_pool', 'Noiret');
-    expect(await backend.findLeague('noiret_pool')).toEqual(real);
+    const real = await backend.createLeague('noiret-pool', 'Noiret');
+    expect(await backend.findLeague('noiret-pool')).toEqual(real);
     expect(backend.accountsFor(real).current().role).toBe('owner');
   });
 });

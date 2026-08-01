@@ -5,13 +5,13 @@ import { isLeagueRoute, parseRoute } from '../src/router';
 
 describe('parseRoute', () => {
   it('reads a league’s pages from the hash', () => {
-    const league = 'noiret_pool';
-    expect(parseRoute('#/g/noiret_pool')).toEqual({ name: 'home', params: { league } });
-    expect(parseRoute('#/g/noiret_pool/players')).toEqual({ name: 'players', params: { league } });
-    expect(parseRoute('#/g/noiret_pool/new')).toEqual({ name: 'newTournament', params: { league } });
-    expect(parseRoute('#/g/noiret_pool/account')).toEqual({ name: 'leagueAccount', params: { league } });
-    expect(parseRoute('#/g/noiret_pool/t/abc')).toEqual({ name: 'tournament', params: { league, id: 'abc' } });
-    expect(parseRoute('#/g/noiret_pool/t/abc/display')).toEqual({ name: 'display', params: { league, id: 'abc' } });
+    const league = 'noiret-pool';
+    expect(parseRoute('#/g/noiret-pool')).toEqual({ name: 'home', params: { league } });
+    expect(parseRoute('#/g/noiret-pool/players')).toEqual({ name: 'players', params: { league } });
+    expect(parseRoute('#/g/noiret-pool/new')).toEqual({ name: 'newTournament', params: { league } });
+    expect(parseRoute('#/g/noiret-pool/account')).toEqual({ name: 'leagueAccount', params: { league } });
+    expect(parseRoute('#/g/noiret-pool/t/abc')).toEqual({ name: 'tournament', params: { league, id: 'abc' } });
+    expect(parseRoute('#/g/noiret-pool/t/abc/display')).toEqual({ name: 'display', params: { league, id: 'abc' } });
   });
 
   it('reads the pages outside any league', () => {
@@ -21,7 +21,7 @@ describe('parseRoute', () => {
     expect(parseRoute('#/account')).toEqual({ name: 'account', params: {} });
     expect(parseRoute('#/new-league')).toEqual({ name: 'newLeague', params: {} });
     expect(parseRoute('#/reports')).toEqual({ name: 'reports', params: {} });
-    expect(parseRoute('#/new-league/noiret_pool')).toEqual({ name: 'newLeague', params: { code: 'noiret_pool' } });
+    expect(parseRoute('#/new-league/noiret-pool')).toEqual({ name: 'newLeague', params: { code: 'noiret-pool' } });
     expect(parseRoute('#/nope')).toEqual({ name: 'notFound', params: {} });
   });
 
@@ -31,20 +31,25 @@ describe('parseRoute', () => {
   });
 
   it('goes back and forth with leagueHref', () => {
-    expect(parseRoute(leagueHref('noiret_pool', 't/abc'))).toEqual({ name: 'tournament', params: { league: 'noiret_pool', id: 'abc' } });
+    expect(parseRoute(leagueHref('noiret-pool', 't/abc'))).toEqual({ name: 'tournament', params: { league: 'noiret-pool', id: 'abc' } });
   });
 });
 
 describe('league codes', () => {
-  it('forgive capitals and spaces', () => {
-    expect(cleanCode('  Noiret Pool ')).toBe('noiret_pool');
-    expect(cleanCode('noiret-pool')).toBe('noiret_pool');
+  it('forgive capitals, and spaces, dots or underscores between words', () => {
+    expect(cleanCode('  Noiret Pool ')).toBe('noiret-pool');
+    expect(cleanCode('noiret.pool')).toBe('noiret-pool');
+    expect(cleanCode('noiret_pool')).toBe('noiret-pool');
+    expect(cleanCode('-noiret--pool-')).toBe('noiret-pool');
   });
 
-  it('are 3 to 30 lowercase letters, digits or underscores', () => {
-    expect(isCode('noiret_pool')).toBe(true);
+  it('are 3 to 30 lowercase letters and numbers, with dashes between words', () => {
+    expect(isCode('noiret-pool')).toBe(true);
+    expect(isCode('league2')).toBe(true);
     expect(isCode('ab')).toBe(false);
     expect(isCode('a'.repeat(31))).toBe(false);
+    expect(isCode('noiret_pool')).toBe(false);
+    expect(isCode('-noiret')).toBe(false);
     expect(isCode('noiret/pool')).toBe(false);
     expect(isCode('Noiret')).toBe(false);
   });

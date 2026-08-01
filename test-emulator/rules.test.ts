@@ -122,9 +122,9 @@ describe('the group', () => {
 
 describe('leagues', () => {
   it('can be opened by code but listed only by the owner', async () => {
-    await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'groups', 'noiret_pool'), { venue: 'Noiret' }));
-    await assertSucceeds(getDoc(doc(viewer(), 'groups', 'noiret_pool')));
-    await assertSucceeds(getDoc(doc(viewer(), 'groups', 'no_such_league')));
+    await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'groups', 'noiret-pool'), { venue: 'Noiret' }));
+    await assertSucceeds(getDoc(doc(viewer(), 'groups', 'noiret-pool')));
+    await assertSucceeds(getDoc(doc(viewer(), 'groups', 'no-such-league')));
     await assertFails(getDocs(collection(viewer(), 'groups')));
     await assertFails(getDocs(collection(league(), 'groups')));
     await assertSucceeds(getDocs(collection(owner(), 'groups')));
@@ -132,8 +132,8 @@ describe('leagues', () => {
 
   it('can be created by the owner only, with a proper code', async () => {
     const make = (db: Db, code: string) => setDoc(doc(db, 'groups', code), { venue: 'X', updatedAt: serverTimestamp() });
-    await assertSucceeds(make(owner(), 'new_league'));
-    await assertFails(make(league(), 'own_league'));
+    await assertSucceeds(make(owner(), 'new-league'));
+    await assertFails(make(league(), 'own-league'));
     await assertFails(make(viewer(), 'strangers'));
     await assertFails(make(owner(), 'Bad Code'));
     await assertFails(make(owner(), 'example'));

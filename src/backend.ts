@@ -2,7 +2,7 @@ import type { Accounts } from './account';
 import type { Reports } from './reports';
 import type { Store } from './store/store';
 
-/** A league using the app, known by its code, such as noiret_pool. */
+/** A league using the app, known by its code, such as tuesday-league. */
 export interface League {
   code: string;
   /** The example league anyone can look around, where nothing can be changed. */
@@ -38,12 +38,19 @@ export interface Backend {
   accountsFor(league: League): Accounts;
 }
 
-/** League codes: 3 to 30 lowercase letters, digits and underscores. Also checked in firestore.rules. */
-export const CODE_PATTERN = /^[a-z0-9_]{3,30}$/;
+/**
+ * League codes: 3 to 30 lowercase letters and numbers, with dashes between
+ * words, easy to type on a phone. Also checked in firestore.rules.
+ */
+export const CODE_PATTERN = /^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$/;
 
-/** Forgives capitals and spaces: "Noiret Pool" becomes noiret_pool. */
+/** Forgives capitals, and spaces, dots or underscores between words: "Tuesday League" becomes tuesday-league. */
 export function cleanCode(text: string): string {
-  return text.trim().toLowerCase().replace(/[\s-]+/g, '_');
+  return text
+    .trim()
+    .toLowerCase()
+    .replace(/[\s._-]+/g, '-')
+    .replace(/^-|-$/g, '');
 }
 
 export function isCode(text: string): boolean {
@@ -52,7 +59,7 @@ export function isCode(text: string): boolean {
 
 /** Says what's wrong with a code someone typed, or null if it's fine. */
 export function codeProblem(code: string): string | null {
-  return isCode(code) ? null : 'A league code is 3 to 30 letters, numbers or underscores, like noiret_pool.';
+  return isCode(code) ? null : 'A league code is 3 to 30 letters and numbers, with dashes between words, like tuesday-league.';
 }
 
 export const CODE_TAKEN = 'There’s already a league with that code.';

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { cleanReport, LocalReports, reportProblem, type Report } from '../src/reports';
 import { memoryStorage } from '../src/store/local';
 
-const where = { league: 'noiret_pool', page: '#/g/noiret_pool' };
+const where = { league: 'noiret-pool', page: '#/g/noiret-pool' };
 
 describe('reportProblem', () => {
   it('needs some text, within limits', () => {
