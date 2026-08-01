@@ -88,10 +88,34 @@ export function startApp(root: HTMLElement, backend: Backend): void {
 
   // The owner sees how many reports are waiting.
   let openReports = 0;
+  // The tournament last opened gets a tab of its own, one at a time.
+  let tab: Tab | undefined;
+  let stopTab = () => {};
   let navArgs: [Route, Accounts, string | undefined] | undefined;
+  const redrawNav = () => {
+    if (navArgs) renderNav(nav, ...navArgs, openReports, tab);
+  };
   const drawNav = (route: Route, accounts: Accounts, league: string | undefined) => {
     navArgs = [route, accounts, league];
-    renderNav(nav, route, accounts, league, openReports);
+    redrawNav();
+  };
+  const closeTab = () => {
+    stopTab();
+    stopTab = () => {};
+    tab = undefined;
+  };
+  const openTab = (ctx: AppContext, id: string) => {
+    if (tab?.league === ctx.league.code && tab.id === id) return;
+    closeTab();
+    const opened: Tab = { league: ctx.league.code, id, name: '' };
+    tab = opened;
+    stopTab = ctx.store.watchTournament(id, (t) => {
+      if (tab !== opened) return;
+      // A deleted tournament's tab closes.
+      if (!t || t.deletedAt !== undefined) tab = undefined;
+      else opened.name = t.name;
+      redrawNav();
+    });
   };
   let stopReports: (() => void) | undefined;
   const watchReports = () => {
@@ -99,7 +123,7 @@ export function startApp(root: HTMLElement, backend: Backend): void {
     if (owner && !stopReports) {
       stopReports = backend.reports.watch((all) => {
         openReports = all.filter((r) => !r.done).length;
-        if (navArgs) renderNav(nav, ...navArgs, openReports);
+        redrawNav();
       });
     } else if (!owner && stopReports) {
       stopReports();
@@ -160,6 +184,8 @@ export function startApp(root: HTMLElement, backend: Backend): void {
       render(landingPage(backend, { missing: code }));
       return;
     }
+    if (tab && tab.league !== code) closeTab();
+    if (route.name === 'tournament' || route.name === 'display') openTab(ctx, route.params.id);
     // Looking at the example shouldn't replace the phone's own league.
     if (!ctx.league.example) rememberLeague(code);
     brand.setAttribute('href', leagueHref(code));
@@ -197,7 +223,20 @@ function exampleNotice(): HTMLElement {
   );
 }
 
-function renderNav(nav: HTMLElement, route: Route, accounts: Accounts, league: string | undefined, openReports: number): void {
+interface Tab {
+  league: string;
+  id: string;
+  name: string;
+}
+
+function renderNav(
+  nav: HTMLElement,
+  route: Route,
+  accounts: Accounts,
+  league: string | undefined,
+  openReports: number,
+  tab: Tab | undefined,
+): void {
   const link = (href: string, label: string, active: boolean) =>
     h('a', { href, class: active ? 'active' : null }, label);
   const role = accounts.current().role;
@@ -205,8 +244,14 @@ function renderNav(nav: HTMLElement, route: Route, accounts: Accounts, league: s
   replaceChildren(
     nav,
     league && [
-      link(leagueHref(league), 'Tournaments', ['home', 'newTournament', 'tournament'].includes(route.name)),
+      link(leagueHref(league), 'Tournaments', ['home', 'newTournament'].includes(route.name)),
       link(leagueHref(league, 'players'), 'Players', route.name === 'players'),
+      tab?.league === league &&
+        h(
+          'a',
+          { href: leagueHref(league, `t/${tab.id}`), class: `tab${route.name === 'tournament' ? ' active' : ''}`, title: tab.name },
+          tab.name || 'Tournament',
+        ),
     ],
     role === 'owner' && link('#/reports', openReports ? `Reports (${openReports})` : 'Reports', route.name === 'reports'),
     // Signing in is only offered where someone besides the owner can: in a

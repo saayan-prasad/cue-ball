@@ -846,3 +846,17 @@ body.big-screen .footer {
   background: var(--accent-soft);
   font-size: 0.95rem;
 }
+
+.back {
+  display: inline-block;
+  margin-bottom: 0.25rem;
+  font-size: 0.95rem;
+}
+
+/* The open tournament's tab: long names are cut short. */
+.nav a.tab {
+  max-width: 11rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

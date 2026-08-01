@@ -347,6 +347,7 @@ export const tournamentPage: PageFactory = ({ store, accounts, league }, { id })
     if (isDeleted(t)) {
       replaceChildren(
         el,
+        h('a', { class: 'back', href: leagueHref(league.code) }, '← All tournaments'),
         h('h1', null, t.name),
         h('p', null, 'This tournament has been deleted.'),
         canRestore(t) && canEdit(account) && h('button', { class: 'primary', onclick: undelete }, 'Bring it back'),
@@ -358,6 +359,7 @@ export const tournamentPage: PageFactory = ({ store, accounts, league }, { id })
     const editable = canEdit(account) && !t.locked;
     replaceChildren(
       el,
+      h('a', { class: 'back', href: leagueHref(league.code) }, '← All tournaments'),
       h(
         'div',
         { class: 'row' },
