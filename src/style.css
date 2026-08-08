@@ -860,3 +860,63 @@ body.big-screen .footer {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* Tutorials: a card at the bottom of the screen, pointing at one thing. */
+.tour {
+  position: fixed;
+  left: 50%;
+  bottom: 0.75rem;
+  transform: translateX(-50%);
+  width: min(30rem, calc(100vw - 1rem));
+  z-index: 50;
+  padding: 0.9rem 1rem;
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  border: 2px solid var(--accent);
+  box-shadow: 0 6px 24px rgb(0 0 0 / 25%);
+}
+
+.tour p {
+  margin: 0.4rem 0;
+}
+
+.tour-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.tour-actions {
+  justify-content: flex-end;
+  align-items: center;
+}
+
+.tour-done {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* Room at the bottom, so the card never hides the end of a page. */
+body.tour-on .page {
+  padding-bottom: 14rem;
+}
+
+.tour-target {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 6px;
+  animation: tour-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes tour-pulse {
+  50% {
+    outline-color: transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tour-target {
+    animation: none;
+  }
+}

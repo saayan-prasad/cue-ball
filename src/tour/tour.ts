@@ -1,0 +1,174 @@
+import { h, replaceChildren } from '../ui/dom';
+
+/** One step of a tutorial. */
+export interface Step {
+  /** The page to show first, as an address such as "#/g/example". */
+  go?: string | (() => string);
+  /** What to point at: a CSS selector, or a function that finds it. */
+  target?: string | (() => Element | null | undefined);
+  text: string;
+  /**
+   * For steps where the person does something themselves: true once it's
+   * done. The tutorial moves on by itself when it is.
+   */
+  done?: () => boolean | Promise<boolean>;
+  /** Does the step for them, for anyone who'd rather watch. */
+  doIt?: () => Promise<void>;
+  /** Runs when the step begins, for example to note how things were. */
+  start?: () => void | Promise<void>;
+}
+
+/** How often the tutorial looks for its target and checks whether a step is done. */
+const LOOK_EVERY = 300;
+
+let stopCurrent: (() => void) | undefined;
+
+export function tourRunning(): boolean {
+  return stopCurrent !== undefined;
+}
+
+export function stopTour(): void {
+  stopCurrent?.();
+}
+
+/**
+ * Walks through `steps` with a card at the bottom of the screen, pointing at
+ * each step's target. It can be skipped at any point.
+ */
+export function runTour(title: string, steps: Step[]): void {
+  stopTour();
+  let index = -1;
+  let timer: ReturnType<typeof setInterval> | undefined;
+  let pointed: Element | null | undefined;
+  let finished = false;
+  let busy = false;
+
+  const card = h('aside', { class: 'tour', role: 'dialog', 'aria-label': title });
+  document.body.append(card);
+  document.body.classList.add('tour-on');
+
+  const point = (el: Element | null | undefined) => {
+    if (el === pointed) return;
+    pointed?.classList.remove('tour-target');
+    pointed = el;
+    if (el) {
+      el.classList.add('tour-target');
+      el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }
+  };
+
+  const find = (step: Step) =>
+    typeof step.target === 'function' ? step.target() : step.target ? document.querySelector(step.target) : null;
+
+  const end = () => {
+    if (finished) return;
+    finished = true;
+    clearInterval(timer);
+    point(null);
+    card.remove();
+    document.body.classList.remove('tour-on');
+    stopCurrent = undefined;
+  };
+  stopCurrent = end;
+
+  const show = async (to: number) => {
+    if (to >= steps.length) return end();
+    index = to;
+    const step = steps[index];
+    clearInterval(timer);
+    point(null);
+    if (step.go) {
+      const where = typeof step.go === 'function' ? step.go() : step.go;
+      if (location.hash !== where) location.hash = where;
+    }
+    await step.start?.();
+    if (finished || index !== to) return;
+    draw(step, false);
+    // Pages redraw as things change, so keep finding the target, and keep
+    // checking whether the person has done what the step asks.
+    const look = async () => {
+      if (finished || index !== to) return;
+      point(find(step));
+      if (step.done && !busy && (await step.done())) {
+        clearInterval(timer);
+        draw(step, true);
+        setTimeout(() => index === to && void show(to + 1), 900);
+      }
+    };
+    timer = setInterval(() => void look(), LOOK_EVERY);
+    void look();
+  };
+
+  const draw = (step: Step, didIt: boolean) => {
+    const last = index === steps.length - 1;
+    const waiting = step.done && !didIt;
+    replaceChildren(
+      card,
+      h(
+        'div',
+        { class: 'tour-head' },
+        h('span', { class: 'muted small' }, `${title} · ${index + 1} of ${steps.length}`),
+        h('button', { class: 'link', onclick: end }, last ? 'Close' : 'Skip tutorial'),
+      ),
+      h('p', null, step.text),
+      didIt && h('p', { class: 'tour-done' }, '✓ Done!'),
+      h(
+        'div',
+        { class: 'row tour-actions' },
+        waiting && h('span', { class: 'muted small' }, 'Your turn, or…'),
+        waiting &&
+          step.doIt &&
+          h(
+            'button',
+            {
+              onclick: async (event: Event) => {
+                const button = event.currentTarget as HTMLButtonElement;
+                button.disabled = true;
+                busy = true;
+                try {
+                  await step.doIt!();
+                } catch (e) {
+                  console.error(e);
+                } finally {
+                  busy = false;
+                  button.disabled = false;
+                }
+              },
+            },
+            'Do it for me',
+          ),
+        !waiting && !didIt && h('button', { class: 'primary', onclick: () => void show(index + 1) }, last ? 'Finish' : 'Next'),
+      ),
+    );
+  };
+
+  void show(0);
+}
+
+/** Waits until `find` finds something, for up to a few seconds. */
+export async function waitFor<T>(find: () => T | null | undefined, ms = 4000): Promise<T> {
+  const until = Date.now() + ms;
+  for (;;) {
+    const found = find();
+    if (found) return found;
+    if (Date.now() > until) throw new Error('The tutorial couldn’t find what it was looking for.');
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+}
+
+/** The first button or link whose text starts with `label`. */
+export function buttonLabelled(label: string, within: ParentNode = document): HTMLElement | undefined {
+  return [...within.querySelectorAll<HTMLElement>('button, a')].find((el) => el.textContent?.trim().startsWith(label));
+}
+
+/** Presses a button in the open dialog, by its value, after optionally typing into its box. */
+export async function answerDialog(value: string, text?: string): Promise<void> {
+  const dialog = await waitFor(() => document.querySelector('dialog[open]'));
+  if (text !== undefined) {
+    const input = dialog.querySelector<HTMLInputElement>('input');
+    if (input) input.value = text;
+  }
+  const button = await waitFor(() => [...dialog.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.value === value));
+  button.click();
+  await new Promise((resolve) => setTimeout(resolve, 150));
+}

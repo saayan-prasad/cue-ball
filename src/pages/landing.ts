@@ -1,3 +1,4 @@
+import { followTutorial } from '../tour/follow';
 import { EXAMPLE_CODE, PRACTICE_CODE } from '../example';
 import type { TopPageFactory } from '../app';
 import { cleanCode, codeProblem } from '../backend';
@@ -47,6 +48,7 @@ export const landingPage: TopPageFactory = (backend, { missing }) => {
       h('p', { class: 'muted' }, 'It’s on the screen where you play, or ask whoever runs your league.'),
       h('form', { class: 'row', onsubmit: submit }, input, button),
       error,
+      h('p', null, 'New here? ', h('button', { class: 'link', onclick: followTutorial }, 'See how it works'), '.'),
       h('p', { class: 'muted' }, 'Just looking? ', h('a', { href: `#/g/${EXAMPLE_CODE}` }, 'Explore the example league'), '.'),
       h('p', { class: 'muted' }, 'Thinking of running one? ', h('a', { href: `#/g/${PRACTICE_CODE}` }, 'Practise in a copy of it'), ', where nothing is saved.'),
       backend.accounts.current().role === 'owner' &&
