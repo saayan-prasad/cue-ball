@@ -1,12 +1,15 @@
-import type { Account, Accounts } from './account';
+import type { Account, Accounts, Role } from './account';
 import { CODE_TAKEN, type Backend, type League } from './backend';
 import data from './example/league.json';
 import type { Player, PlayerId } from './players';
+import { LocalStore, memoryStorage } from './store/local';
 import type { Group, Store, Unsubscribe } from './store/store';
 import type { Tournament } from './tournament';
 
 /** The code of the example league anyone can look around. */
 export const EXAMPLE_CODE = 'example';
+/** The code of the practice copy of it, where anything can be tried. */
+export const PRACTICE_CODE = 'practice';
 
 /** What src/example/league.json holds (made by `npm run make:example`). */
 export interface ExampleData {
@@ -69,26 +72,56 @@ export class ExampleStore implements Store {
   deleteTournament = refuse;
 }
 
-/** In the example league everyone, the owner included, can only look. */
-const lookOnly: Accounts = {
-  current: (): Account => ({ role: 'viewer' }),
-  watch: (callback) => {
-    callback({ role: 'viewer' });
-    return () => {};
-  },
-};
+/**
+ * The practice league: the example's data in memory, where everything
+ * works but nothing is saved. Reloading the page, or `reset`, starts again.
+ */
+export class PracticeStore extends LocalStore {
+  constructor() {
+    super(memoryStorage());
+    this.reset();
+  }
 
-/** Adds the example league to a backend. It's part of the site, so it costs no reads. */
-export function withExample(backend: Backend): Backend {
+  reset(): void {
+    const example = data as unknown as ExampleData;
+    this.write(this.keys.group, { venue: 'Practice league' });
+    this.write(this.keys.players, example.players);
+    this.write(this.keys.tournaments, example.tournaments);
+  }
+}
+
+function fixedRole(role: Role): Accounts {
+  return {
+    current: (): Account => ({ role }),
+    watch: (callback) => {
+      callback({ role });
+      return () => {};
+    },
+  };
+}
+
+/** In the example league everyone, the owner included, can only look. */
+const lookOnly = fixedRole('viewer');
+/** In the practice league everyone runs things, as with a league key. */
+const runsIt = fixedRole('keyholder');
+
+/** Codes the site keeps for itself. Also in firestore.rules. */
+export const RESERVED_CODES = [EXAMPLE_CODE, PRACTICE_CODE];
+
+/** Adds the example and practice leagues to a backend. They're part of the site, so they cost no reads. */
+export function withExample(backend: Backend, practice = new PracticeStore()): Backend {
   const example: League = { code: EXAMPLE_CODE, example: true };
+  const practiceLeague: League = { code: PRACTICE_CODE, practice: true };
   const store = new ExampleStore(backend.online);
   return {
     online: backend.online,
     accounts: backend.accounts,
     reports: backend.reports,
-    findLeague: (code) => (code === EXAMPLE_CODE ? Promise.resolve(example) : backend.findLeague(code)),
-    createLeague: (code, venue) => (code === EXAMPLE_CODE ? Promise.reject(new Error(CODE_TAKEN)) : backend.createLeague(code, venue)),
-    store: (league) => (league.example ? store : backend.store(league)),
-    accountsFor: (league) => (league.example ? lookOnly : backend.accountsFor(league)),
+    findLeague: (code) =>
+      code === EXAMPLE_CODE ? Promise.resolve(example) : code === PRACTICE_CODE ? Promise.resolve(practiceLeague) : backend.findLeague(code),
+    createLeague: (code, venue) =>
+      RESERVED_CODES.includes(code) ? Promise.reject(new Error(CODE_TAKEN)) : backend.createLeague(code, venue),
+    store: (league) => (league.example ? store : league.practice ? practice : backend.store(league)),
+    accountsFor: (league) => (league.example ? lookOnly : league.practice ? runsIt : backend.accountsFor(league)),
   };
 }

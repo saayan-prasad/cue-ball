@@ -137,6 +137,7 @@ describe('leagues', () => {
     await assertFails(make(viewer(), 'strangers'));
     await assertFails(make(owner(), 'Bad Code'));
     await assertFails(make(owner(), 'example'));
+    await assertFails(make(owner(), 'practice'));
   });
 });
 

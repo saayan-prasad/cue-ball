@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { isConsistent } from '../src/bracket/resolve';
-import { EXAMPLE_CODE, ExampleStore, withExample } from '../src/example';
+import { EXAMPLE_CODE, ExampleStore, PRACTICE_CODE, PracticeStore, withExample } from '../src/example';
 import { isFinished } from '../src/lock';
 import { memoryStorage } from '../src/store/local';
 import { LocalBackend } from '../src/store/localBackend';
@@ -33,5 +33,18 @@ describe('the example league', () => {
     const real = await backend.createLeague('noiret-pool', 'Noiret');
     expect(await backend.findLeague('noiret-pool')).toEqual(real);
     expect(backend.accountsFor(real).current().role).toBe('owner');
+  });
+
+  it('has a practice copy where everything works but nothing is kept', async () => {
+    const backend = withExample(new LocalBackend(memoryStorage()));
+    const practice = (await backend.findLeague(PRACTICE_CODE))!;
+    expect(backend.accountsFor(practice).current().role).toBe('keyholder');
+    const store = backend.store(practice) as PracticeStore;
+    const before = (await store.players()).length;
+    await store.savePlayer({ id: 'new', name: 'Sam', hidden: false, createdAt: 0 });
+    expect(await store.players()).toHaveLength(before + 1);
+    store.reset();
+    expect(await store.players()).toHaveLength(before);
+    await expect(backend.createLeague(PRACTICE_CODE, '')).rejects.toThrow(/already a league/);
   });
 });

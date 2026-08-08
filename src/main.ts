@@ -1,6 +1,7 @@
 import { startApp } from './app';
 import type { Backend } from './backend';
-import { withExample } from './example';
+import { PracticeStore, withExample } from './example';
+import { setPractice } from './tour/practice';
 import { APP_NAME } from './config';
 import { LocalBackend } from './store/localBackend';
 import './style.css';
@@ -23,7 +24,12 @@ async function backend(): Promise<Backend> {
 
 const root = document.querySelector<HTMLDivElement>('#app')!;
 backend().then(
-  (chosen) => startApp(root, withExample(chosen)),
+  (chosen) => {
+    // The tutorial for running a league starts the practice league afresh.
+    const practice = new PracticeStore();
+    setPractice(practice);
+    startApp(root, withExample(chosen, practice));
+  },
   (error) => {
     console.error(error);
     root.textContent = 'Couldn’t start. Check the internet connection and reload the page.';

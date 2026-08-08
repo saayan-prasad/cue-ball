@@ -19,7 +19,7 @@ export class LocalStore implements Store {
   readonly online = false;
   private listeners = new Map<string, Set<() => void>>();
 
-  private keys: ReturnType<typeof localKeys>;
+  protected keys: ReturnType<typeof localKeys>;
 
   constructor(
     private storage: KeyValueStorage = localStorage,
