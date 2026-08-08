@@ -1,3 +1,4 @@
+import { runTutorial } from '../tour/run';
 import { followTutorial } from '../tour/follow';
 import { EXAMPLE_CODE, PRACTICE_CODE } from '../example';
 import type { TopPageFactory } from '../app';
@@ -50,7 +51,15 @@ export const landingPage: TopPageFactory = (backend, { missing }) => {
       error,
       h('p', null, 'New here? ', h('button', { class: 'link', onclick: followTutorial }, 'See how it works'), '.'),
       h('p', { class: 'muted' }, 'Just looking? ', h('a', { href: `#/g/${EXAMPLE_CODE}` }, 'Explore the example league'), '.'),
-      h('p', { class: 'muted' }, 'Thinking of running one? ', h('a', { href: `#/g/${PRACTICE_CODE}` }, 'Practise in a copy of it'), ', where nothing is saved.'),
+      h(
+        'p',
+        { class: 'muted' },
+        'Thinking of running one? ',
+        h('button', { class: 'link', onclick: runTutorial }, 'Take the tutorial'),
+        ', or ',
+        h('a', { href: `#/g/${PRACTICE_CODE}` }, 'practise in a copy of it'),
+        ', where nothing is saved.',
+      ),
       backend.accounts.current().role === 'owner' &&
         h(
           'p',
