@@ -1,0 +1,33 @@
+import { choiceDialog } from '../ui/dialog';
+import { followTutorial } from './follow';
+import { runTutorial } from './run';
+
+const WELCOMED = 'cue-ball:welcomed';
+
+/** Asks which tutorial, if any, and starts it. */
+export async function chooseTutorial(title = 'Would you like a tutorial?'): Promise<void> {
+  const picked = await choiceDialog({
+    title,
+    message: 'It takes a few minutes, and you can skip it at any point.',
+    choices: [
+      { value: 'follow', label: 'Yes: how to follow a league' },
+      { value: 'run', label: 'Yes: how to run a league' },
+    ],
+    cancel: 'No thanks',
+  });
+  if (picked === 'follow') followTutorial();
+  if (picked === 'run') runTutorial();
+}
+
+/** The first time someone opens the app on a phone, asks whether they'd like a tutorial. */
+export function welcomeOnce(): void {
+  try {
+    if (localStorage.getItem(WELCOMED)) return;
+    localStorage.setItem(WELCOMED, String(Date.now()));
+  } catch {
+    return; // no storage: don't ask on every visit
+  }
+  // Not over a TV's big screen.
+  if (/\/display$/.test(location.hash)) return;
+  void chooseTutorial('Welcome to Cue Ball! Would you like a quick tutorial?');
+}

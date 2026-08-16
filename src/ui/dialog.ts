@@ -39,6 +39,8 @@ interface ChoiceOptions {
   choices: { value: string; label: string }[];
   /** Show the choices as a list, for picking from many. */
   list?: boolean;
+  /** The label of the button that picks nothing. */
+  cancel?: string;
 }
 
 /** Asks the person to pick one of a few buttons. Resolves null if cancelled. */
@@ -57,7 +59,7 @@ export function choiceDialog(options: ChoiceOptions): Promise<string | null> {
         h(
           'div',
           { class: 'dialog-actions' },
-          cancelButton((): HTMLDialogElement => dialog),
+          cancelButton((): HTMLDialogElement => dialog, options.cancel),
           !options.list &&
             options.choices.map((c, i) => h('button', { value: c.value, class: i === 0 ? 'primary' : null }, c.label)),
         ),

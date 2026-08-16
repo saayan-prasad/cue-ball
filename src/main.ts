@@ -1,6 +1,7 @@
 import { startApp } from './app';
 import type { Backend } from './backend';
 import { PracticeStore, withExample } from './example';
+import { welcomeOnce } from './tour/choose';
 import { setPractice } from './tour/practice';
 import { APP_NAME } from './config';
 import { LocalBackend } from './store/localBackend';
@@ -29,6 +30,7 @@ backend().then(
     const practice = new PracticeStore();
     setPractice(practice);
     startApp(root, withExample(chosen, practice));
+    welcomeOnce();
   },
   (error) => {
     console.error(error);

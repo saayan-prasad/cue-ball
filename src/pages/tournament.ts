@@ -1,3 +1,4 @@
+import { chooseTutorial } from '../tour/choose';
 import { goToLeague, leagueHref } from '../paths';
 import { canEdit } from '../account';
 import type { PageFactory } from '../app';
@@ -359,7 +360,13 @@ export const tournamentPage: PageFactory = ({ store, accounts, league }, { id })
     const editable = canEdit(account) && !t.locked;
     replaceChildren(
       el,
-      h('a', { class: 'back', href: leagueHref(league.code) }, '← All tournaments'),
+      h(
+        'div',
+        { class: 'row' },
+        h('a', { class: 'back', href: leagueHref(league.code) }, '← All tournaments'),
+        h('span', { class: 'spacer' }),
+        h('button', { class: 'link small', onclick: () => chooseTutorial() }, 'How does this work?'),
+      ),
       h(
         'div',
         { class: 'row' },
