@@ -10,6 +10,7 @@ import { newTournamentPage } from './pages/newTournament';
 import { notFoundPage } from './pages/notFound';
 import { playersPage } from './pages/players';
 import { reportsPage } from './pages/reports';
+import { requestLeaguePage } from './pages/requestLeague';
 import { tournamentPage } from './pages/tournament';
 import { lastLeague, leagueHref, rememberLeague } from './paths';
 import { isLeagueRoute, parseRoute, type LeagueRouteName, type Route, type TopRouteName } from './router';
@@ -50,6 +51,7 @@ const topPages: Record<TopRouteName, TopPageFactory> = {
   account: accountPage,
   newLeague: newLeaguePage,
   reports: reportsPage,
+  requestLeague: requestLeaguePage,
   notFound: notFoundPage,
 };
 

@@ -1,6 +1,7 @@
 import { LocalAccounts, type Accounts } from '../account';
 import { CODE_TAKEN, codeProblem, isCode, type Backend, type League } from '../backend';
 import { LocalReports, type Reports } from '../reports';
+import { LocalRequests, type LeagueRequests } from '../requests';
 import { localKeys, LocalStore, PREFIX, type KeyValueStorage } from './local';
 import type { Store } from './store';
 
@@ -11,10 +12,12 @@ export class LocalBackend implements Backend {
   readonly online = false;
   readonly accounts: Accounts = new LocalAccounts();
   readonly reports: Reports;
+  readonly requests: LeagueRequests;
   private stores = new Map<string, Store>();
 
   constructor(private storage: KeyValueStorage = localStorage) {
     this.reports = new LocalReports(storage);
+    this.requests = new LocalRequests(storage);
   }
 
   async findLeague(code: string): Promise<League | undefined> {

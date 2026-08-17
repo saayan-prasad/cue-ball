@@ -55,7 +55,9 @@ export const landingPage: TopPageFactory = (backend, { missing }) => {
         { class: 'muted' },
         'Thinking of running one? ',
         h('a', { href: `#/g/${PRACTICE_CODE}` }, 'Practise in a copy of it'),
-        ', where nothing is saved.',
+        ', where nothing is saved, and ',
+        h('a', { class: 'request-league', href: '#/request' }, 'request a league code'),
+        '.',
       ),
       backend.accounts.current().role === 'owner' &&
         h(

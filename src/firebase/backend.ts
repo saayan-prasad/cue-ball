@@ -6,11 +6,14 @@ import type { Store } from '../store/store';
 import type { Reports } from '../reports';
 import type { FirebaseAccounts } from './accounts';
 import { FirestoreReports } from './reports';
+import { FirestoreRequests } from './requests';
+import type { LeagueRequests } from '../requests';
 
 /** Each league is a document groups/<code>, with its players and tournaments inside. */
 export class FirebaseBackend implements Backend {
   readonly online = true;
   readonly reports: Reports;
+  readonly requests: LeagueRequests;
   private stores = new Map<string, Store>();
 
   constructor(
@@ -18,6 +21,7 @@ export class FirebaseBackend implements Backend {
     readonly accounts: FirebaseAccounts,
   ) {
     this.reports = new FirestoreReports(db);
+    this.requests = new FirestoreRequests(db);
   }
 
   async findLeague(code: string): Promise<League | undefined> {

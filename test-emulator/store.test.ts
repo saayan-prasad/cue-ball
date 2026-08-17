@@ -6,6 +6,8 @@ import { memoryStorage, type KeyValueStorage } from '../src/store/local';
 import { FirestoreStore } from '../src/store/firestore';
 import { FirebaseBackend } from '../src/firebase/backend';
 import { FirestoreReports } from '../src/firebase/reports';
+import { FirestoreRequests } from '../src/firebase/requests';
+import type { LeagueRequest } from '../src/requests';
 import type { Report } from '../src/reports';
 import type { FirebaseAccounts } from '../src/firebase/accounts';
 import type { Tournament } from '../src/tournament';
@@ -145,3 +147,17 @@ describe('FirestoreReports', () => {
     await owner.remove(mine.id);
   });
 });
+
+describe('FirestoreRequests', () => {
+  it('takes requests from anyone, counting them, and shows them to the owner', async () => {
+    const name = `League ${Date.now()}`;
+    const phone = new FirestoreRequests(viewerDb());
+    const request = { name, venue: 'The Corner Bar', code: 'tuesday-league', who: 'Sam', contact: 'sam@example.com', message: '' };
+    await phone.send(request);
+    await phone.send({ ...request, name: `${name} again` });
+    const owner = new FirestoreRequests(ownerDb());
+    const seen = await next<LeagueRequest[]>((cb) => owner.watch(cb), (list) => list.filter((r) => r.name.startsWith(name)).length === 2);
+    expect(seen.find((r) => r.name === name)).toMatchObject({ code: 'tuesday-league', who: 'Sam', done: false });
+  });
+});
+

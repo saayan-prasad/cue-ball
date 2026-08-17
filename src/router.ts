@@ -1,7 +1,7 @@
 /** Pages that belong to one league, under #/g/<code>. */
 export type LeagueRouteName = 'home' | 'players' | 'leagueAccount' | 'newTournament' | 'tournament' | 'display';
 /** Pages outside any league. */
-export type TopRouteName = 'landing' | 'choose' | 'account' | 'newLeague' | 'reports' | 'notFound';
+export type TopRouteName = 'landing' | 'choose' | 'account' | 'newLeague' | 'reports' | 'requestLeague' | 'notFound';
 export type RouteName = LeagueRouteName | TopRouteName;
 
 export interface Route {
@@ -17,6 +17,7 @@ const patterns: [RouteName, string][] = [
   ['account', 'account'],
   ['newLeague', 'new-league'],
   ['reports', 'reports'],
+  ['requestLeague', 'request'],
   ['newLeague', 'new-league/:code'],
   ['home', 'g/:league'],
   ['players', 'g/:league/players'],

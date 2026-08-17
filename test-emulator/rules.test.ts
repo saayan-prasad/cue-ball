@@ -1,6 +1,6 @@
 import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
 import { readFileSync } from 'node:fs';
-import { collection, deleteDoc, doc, getDoc, getDocs, serverTimestamp, setDoc, Timestamp, updateDoc } from 'firebase/firestore';
+import { collection, deleteDoc, doc, getDoc, getDocs, serverTimestamp, setDoc, Timestamp, updateDoc, writeBatch } from 'firebase/firestore';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
 import { OWNER_UID } from '../src/config';
 
@@ -174,3 +174,62 @@ describe('reports', () => {
     await assertSucceeds(deleteDoc(reportRef(owner())));
   });
 });
+
+describe('league requests', () => {
+  const DAY = 24 * 60 * 60 * 1000;
+  const today = () => Math.floor(Date.now() / DAY);
+  const counterRef = (db: Db, day = today()) => doc(db, 'limits', `requests-${day}`);
+  const requestRef = (db: Db, id = 'q1') => doc(db, 'requests', id);
+  const ask = (extra: object = {}) => ({
+    id: 'q1', name: 'Tuesday League', venue: 'The Corner Bar', code: 'tuesday-league', who: 'Sam', contact: 'sam@example.com',
+    message: '', day: today(), done: false, createdAt: serverTimestamp(), ...extra,
+  });
+  /** Sends a request the way the app does: the day's counter goes up in the same save. */
+  const send = async (db: Db, extra: object = {}, count = 0) => {
+    const batch = writeBatch(db);
+    batch.set(counterRef(db), { count: count + 1 });
+    batch.set(requestRef(db, (extra as { id?: string }).id), ask(extra));
+    await batch.commit();
+  };
+  const counted = (count: number) =>
+    env.withSecurityRulesDisabled((ctx) => setDoc(counterRef(ctx.firestore()), { count }));
+
+  it('can be sent by anyone, and read only by the owner', async () => {
+    await assertSucceeds(send(viewer()));
+    await assertFails(getDoc(requestRef(viewer())));
+    await assertFails(getDocs(collection(league(), 'requests')));
+    await assertSucceeds(getDoc(requestRef(owner())));
+  });
+
+  it('must be counted', async () => {
+    await assertFails(setDoc(requestRef(viewer()), ask()));
+    await counted(5);
+    await assertFails(send(viewer(), {}, 6)); // skipping a number
+    await assertSucceeds(send(viewer(), {}, 5));
+  });
+
+  it('stop at 100 a day', async () => {
+    await counted(99);
+    await assertSucceeds(send(viewer(), { id: 'q1' }, 99));
+    await assertFails(send(viewer(), { id: 'q2' }, 100));
+  });
+
+  it('must stay within limits', async () => {
+    await assertFails(send(viewer(), { code: 'Not A Code' }));
+    await assertFails(send(viewer(), { name: '' }));
+    await assertFails(send(viewer(), { contact: 'x'.repeat(201) }));
+    await assertFails(send(viewer(), { message: 'x'.repeat(1001) }));
+    await assertFails(send(viewer(), { done: true }));
+    await assertFails(send(viewer(), { day: today() - 1 }));
+    await assertFails(send(viewer(), { extra: 'field' }));
+  });
+
+  it('can only be marked dealt with or deleted, by the owner', async () => {
+    await send(viewer());
+    await assertFails(updateDoc(requestRef(viewer()), { done: true }));
+    await assertFails(updateDoc(requestRef(owner()), { name: 'Changed' }));
+    await assertSucceeds(updateDoc(requestRef(owner()), { done: true }));
+    await assertSucceeds(deleteDoc(requestRef(owner())));
+  });
+});
+

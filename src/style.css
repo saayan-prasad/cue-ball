@@ -920,3 +920,8 @@ body.tour-on .page {
     animation: none;
   }
 }
+
+.field textarea {
+  width: 100%;
+  font: inherit;
+}

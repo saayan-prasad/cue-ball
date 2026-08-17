@@ -1,5 +1,6 @@
 import type { Accounts } from './account';
 import type { Reports } from './reports';
+import type { LeagueRequests } from './requests';
 import type { Store } from './store/store';
 
 /** A league using the app, known by its code, such as tuesday-league. */
@@ -27,6 +28,8 @@ export interface Backend {
   readonly accounts: Accounts;
   /** Problems people report, for the owner. */
   readonly reports: Reports;
+  /** Requests for new leagues, for the owner. */
+  readonly requests: LeagueRequests;
   /** The league with this code, or undefined if there is none. */
   findLeague(code: string): Promise<League | undefined>;
   /**

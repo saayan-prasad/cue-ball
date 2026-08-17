@@ -117,6 +117,7 @@ export function withExample(backend: Backend, practice = new PracticeStore()): B
     online: backend.online,
     accounts: backend.accounts,
     reports: backend.reports,
+    requests: backend.requests,
     findLeague: (code) =>
       code === EXAMPLE_CODE ? Promise.resolve(example) : code === PRACTICE_CODE ? Promise.resolve(practiceLeague) : backend.findLeague(code),
     createLeague: (code, venue) =>

@@ -171,8 +171,8 @@ export function runTutorial(): void {
     },
     {
       go: '#/choose',
-      target: '.landing',
-      text: 'That’s it! To run a real league you’ll need a league code from the app’s owner. The practice league stays here for you to play with, until you reload the page.',
+      target: '.request-league',
+      text: 'That’s it! To run a real league, request a league code here, and the app’s owner will set it up. The practice league stays here for you to play with, until you reload the page.',
     },
   ];
   runTour('Running a league', steps);

@@ -56,6 +56,52 @@ service cloud.firestore {
       allow update: if isOwner() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['done']);
     }
 
+    // Requests for a league: anyone can send one, within limits, and at most
+    // 100 a day in all, counted in limits/requests-<day>. Only the owner can
+    // read them. Limits also in src/requests.ts.
+    function today() {
+      // A whole number, so it reads the same as the app's in the counter's name.
+      return int(math.floor(request.time.toMillis() / (24 * 60 * 60 * 1000)));
+    }
+
+    function requestCounter(day) {
+      return /databases/$(database)/documents/limits/$('requests-' + string(day));
+    }
+
+    function textUpTo(value, max) {
+      return value is string && value.size() <= max;
+    }
+
+    match /limits/{id} {
+      allow get: if true;
+      allow create: if id == 'requests-' + string(today())
+        && request.resource.data.keys().hasOnly(['count']) && request.resource.data.count == 1;
+      allow update: if id == 'requests-' + string(today())
+        && request.resource.data.keys().hasOnly(['count'])
+        && request.resource.data.count == resource.data.count + 1
+        && request.resource.data.count <= 100;
+    }
+
+    match /requests/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['id', 'name', 'venue', 'code', 'who', 'contact', 'message', 'day', 'createdAt', 'done'])
+        && request.resource.data.keys().hasAll(['id', 'name', 'venue', 'code', 'who', 'contact', 'message', 'day', 'createdAt', 'done'])
+        && request.resource.data.id == id
+        && textUpTo(request.resource.data.name, 60) && request.resource.data.name.size() > 0
+        && textUpTo(request.resource.data.venue, 60)
+        && request.resource.data.code is string && request.resource.data.code.matches('^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$')
+        && textUpTo(request.resource.data.who, 60) && request.resource.data.who.size() > 0
+        && textUpTo(request.resource.data.contact, 200) && request.resource.data.contact.size() >= 3
+        && textUpTo(request.resource.data.message, 1000)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.done == false
+        && request.resource.data.day == today()
+        // Counted: the day's counter goes up by exactly one in the same save.
+        && getAfter(requestCounter(today())).data.count
+          == (exists(requestCounter(today())) ? get(requestCounter(today())).data.count : 0) + 1;
+      allow read, delete: if isOwner();
+      allow update: if isOwner() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['done']);
+    }
+
     // Each league is a group, known by its code. Anyone with the code can open
     // it, but nobody except the owner can list the leagues.
     match /groups/{group} {
