@@ -1,12 +1,15 @@
+/* Black, white and greys for now; a colour can come later through --accent. */
 :root {
-  --bg: #f4f5f2;
+  --bg: #f4f4f4;
   --surface: #ffffff;
-  --text: #1c2321;
-  --muted: #66706c;
-  --line: #dde1dc;
-  --accent: #0b7a4b;
+  --text: #1a1a1a;
+  --muted: #6b6b6b;
+  --line: #dddddd;
+  --accent: #1a1a1a;
   --accent-text: #ffffff;
-  --accent-soft: #e2f2ea;
+  --accent-soft: #e9e9e9;
+  --bar: #1a1a1a;
+  --bar-text: #ffffff;
   --danger: #b3261e;
   --radius: 10px;
   --shadow: 0 1px 2px rgb(0 0 0 / 8%), 0 1px 6px rgb(0 0 0 / 5%);
@@ -50,8 +53,8 @@ h2 {
   align-items: center;
   gap: 1.5rem;
   padding: 0.75rem 1.25rem;
-  background: var(--accent);
-  color: var(--accent-text);
+  background: var(--bar);
+  color: var(--bar-text);
 }
 
 .brand {
@@ -599,13 +602,14 @@ select {
 
 /* Big screen: dark, no top bar, the bracket scaled to fit. */
 body.big-screen {
-  --bg: #101714;
-  --surface: #1b2420;
-  --text: #f1f5f2;
-  --muted: #9aa8a1;
-  --line: #2d3833;
-  --accent: #3fbf7f;
-  --accent-soft: #1f3a2d;
+  --bg: #121212;
+  --surface: #1f1f1f;
+  --text: #ededed;
+  --muted: #9e9e9e;
+  --line: #333333;
+  --accent: #ededed;
+  --accent-text: #121212;
+  --accent-soft: #2e2e2e;
   background: var(--bg);
 }
 
@@ -696,26 +700,23 @@ body.big-screen .page {
 /* Dark mode follows the phone or computer's setting. */
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #121815;
-    --surface: #1c2521;
-    --text: #e9efeb;
-    --muted: #97a39d;
-    --line: #2e3934;
-    --accent: #3fbf7f;
-    --accent-text: #08140e;
-    --accent-soft: #1d3529;
+    --bg: #121212;
+    --surface: #1f1f1f;
+    --text: #ededed;
+    --muted: #9e9e9e;
+    --line: #333333;
+    --accent: #ededed;
+    --accent-text: #121212;
+    --accent-soft: #2e2e2e;
+    --bar: #000000;
+    --bar-text: #ededed;
     --danger: #ff8a80;
     --shadow: 0 1px 2px rgb(0 0 0 / 40%);
   }
 
-  .topbar {
-    background: #0d3b26;
-    color: #e9efeb;
-  }
-
   .toast {
-    background: #e9efeb;
-    color: #121815;
+    background: #ededed;
+    color: #121212;
   }
 }
 
