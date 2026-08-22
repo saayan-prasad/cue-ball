@@ -123,10 +123,25 @@ export function startApp(root: HTMLElement, backend: Backend): void {
   const watchReports = () => {
     const owner = backend.accounts.current().role === 'owner';
     if (owner && !stopReports) {
-      stopReports = backend.reports.watch((all) => {
-        openReports = all.filter((r) => !r.done).length;
+      // The count is problems and league requests still to deal with.
+      let problems = 0;
+      let requests = 0;
+      const count = () => {
+        openReports = problems + requests;
         redrawNav();
+      };
+      const stopProblems = backend.reports.watch((all) => {
+        problems = all.filter((r) => !r.done).length;
+        count();
       });
+      const stopRequests = backend.requests.watch((all) => {
+        requests = all.filter((r) => !r.done).length;
+        count();
+      });
+      stopReports = () => {
+        stopProblems();
+        stopRequests();
+      };
     } else if (!owner && stopReports) {
       stopReports();
       stopReports = undefined;
