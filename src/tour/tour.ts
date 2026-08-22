@@ -32,8 +32,9 @@ export function stopTour(): void {
 }
 
 /**
- * Walks through `steps` with a card at the bottom of the screen, pointing at
- * each step's target. It can be skipped at any point.
+ * Walks through `steps` with a card, dimming the page around each step's
+ * target. The card sits at the top or bottom of the screen, whichever is
+ * away from the target. It can be skipped at any point.
  */
 export function runTour(title: string, steps: Step[]): void {
   stopTour();
@@ -44,17 +45,41 @@ export function runTour(title: string, steps: Step[]): void {
   let busy = false;
 
   const card = h('aside', { class: 'tour', role: 'dialog', 'aria-label': title });
-  document.body.append(card);
+  // A see-through box over the target whose huge shadow dims everything else.
+  // It lets taps through, so the target can still be used.
+  const spot = h('div', { class: 'tour-spot', 'aria-hidden': 'true' });
+  document.body.append(spot, card);
   document.body.classList.add('tour-on');
 
+  /** Moves the spotlight onto the target, and the card out of its way. */
+  const place = () => {
+    const el = pointed?.isConnected ? pointed : null;
+    spot.hidden = !el;
+    if (!el) return card.classList.remove('tour-top');
+    const box = el.getBoundingClientRect();
+    const pad = 6;
+    Object.assign(spot.style, {
+      left: `${box.left - pad}px`,
+      top: `${box.top - pad}px`,
+      width: `${box.width + 2 * pad}px`,
+      height: `${box.height + 2 * pad}px`,
+    });
+    card.classList.toggle('tour-top', box.top + box.height / 2 > window.innerHeight / 2);
+  };
+  let frame = 0;
+  const placeSoon = () => {
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(place);
+  };
+  window.addEventListener('scroll', placeSoon, true);
+  window.addEventListener('resize', placeSoon);
+
   const point = (el: Element | null | undefined) => {
-    if (el === pointed) return;
-    pointed?.classList.remove('tour-target');
-    pointed = el;
-    if (el) {
-      el.classList.add('tour-target');
-      el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    if (el !== pointed) {
+      pointed = el;
+      el?.scrollIntoView({ block: 'center', behavior: 'smooth' });
     }
+    placeSoon();
   };
 
   const find = (step: Step) =>
@@ -65,6 +90,10 @@ export function runTour(title: string, steps: Step[]): void {
     finished = true;
     clearInterval(timer);
     point(null);
+    cancelAnimationFrame(frame);
+    window.removeEventListener('scroll', placeSoon, true);
+    window.removeEventListener('resize', placeSoon);
+    spot.remove();
     card.remove();
     document.body.classList.remove('tour-on');
     stopCurrent = undefined;

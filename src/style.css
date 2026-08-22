@@ -861,7 +861,7 @@ body.big-screen .footer {
   white-space: nowrap;
 }
 
-/* Tutorials: a card at the bottom of the screen, pointing at one thing. */
+/* Tutorials: a card at the bottom (or top) of the screen, and the page dimmed around one thing. */
 .tour {
   position: fixed;
   left: 50%;
@@ -875,6 +875,11 @@ body.big-screen .footer {
   color: var(--text);
   border: 2px solid var(--accent);
   box-shadow: 0 6px 24px rgb(0 0 0 / 25%);
+}
+
+.tour.tour-top {
+  bottom: auto;
+  top: 0.75rem;
 }
 
 .tour p {
@@ -897,27 +902,28 @@ body.big-screen .footer {
   font-weight: 600;
 }
 
-/* Room at the bottom, so the card never hides the end of a page. */
+/* Room at the top and bottom, so the card never has to hide the target. */
 body.tour-on .page {
   padding-bottom: 14rem;
 }
 
-.tour-target {
-  outline: 3px solid var(--accent);
-  outline-offset: 3px;
-  border-radius: 6px;
-  animation: tour-pulse 1.6s ease-in-out infinite;
+body.tour-on .footer {
+  padding-bottom: 12rem;
 }
 
-@keyframes tour-pulse {
-  50% {
-    outline-color: transparent;
-  }
+.tour-spot {
+  position: fixed;
+  z-index: 40;
+  pointer-events: none;
+  border-radius: 8px;
+  box-shadow: 0 0 0 200vmax rgb(0 0 0 / 45%);
+  outline: 2px solid var(--surface);
+  transition: left 0.2s, top 0.2s, width 0.2s, height 0.2s;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tour-target {
-    animation: none;
+  .tour-spot {
+    transition: none;
   }
 }
 
