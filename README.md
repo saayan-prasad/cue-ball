@@ -20,6 +20,9 @@ Pick who's playing, get a random draw, and tap the winner's name after each game
 - **Big screen** view for a TV, a **share link and QR code**, dark mode, and **backups**.
 - **Live on every phone**, for any number of leagues, each opened by its own code.
 - **Report a problem** from any page, read only by the owner.
+- **Tutorials** for following a league and for running one, an **example league** to look
+  around, and a **practice league** to try everything in.
+- **Request a league** from the code page; the owner approves it in one tap.
 
 ## How to use it
 
@@ -33,6 +36,22 @@ Pick who's playing, get a random draw, and tap the winner's name after each game
 
 Match numbers help people find their game: a spot not decided yet says where its player
 comes from, such as "Winner of match 3" or "Loser of match 6".
+
+## Tutorials, the example and practising
+
+The first time someone opens the app, it asks whether they'd like a tutorial: one for
+**following a league** (where to look) or one for **running a league** (doing it). They can say
+no, or skip at any step. **Take a tutorial** on the code page and **How does this work?** on
+every tournament page bring it back.
+
+- **The example league** (`#/g/example`) is a made-up league anyone can look around, where
+  nothing can be changed. It's part of the site (`src/example/league.json`, made by
+  `npm run make:example`), so it costs no Firebase reads.
+- **The practice league** (`#/g/practice`) is a copy of the example where everything works,
+  but nothing is saved: reloading the page starts it again. The tutorial for running a league
+  plays a whole tournament there: adding players, starting, recording and undoing results,
+  late players, withdrawals, and finishing. Each step can be done by the person or with
+  **Do it for me**, and the remaining games can be played automatically.
 
 ## Leagues, signing in and saving
 
@@ -55,6 +74,13 @@ phone sees the bracket update live.
   24 hours after it is finished.
 - **Report a problem**, at the bottom of every page, sends the owner a message with the
   league and page it came from. Only the owner can read them, on **Reports** at the top.
+- **Request a league**, on the code page, asks the owner for a league: its name, the code
+  wanted, where it plays, and how to reach the person asking. Requests appear on **Reports**,
+  where **Approve** creates the league; then let the person know (the app sends no emails).
+  A phone can send 5 requests a day, and the server accepts at most 100 a day from everyone
+  together, counted in `limits/requests-<day>`. Someone could get round the phone limit by
+  clearing their browser, and use up the day's 100; if that ever happens, Firebase
+  [App Check](https://firebase.google.com/docs/app-check) can keep out scripts.
 
 A league's code never changes, but where it plays can, so a league can move venues and
 keep its history. The server enforces all of this through `firestore.rules`, whatever the app
