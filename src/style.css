@@ -697,9 +697,37 @@ body.big-screen .page {
   width: 6rem;
 }
 
-/* Dark mode follows the phone or computer's setting. */
+/*
+ * Dark theme: follows the phone or computer's setting, unless a theme was
+ * picked with the switch at the bottom of the page (data-theme on <html>).
+ */
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #121212;
+  --surface: #1f1f1f;
+  --text: #ededed;
+  --muted: #9e9e9e;
+  --line: #333333;
+  --accent: #ededed;
+  --accent-text: #121212;
+  --accent-soft: #2e2e2e;
+  --bar: #000000;
+  --bar-text: #ededed;
+  --danger: #ff8a80;
+  --shadow: 0 1px 2px rgb(0 0 0 / 40%);
+}
+
+:root[data-theme='dark'] .toast {
+  background: #ededed;
+  color: #121212;
+}
+
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme='light']) {
     --bg: #121212;
     --surface: #1f1f1f;
     --text: #ededed;
@@ -714,7 +742,7 @@ body.big-screen .page {
     --shadow: 0 1px 2px rgb(0 0 0 / 40%);
   }
 
-  .toast {
+  :root:not([data-theme='light']) .toast {
     background: #ededed;
     color: #121212;
   }

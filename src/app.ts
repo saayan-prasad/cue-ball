@@ -1,3 +1,4 @@
+import { currentTheme, toggleTheme } from './ui/theme';
 import type { Accounts } from './account';
 import type { Backend, League } from './backend';
 import { APP_NAME } from './config';
@@ -70,6 +71,7 @@ export function startApp(root: HTMLElement, backend: Backend): void {
       },
       'Report a problem',
     ),
+    themeSwitch(),
   );
   root.append(h('header', { class: 'topbar' }, brand, nav), main, footer);
 
@@ -254,6 +256,20 @@ function practiceNotice(): HTMLElement {
     'This is a practice league: try anything you like. Nothing is saved, and reloading the page starts it again. ',
     h('a', { href: '#/choose' }, 'Enter your own league code'),
   );
+}
+
+/** A button at the bottom of every page that switches between light and dark. */
+function themeSwitch(): HTMLElement {
+  const button = h('button', { class: 'link' });
+  const label = () => (button.textContent = currentTheme() === 'dark' ? 'Light theme' : 'Dark theme');
+  button.addEventListener('click', () => {
+    toggleTheme();
+    label();
+  });
+  // Follow the phone's setting changing, while no theme is picked.
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', label);
+  label();
+  return button;
 }
 
 function renderNav(
