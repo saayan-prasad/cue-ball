@@ -1,4 +1,4 @@
-import { currentTheme, toggleTheme } from './ui/theme';
+import { chooseTheme, themeLabel } from './ui/theme';
 import type { Accounts } from './account';
 import type { Backend, League } from './backend';
 import { APP_NAME } from './config';
@@ -257,17 +257,13 @@ function practiceNotice(): HTMLElement {
   );
 }
 
-/** A button at the bottom of every page that switches between light and dark. */
+/** A button at the bottom of every page for picking a theme. */
 function themeSwitch(): HTMLElement {
-  const button = h('button');
-  const label = () => (button.textContent = currentTheme() === 'dark' ? 'Light theme' : 'Dark theme');
-  button.addEventListener('click', () => {
-    toggleTheme();
-    label();
+  const button = h('button', null, themeLabel());
+  button.addEventListener('click', async () => {
+    await chooseTheme();
+    button.textContent = themeLabel();
   });
-  // Follow the phone's setting changing, while no theme is picked.
-  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', label);
-  label();
   return button;
 }
 

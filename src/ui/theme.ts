@@ -1,35 +1,63 @@
+import { choiceDialog } from './dialog';
+
 const KEY = 'cue-ball:theme';
 
-export type Theme = 'light' | 'dark';
+/** The themes to choose from. Also in style.css. */
+export const THEMES = [
+  { id: 'mist', name: 'Mist', dark: false },
+  { id: 'paper', name: 'Paper', dark: false },
+  { id: 'stone', name: 'Stone', dark: false },
+  { id: 'graphite', name: 'Graphite', dark: true },
+  { id: 'slate', name: 'Slate', dark: true },
+  { id: 'dusk', name: 'Dusk', dark: true },
+] as const;
 
-/** The theme picked on this phone, if any; otherwise the phone's own setting is followed. */
-function picked(): Theme | null {
+export type ThemeId = (typeof THEMES)[number]['id'];
+const AUTOMATIC = 'automatic';
+
+/** The theme picked on this phone, or null to follow the phone's light or dark setting. */
+export function pickedTheme(): ThemeId | null {
   try {
-    const theme = localStorage.getItem(KEY);
-    return theme === 'light' || theme === 'dark' ? theme : null;
+    const id = localStorage.getItem(KEY);
+    return THEMES.find((t) => t.id === id)?.id ?? null;
   } catch {
     return null;
   }
 }
 
-export function currentTheme(): Theme {
-  return picked() ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-}
-
 /** Applies the picked theme, if any, to the page. */
 export function applyTheme(): void {
-  const theme = picked();
+  const theme = pickedTheme();
   if (theme) document.documentElement.dataset.theme = theme;
   else delete document.documentElement.dataset.theme;
 }
 
-/** Switches between light and dark, and remembers the choice on this phone. */
-export function toggleTheme(): void {
-  const next: Theme = currentTheme() === 'dark' ? 'light' : 'dark';
+/** What the Theme button says. */
+export function themeLabel(): string {
+  const theme = THEMES.find((t) => t.id === pickedTheme());
+  return `Theme: ${theme ? theme.name : 'Automatic'}`;
+}
+
+/** Asks which theme to use, and remembers it on this phone. */
+export async function chooseTheme(): Promise<void> {
+  const current = pickedTheme() ?? AUTOMATIC;
+  const mark = (id: string, label: string) => (id === current ? `✓ ${label}` : label);
+  const picked = await choiceDialog({
+    title: 'Theme',
+    message: 'Automatic is Mist or Graphite, following your phone’s light or dark setting.',
+    choices: [
+      { value: AUTOMATIC, label: mark(AUTOMATIC, 'Automatic') },
+      ...THEMES.map((t) => ({ value: t.id, label: mark(t.id, `${t.name} (${t.dark ? 'dark' : 'light'})`) })),
+    ],
+    list: true,
+  });
+  if (!picked) return;
   try {
-    localStorage.setItem(KEY, next);
+    if (picked === AUTOMATIC) localStorage.removeItem(KEY);
+    else localStorage.setItem(KEY, picked);
   } catch {
-    // not remembered, but still switched
+    // not remembered, but still applied below
+    if (picked !== AUTOMATIC) return void (document.documentElement.dataset.theme = picked);
   }
-  document.documentElement.dataset.theme = next;
+  applyTheme();
 }
