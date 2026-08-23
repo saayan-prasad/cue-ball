@@ -66,7 +66,6 @@ export function startApp(root: HTMLElement, backend: Backend): void {
     h(
       'button',
       {
-        class: 'link',
         onclick: () => reportDialog(backend.reports, { league: parseRoute(location.hash).params.league ?? '', page: location.hash }),
       },
       'Report a problem',
@@ -260,7 +259,7 @@ function practiceNotice(): HTMLElement {
 
 /** A button at the bottom of every page that switches between light and dark. */
 function themeSwitch(): HTMLElement {
-  const button = h('button', { class: 'link' });
+  const button = h('button');
   const label = () => (button.textContent = currentTheme() === 'dark' ? 'Light theme' : 'Dark theme');
   button.addEventListener('click', () => {
     toggleTheme();
