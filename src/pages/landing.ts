@@ -48,7 +48,7 @@ export const landingPage: TopPageFactory = (backend, { missing }) => {
       h('p', { class: 'muted' }, 'It’s on the screen where you play, or ask whoever runs your league.'),
       h('form', { class: 'row', onsubmit: submit }, input, button),
       error,
-      h('p', null, 'New here? ', h('button', { class: 'link', onclick: () => chooseTutorial() }, 'Take a tutorial'), '.'),
+      h('p', { class: 'muted' }, 'New here? ', h('button', { class: 'inline-link', onclick: () => chooseTutorial() }, 'Take a tutorial'), '.'),
       h('p', { class: 'muted' }, 'Just looking? ', h('a', { href: `#/g/${EXAMPLE_CODE}` }, 'Explore the example league'), '.'),
       h(
         'p',

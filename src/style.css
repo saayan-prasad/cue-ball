@@ -121,6 +121,19 @@ button.danger {
   color: var(--danger);
 }
 
+/* A button that sits in a sentence and looks like the links around it. */
+button.inline-link {
+  display: inline;
+  min-height: 0;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: none;
+  color: var(--accent);
+  text-decoration: underline;
+  vertical-align: baseline;
+}
+
 button.link {
   border: none;
   background: none;
