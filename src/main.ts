@@ -1,4 +1,4 @@
-import { applyTheme } from './ui/theme';
+import { startTheme } from './ui/theme';
 import { startApp } from './app';
 import type { Backend } from './backend';
 import { PracticeStore, withExample } from './example';
@@ -25,7 +25,7 @@ async function backend(): Promise<Backend> {
 }
 
 // Before anything is drawn, so a picked theme never flashes the other one.
-applyTheme();
+startTheme();
 const root = document.querySelector<HTMLDivElement>('#app')!;
 backend().then(
   (chosen) => {

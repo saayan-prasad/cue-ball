@@ -2,62 +2,90 @@ import { choiceDialog } from './dialog';
 
 const KEY = 'cue-ball:theme';
 
-/** The themes to choose from. Also in style.css. */
-export const THEMES = [
-  { id: 'mist', name: 'Mist', dark: false },
-  { id: 'paper', name: 'Paper', dark: false },
-  { id: 'stone', name: 'Stone', dark: false },
-  { id: 'graphite', name: 'Graphite', dark: true },
-  { id: 'slate', name: 'Slate', dark: true },
-  { id: 'dusk', name: 'Dusk', dark: true },
+/** Sets of colours, each in light and dark. Also in style.css. */
+export const FAMILIES = [
+  { id: 'grey', name: 'Grey' },
+  { id: 'warm', name: 'Warm grey' },
+  { id: 'solarized', name: 'Solarized' },
+  { id: 'catppuccin', name: 'Catppuccin' },
+  { id: 'gruvbox', name: 'Gruvbox' },
+  { id: 'nord', name: 'Nord' },
+  { id: 'rose-pine', name: 'Rosé Pine' },
+  { id: 'tokyo-night', name: 'Tokyo Night' },
 ] as const;
 
-export type ThemeId = (typeof THEMES)[number]['id'];
-const AUTOMATIC = 'automatic';
+export type Family = (typeof FAMILIES)[number]['id'];
+export type Mode = 'automatic' | 'light' | 'dark';
+export interface ThemeChoice {
+  family: Family;
+  mode: Mode;
+}
 
-/** The theme picked on this phone, or null to follow the phone's light or dark setting. */
-export function pickedTheme(): ThemeId | null {
+const DEFAULT: ThemeChoice = { family: 'grey', mode: 'automatic' };
+const MODES: Mode[] = ['automatic', 'light', 'dark'];
+const darkQuery = () => matchMedia('(prefers-color-scheme: dark)');
+
+/** The theme picked on this phone, or Grey following the phone's setting. */
+export function themeChoice(): ThemeChoice {
   try {
-    const id = localStorage.getItem(KEY);
-    return THEMES.find((t) => t.id === id)?.id ?? null;
+    const saved = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Partial<ThemeChoice> | null;
+    const family = FAMILIES.find((f) => f.id === saved?.family)?.id;
+    const mode = MODES.find((m) => m === saved?.mode);
+    return family && mode ? { family, mode } : DEFAULT;
   } catch {
-    return null;
+    return DEFAULT;
   }
 }
 
-/** Applies the picked theme, if any, to the page. */
-export function applyTheme(): void {
-  const theme = pickedTheme();
-  if (theme) document.documentElement.dataset.theme = theme;
-  else delete document.documentElement.dataset.theme;
+/** Shows the theme in use, and follows the phone's light or dark setting when it changes. */
+export function applyTheme(choice = themeChoice()): void {
+  const dark = choice.mode === 'dark' || (choice.mode === 'automatic' && darkQuery().matches);
+  document.documentElement.dataset.family = choice.family;
+  document.documentElement.dataset.theme = `${choice.family}-${dark ? 'dark' : 'light'}`;
+}
+
+let following = false;
+function followPhone(): void {
+  if (following) return;
+  following = true;
+  darkQuery().addEventListener('change', () => applyTheme());
+}
+
+export function startTheme(): void {
+  applyTheme();
+  followPhone();
 }
 
 /** What the Theme button says. */
-export function themeLabel(): string {
-  const theme = THEMES.find((t) => t.id === pickedTheme());
-  return `Theme: ${theme ? theme.name : 'Automatic'}`;
+export function themeLabel(choice = themeChoice()): string {
+  const name = FAMILIES.find((f) => f.id === choice.family)!.name;
+  return choice.mode === 'automatic' ? `Theme: ${name}` : `Theme: ${name}, ${choice.mode}`;
 }
 
-/** Asks which theme to use, and remembers it on this phone. */
+/** Asks which colours, then light, dark or automatic, and remembers it on this phone. */
 export async function chooseTheme(): Promise<void> {
-  const current = pickedTheme() ?? AUTOMATIC;
-  const mark = (id: string, label: string) => (id === current ? `✓ ${label}` : label);
-  const picked = await choiceDialog({
+  const current = themeChoice();
+  const mark = (on: boolean, label: string) => (on ? `✓ ${label}` : label);
+  const family = (await choiceDialog({
     title: 'Theme',
-    message: 'Automatic is Mist or Graphite, following your phone’s light or dark setting.',
-    choices: [
-      { value: AUTOMATIC, label: mark(AUTOMATIC, 'Automatic') },
-      ...THEMES.map((t) => ({ value: t.id, label: mark(t.id, `${t.name} (${t.dark ? 'dark' : 'light'})`) })),
-    ],
+    message: 'Each comes in light and dark.',
+    choices: FAMILIES.map((f) => ({ value: f.id, label: mark(f.id === current.family, f.name) })),
     list: true,
-  });
-  if (!picked) return;
+  })) as Family | null;
+  if (!family) return;
+  // Show it straight away, while light or dark is chosen.
+  applyTheme({ family, mode: current.mode });
+  const mode = (await choiceDialog({
+    title: FAMILIES.find((f) => f.id === family)!.name,
+    message: 'Automatic follows your phone’s light or dark setting.',
+    choices: MODES.map((m) => ({ value: m, label: mark(m === current.mode, m[0].toUpperCase() + m.slice(1)) })),
+    list: true,
+  })) as Mode | null;
+  const choice = { family, mode: mode ?? current.mode };
   try {
-    if (picked === AUTOMATIC) localStorage.removeItem(KEY);
-    else localStorage.setItem(KEY, picked);
+    localStorage.setItem(KEY, JSON.stringify(choice));
   } catch {
-    // not remembered, but still applied below
-    if (picked !== AUTOMATIC) return void (document.documentElement.dataset.theme = picked);
+    // not remembered, but still shown
   }
-  applyTheme();
+  applyTheme(choice);
 }

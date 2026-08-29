@@ -64,7 +64,7 @@ h2 {
 }
 
 .nav a.active {
-  background: rgb(255 255 255 / 18%);
+  background: var(--bar-active, rgb(255 255 255 / 18%));
   opacity: 1;
 }
 
@@ -703,12 +703,14 @@ body.big-screen .page {
 }
 
 /*
- * Themes, picked with the Theme button at the bottom of the page (data-theme
- * on <html>). Without one, Mist or Graphite follow the phone's light or dark
- * setting. Soft greys for now; a colour can come later through --accent.
+ * Themes, picked with the Theme button at the bottom of the page: a set of
+ * colours, in light or dark. The app puts the one in use in data-theme on
+ * <html>, and the set in data-family, which also gives the big screen its
+ * dark version. Without them, Grey follows the phone's light or dark setting.
+ * Also in src/ui/theme.ts.
  */
 :root,
-:root[data-theme='mist'] {
+:root[data-theme='grey-light'] {
   --bg: #e9ecf0;
   --surface: #f5f7f9;
   --text: #343a44;
@@ -722,86 +724,6 @@ body.big-screen .page {
   --danger: #a8352b;
   --shadow: 0 1px 2px rgb(0 0 0 / 7%), 0 1px 6px rgb(0 0 0 / 4%);
   color-scheme: light;
-}
-
-:root[data-theme='paper'] {
-  --bg: #efece5;
-  --surface: #f8f6f1;
-  --text: #3a3732;
-  --muted: #7d786e;
-  --line: #dcd7cc;
-  --accent: #5a554c;
-  --accent-text: #f8f6f1;
-  --accent-soft: #e4dfd4;
-  --bar: #4a463f;
-  --bar-text: #efece5;
-  --danger: #a8352b;
-  --shadow: 0 1px 2px rgb(0 0 0 / 7%), 0 1px 6px rgb(0 0 0 / 4%);
-  color-scheme: light;
-}
-
-:root[data-theme='stone'] {
-  --bg: #dcdcd9;
-  --surface: #e9e9e6;
-  --text: #33332f;
-  --muted: #6c6c66;
-  --line: #c6c6c1;
-  --accent: #4d4d48;
-  --accent-text: #ececea;
-  --accent-soft: #d0d0cc;
-  --bar: #3f3f3b;
-  --bar-text: #e2e2df;
-  --danger: #9e3128;
-  --shadow: 0 1px 2px rgb(0 0 0 / 7%), 0 1px 6px rgb(0 0 0 / 4%);
-  color-scheme: light;
-}
-
-:root[data-theme='graphite'] {
-  --bg: #2a2b2f;
-  --surface: #33343a;
-  --text: #cfcfd3;
-  --muted: #96979d;
-  --line: #43444b;
-  --accent: #a7a8af;
-  --accent-text: #232428;
-  --accent-soft: #3d3e45;
-  --bar: #222327;
-  --bar-text: #cfcfd3;
-  --danger: #e8918a;
-  --shadow: 0 1px 2px rgb(0 0 0 / 35%);
-  color-scheme: dark;
-}
-
-:root[data-theme='slate'] {
-  --bg: #232a35;
-  --surface: #2b3340;
-  --text: #c8d0dc;
-  --muted: #8a94a3;
-  --line: #3a4352;
-  --accent: #9aa6b8;
-  --accent-text: #1c222b;
-  --accent-soft: #354050;
-  --bar: #1c222b;
-  --bar-text: #c8d0dc;
-  --danger: #e8918a;
-  --shadow: 0 1px 2px rgb(0 0 0 / 35%);
-  color-scheme: dark;
-}
-
-:root[data-theme='dusk'] {
-  --bg: #2d2a26;
-  --surface: #36322d;
-  --text: #d3ccc0;
-  --muted: #9b9488;
-  --line: #47423b;
-  --accent: #b1a898;
-  --accent-text: #26231f;
-  --accent-soft: #413c35;
-  --bar: #25221f;
-  --bar-text: #d3ccc0;
-  --danger: #e8918a;
-  --shadow: 0 1px 2px rgb(0 0 0 / 35%);
-  color-scheme: dark;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -820,6 +742,259 @@ body.big-screen .page {
     --shadow: 0 1px 2px rgb(0 0 0 / 35%);
     color-scheme: dark;
   }
+}
+
+:root[data-theme='grey-dark'],
+:root[data-family='grey'] body.big-screen {
+  --bg: #2a2b2f;
+  --surface: #33343a;
+  --text: #cfcfd3;
+  --muted: #96979d;
+  --line: #43444b;
+  --accent: #a7a8af;
+  --accent-text: #232428;
+  --accent-soft: #3d3e45;
+  --bar: #222327;
+  --bar-text: #cfcfd3;
+  --danger: #e8918a;
+  --shadow: 0 1px 2px rgb(0 0 0 / 35%);
+  color-scheme: dark;
+}
+
+:root[data-theme='warm-light'] {
+  --bg: #efece5;
+  --surface: #f8f6f1;
+  --text: #3a3732;
+  --muted: #7d786e;
+  --line: #dcd7cc;
+  --accent: #5a554c;
+  --accent-text: #f8f6f1;
+  --accent-soft: #e4dfd4;
+  --bar: #4a463f;
+  --bar-text: #efece5;
+  --danger: #a8352b;
+  --shadow: 0 1px 2px rgb(0 0 0 / 7%), 0 1px 6px rgb(0 0 0 / 4%);
+  color-scheme: light;
+}
+
+:root[data-theme='warm-dark'],
+:root[data-family='warm'] body.big-screen {
+  --bg: #2d2a26;
+  --surface: #36322d;
+  --text: #d3ccc0;
+  --muted: #9b9488;
+  --line: #47423b;
+  --accent: #b1a898;
+  --accent-text: #26231f;
+  --accent-soft: #413c35;
+  --bar: #25221f;
+  --bar-text: #d3ccc0;
+  --danger: #e8918a;
+  --shadow: 0 1px 2px rgb(0 0 0 / 35%);
+  color-scheme: dark;
+}
+
+:root[data-theme='solarized-light'] {
+  --bg: #fdf6e3;
+  --surface: #fffcf4;
+  --text: #586e75;
+  --muted: #839496;
+  --line: #e6dfc8;
+  --accent: #268bd2;
+  --accent-text: #fdf6e3;
+  --accent-soft: #eee8d5;
+  --bar: #073642;
+  --bar-text: #eee8d5;
+  --danger: #dc322f;
+  --shadow: 0 1px 2px rgb(0 0 0 / 7%), 0 1px 6px rgb(0 0 0 / 4%);
+  color-scheme: light;
+}
+
+:root[data-theme='solarized-dark'],
+:root[data-family='solarized'] body.big-screen {
+  --bg: #002b36;
+  --surface: #073642;
+  --text: #93a1a1;
+  --muted: #748a8f;
+  --line: #134654;
+  --accent: #268bd2;
+  --accent-text: #fdf6e3;
+  --accent-soft: #0b4050;
+  --bar: #00212b;
+  --bar-text: #93a1a1;
+  --danger: #dc322f;
+  --shadow: 0 1px 2px rgb(0 0 0 / 35%);
+  color-scheme: dark;
+}
+
+:root[data-theme='catppuccin-light'] {
+  --bg: #e6e9ef;
+  --surface: #eff1f5;
+  --text: #4c4f69;
+  --muted: #6c6f85;
+  --line: #ccd0da;
+  --accent: #8839ef;
+  --accent-text: #eff1f5;
+  --accent-soft: #e4daf9;
+  --bar: #dce0e8;
+  --bar-text: #4c4f69;
+  --bar-active: rgb(0 0 0 / 8%);
+  --danger: #d20f39;
+  --shadow: 0 1px 2px rgb(0 0 0 / 7%), 0 1px 6px rgb(0 0 0 / 4%);
+  color-scheme: light;
+}
+
+:root[data-theme='catppuccin-dark'],
+:root[data-family='catppuccin'] body.big-screen {
+  --bg: #181825;
+  --surface: #1e1e2e;
+  --text: #cdd6f4;
+  --muted: #a6adc8;
+  --line: #313244;
+  --accent: #cba6f7;
+  --accent-text: #1e1e2e;
+  --accent-soft: #3b3452;
+  --bar: #11111b;
+  --bar-text: #cdd6f4;
+  --danger: #f38ba8;
+  --shadow: 0 1px 2px rgb(0 0 0 / 35%);
+  color-scheme: dark;
+}
+
+:root[data-theme='gruvbox-light'] {
+  --bg: #fbf1c7;
+  --surface: #f9f5d7;
+  --text: #3c3836;
+  --muted: #7c6f64;
+  --line: #d5c4a1;
+  --accent: #af3a03;
+  --accent-text: #fbf1c7;
+  --accent-soft: #f2dcc0;
+  --bar: #ebdbb2;
+  --bar-text: #3c3836;
+  --bar-active: rgb(0 0 0 / 8%);
+  --danger: #9d0006;
+  --shadow: 0 1px 2px rgb(0 0 0 / 7%), 0 1px 6px rgb(0 0 0 / 4%);
+  color-scheme: light;
+}
+
+:root[data-theme='gruvbox-dark'],
+:root[data-family='gruvbox'] body.big-screen {
+  --bg: #282828;
+  --surface: #32302f;
+  --text: #ebdbb2;
+  --muted: #a89984;
+  --line: #504945;
+  --accent: #fabd2f;
+  --accent-text: #282828;
+  --accent-soft: #4a3f25;
+  --bar: #1d2021;
+  --bar-text: #ebdbb2;
+  --danger: #fb4934;
+  --shadow: 0 1px 2px rgb(0 0 0 / 35%);
+  color-scheme: dark;
+}
+
+:root[data-theme='nord-light'] {
+  --bg: #e5e9f0;
+  --surface: #eceff4;
+  --text: #2e3440;
+  --muted: #4c566a;
+  --line: #d8dee9;
+  --accent: #5e81ac;
+  --accent-text: #eceff4;
+  --accent-soft: #d5dfeb;
+  --bar: #d8dee9;
+  --bar-text: #2e3440;
+  --bar-active: rgb(0 0 0 / 8%);
+  --danger: #bf616a;
+  --shadow: 0 1px 2px rgb(0 0 0 / 7%), 0 1px 6px rgb(0 0 0 / 4%);
+  color-scheme: light;
+}
+
+:root[data-theme='nord-dark'],
+:root[data-family='nord'] body.big-screen {
+  --bg: #2e3440;
+  --surface: #3b4252;
+  --text: #d8dee9;
+  --muted: #a3adbf;
+  --line: #434c5e;
+  --accent: #88c0d0;
+  --accent-text: #2e3440;
+  --accent-soft: #3d5160;
+  --bar: #242933;
+  --bar-text: #d8dee9;
+  --danger: #bf616a;
+  --shadow: 0 1px 2px rgb(0 0 0 / 35%);
+  color-scheme: dark;
+}
+
+:root[data-theme='rose-pine-light'] {
+  --bg: #faf4ed;
+  --surface: #fffaf3;
+  --text: #575279;
+  --muted: #797593;
+  --line: #dfdad9;
+  --accent: #286983;
+  --accent-text: #fffaf3;
+  --accent-soft: #e4ecee;
+  --bar: #f2e9e1;
+  --bar-text: #575279;
+  --bar-active: rgb(0 0 0 / 8%);
+  --danger: #b4637a;
+  --shadow: 0 1px 2px rgb(0 0 0 / 7%), 0 1px 6px rgb(0 0 0 / 4%);
+  color-scheme: light;
+}
+
+:root[data-theme='rose-pine-dark'],
+:root[data-family='rose-pine'] body.big-screen {
+  --bg: #232136;
+  --surface: #2a273f;
+  --text: #e0def4;
+  --muted: #908caa;
+  --line: #393552;
+  --accent: #ea9a97;
+  --accent-text: #232136;
+  --accent-soft: #3e3550;
+  --bar: #1b1a2a;
+  --bar-text: #e0def4;
+  --danger: #eb6f92;
+  --shadow: 0 1px 2px rgb(0 0 0 / 35%);
+  color-scheme: dark;
+}
+
+:root[data-theme='tokyo-night-light'] {
+  --bg: #e1e2e7;
+  --surface: #eceef3;
+  --text: #3760bf;
+  --muted: #6172b0;
+  --line: #c4c8da;
+  --accent: #2e7de9;
+  --accent-text: #ffffff;
+  --accent-soft: #d3def4;
+  --bar: #d0d5e3;
+  --bar-text: #3760bf;
+  --bar-active: rgb(0 0 0 / 8%);
+  --danger: #f52a65;
+  --shadow: 0 1px 2px rgb(0 0 0 / 7%), 0 1px 6px rgb(0 0 0 / 4%);
+  color-scheme: light;
+}
+
+:root[data-theme='tokyo-night-dark'],
+:root[data-family='tokyo-night'] body.big-screen {
+  --bg: #1a1b26;
+  --surface: #24283b;
+  --text: #c0caf5;
+  --muted: #787c99;
+  --line: #292e42;
+  --accent: #7aa2f7;
+  --accent-text: #1a1b26;
+  --accent-soft: #2a3352;
+  --bar: #16161e;
+  --bar-text: #c0caf5;
+  --danger: #f7768e;
+  --shadow: 0 1px 2px rgb(0 0 0 / 35%);
+  color-scheme: dark;
 }
 
 /* Phones: less padding, smaller headings, buttons that wrap neatly. */
