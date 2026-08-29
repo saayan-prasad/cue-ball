@@ -57,7 +57,8 @@ const topPages: Record<TopRouteName, TopPageFactory> = {
 };
 
 export function startApp(root: HTMLElement, backend: Backend): void {
-  const brand = h('a', { class: 'brand', href: '#/' }, APP_NAME);
+  // The code page: the league's own tournaments are under its Tournaments tab.
+  const brand = h('a', { class: 'brand', href: '#/choose' }, APP_NAME);
   const nav = h('nav', { class: 'nav' });
   const main = h('main', { class: 'page' });
   const footer = h(
