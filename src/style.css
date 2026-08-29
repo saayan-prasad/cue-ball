@@ -1225,7 +1225,13 @@ body.tour-on .footer {
   font: inherit;
 }
 
-/* Light, dark or automatic: three buttons joined together, the chosen one filled. */
+/* Light, dark or automatic, in the Theme menu: three buttons joined together, the chosen one filled. */
+.theme-mode {
+  display: flex;
+  justify-content: center;
+  margin-top: 1rem;
+}
+
 .segmented {
   display: inline-flex;
 }

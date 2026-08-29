@@ -41,6 +41,8 @@ interface ChoiceOptions {
   list?: boolean;
   /** The label of the button that picks nothing. */
   cancel?: string;
+  /** Something more below the choices, such as other settings. */
+  extra?: Node;
 }
 
 /** Asks the person to pick one of a few buttons. Resolves null if cancelled. */
@@ -56,6 +58,7 @@ export function choiceDialog(options: ChoiceOptions): Promise<string | null> {
         options.message ? h('div', { class: 'dialog-body' }, options.message) : null,
         options.list &&
           h('div', { class: 'choice-list' }, options.choices.map((c) => h('button', { value: c.value }, c.label))),
+        options.extra ?? null,
         h(
           'div',
           { class: 'dialog-actions' },

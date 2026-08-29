@@ -1,4 +1,5 @@
 import { choiceDialog } from './dialog';
+import { h } from './dom';
 
 const KEY = 'cue-ball:theme';
 
@@ -70,19 +71,39 @@ function save(choice: ThemeChoice): void {
   applyTheme(choice);
 }
 
-/** Asks which colours to use, and remembers them on this phone. Light or dark is set separately. */
+/**
+ * Asks which colours to use, with a Light | Dark | Auto switch below them
+ * that applies straight away, and remembers both on this phone.
+ */
 export async function chooseTheme(): Promise<void> {
   const current = themeChoice();
   const family = (await choiceDialog({
     title: 'Theme',
-    message: 'Each comes in light and dark: pick which with Light, Dark or Auto at the bottom of the page.',
     choices: FAMILIES.map((f) => ({ value: f.id, label: f.id === current.family ? `✓ ${f.name}` : f.name })),
     list: true,
+    extra: modeSwitch(),
   })) as Family | null;
-  if (family) save({ ...current, family });
+  if (family) save({ ...themeChoice(), family });
 }
 
-/** Light, dark, or automatic (following the phone's setting), remembered on this phone. */
-export function setMode(mode: Mode): void {
-  save({ ...themeChoice(), mode });
+/** Light, dark or automatic: three joined buttons, the chosen one filled. */
+function modeSwitch(): HTMLElement {
+  const names: Record<Mode, string> = { light: 'Light', dark: 'Dark', automatic: 'Auto' };
+  const buttons = MODES.map((mode) =>
+    h(
+      'button',
+      {
+        type: 'button',
+        title: mode === 'automatic' ? 'Follow this phone’s light or dark setting' : undefined,
+        onclick: () => {
+          save({ ...themeChoice(), mode });
+          mark();
+        },
+      },
+      names[mode],
+    ),
+  );
+  const mark = () => buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(MODES[i] === themeChoice().mode)));
+  mark();
+  return h('div', { class: 'theme-mode' }, h('div', { class: 'segmented', role: 'group', 'aria-label': 'Light or dark' }, buttons));
 }
