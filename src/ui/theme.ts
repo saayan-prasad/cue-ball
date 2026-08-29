@@ -22,7 +22,7 @@ export interface ThemeChoice {
 }
 
 const DEFAULT: ThemeChoice = { family: 'grey', mode: 'automatic' };
-const MODES: Mode[] = ['automatic', 'light', 'dark'];
+export const MODES: Mode[] = ['light', 'dark', 'automatic'];
 const darkQuery = () => matchMedia('(prefers-color-scheme: dark)');
 
 /** The theme picked on this phone, or Grey following the phone's setting. */
@@ -58,34 +58,31 @@ export function startTheme(): void {
 
 /** What the Theme button says. */
 export function themeLabel(choice = themeChoice()): string {
-  const name = FAMILIES.find((f) => f.id === choice.family)!.name;
-  return choice.mode === 'automatic' ? `Theme: ${name}` : `Theme: ${name}, ${choice.mode}`;
+  return `Theme: ${FAMILIES.find((f) => f.id === choice.family)!.name}`;
 }
 
-/** Asks which colours, then light, dark or automatic, and remembers it on this phone. */
-export async function chooseTheme(): Promise<void> {
-  const current = themeChoice();
-  const mark = (on: boolean, label: string) => (on ? `✓ ${label}` : label);
-  const family = (await choiceDialog({
-    title: 'Theme',
-    message: 'Each comes in light and dark.',
-    choices: FAMILIES.map((f) => ({ value: f.id, label: mark(f.id === current.family, f.name) })),
-    list: true,
-  })) as Family | null;
-  if (!family) return;
-  // Show it straight away, while light or dark is chosen.
-  applyTheme({ family, mode: current.mode });
-  const mode = (await choiceDialog({
-    title: FAMILIES.find((f) => f.id === family)!.name,
-    message: 'Automatic follows your phone’s light or dark setting.',
-    choices: MODES.map((m) => ({ value: m, label: mark(m === current.mode, m[0].toUpperCase() + m.slice(1)) })),
-    list: true,
-  })) as Mode | null;
-  const choice = { family, mode: mode ?? current.mode };
+function save(choice: ThemeChoice): void {
   try {
     localStorage.setItem(KEY, JSON.stringify(choice));
   } catch {
     // not remembered, but still shown
   }
   applyTheme(choice);
+}
+
+/** Asks which colours to use, and remembers them on this phone. Light or dark is set separately. */
+export async function chooseTheme(): Promise<void> {
+  const current = themeChoice();
+  const family = (await choiceDialog({
+    title: 'Theme',
+    message: 'Each comes in light and dark: pick which with Light, Dark or Auto at the bottom of the page.',
+    choices: FAMILIES.map((f) => ({ value: f.id, label: f.id === current.family ? `✓ ${f.name}` : f.name })),
+    list: true,
+  })) as Family | null;
+  if (family) save({ ...current, family });
+}
+
+/** Light, dark, or automatic (following the phone's setting), remembered on this phone. */
+export function setMode(mode: Mode): void {
+  save({ ...themeChoice(), mode });
 }

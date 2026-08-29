@@ -1,4 +1,4 @@
-import { chooseTheme, themeLabel } from './ui/theme';
+import { chooseTheme, MODES, setMode, themeChoice, themeLabel, type Mode } from './ui/theme';
 import type { Accounts } from './account';
 import type { Backend, League } from './backend';
 import { APP_NAME } from './config';
@@ -258,14 +258,27 @@ function practiceNotice(): HTMLElement {
   );
 }
 
-/** A button at the bottom of every page for picking a theme. */
-function themeSwitch(): HTMLElement {
+/** At the bottom of every page: the theme's colours, and light, dark or automatic. */
+function themeSwitch(): HTMLElement[] {
   const button = h('button', null, themeLabel());
   button.addEventListener('click', async () => {
     await chooseTheme();
     button.textContent = themeLabel();
   });
-  return button;
+  const names: Record<Mode, string> = { light: 'Light', dark: 'Dark', automatic: 'Auto' };
+  const modes = MODES.map((mode) =>
+    h('button', { type: 'button', title: mode === 'automatic' ? 'Follow this phone’s light or dark setting' : undefined }, names[mode]),
+  );
+  const mark = () =>
+    modes.forEach((b, i) => b.setAttribute('aria-pressed', String(MODES[i] === themeChoice().mode)));
+  modes.forEach((b, i) =>
+    b.addEventListener('click', () => {
+      setMode(MODES[i]);
+      mark();
+    }),
+  );
+  mark();
+  return [button, h('div', { class: 'segmented', role: 'group', 'aria-label': 'Light or dark' }, modes)];
 }
 
 function renderNav(
