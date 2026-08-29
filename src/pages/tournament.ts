@@ -348,7 +348,7 @@ export const tournamentPage: PageFactory = ({ store, accounts, league }, { id })
     if (isDeleted(t)) {
       replaceChildren(
         el,
-        h('a', { class: 'back', href: leagueHref(league.code) }, '← All tournaments'),
+        h('a', { class: 'button back', href: leagueHref(league.code) }, h('span', { 'aria-hidden': 'true' }, '←'), 'All tournaments'),
         h('h1', null, t.name),
         h('p', null, 'This tournament has been deleted.'),
         canRestore(t) && canEdit(account) && h('button', { class: 'primary', onclick: undelete }, 'Bring it back'),
@@ -363,7 +363,7 @@ export const tournamentPage: PageFactory = ({ store, accounts, league }, { id })
       h(
         'div',
         { class: 'row' },
-        h('a', { class: 'back', href: leagueHref(league.code) }, '← All tournaments'),
+        h('a', { class: 'button back', href: leagueHref(league.code) }, h('span', { 'aria-hidden': 'true' }, '←'), 'All tournaments'),
         h('span', { class: 'spacer' }),
         h('button', { class: 'link small', onclick: () => chooseTutorial() }, 'How does this work?'),
       ),

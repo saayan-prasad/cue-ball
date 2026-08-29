@@ -1132,10 +1132,18 @@ body.big-screen .footer {
   font-size: 0.95rem;
 }
 
-.back {
-  display: inline-block;
-  margin-bottom: 0.25rem;
+/* Back to all tournaments: a small rounded button. */
+.button.back {
+  min-height: 2.25rem;
+  padding: 0.3rem 0.95rem 0.3rem 0.75rem;
+  border-radius: 999px;
+  margin-bottom: 0.5rem;
   font-size: 0.95rem;
+  box-shadow: var(--shadow);
+}
+
+.button.back:hover {
+  background: var(--accent-soft);
 }
 
 /* The open tournament's tab: long names are cut short. */
