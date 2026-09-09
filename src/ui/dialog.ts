@@ -43,6 +43,8 @@ interface ChoiceOptions {
   cancel?: string;
   /** Something more below the choices, such as other settings. */
   extra?: Node;
+  /** Told which choice is under the pointer (or keyboard focus), and null when none is, for previews. */
+  onHover?: (value: string | null) => void;
 }
 
 /** Asks the person to pick one of a few buttons. Resolves null if cancelled. */
@@ -57,7 +59,22 @@ export function choiceDialog(options: ChoiceOptions): Promise<string | null> {
         h('h2', null, options.title),
         options.message ? h('div', { class: 'dialog-body' }, options.message) : null,
         options.list &&
-          h('div', { class: 'choice-list' }, options.choices.map((c) => h('button', { value: c.value }, c.label))),
+          h(
+            'div',
+            { class: 'choice-list' },
+            options.choices.map((c) => {
+              const button = h('button', { value: c.value }, c.label);
+              const hover = options.onHover;
+              if (hover) {
+                button.addEventListener('mouseenter', () => hover(c.value));
+                button.addEventListener('mouseleave', () => hover(null));
+                // Only keyboard focus: the first choice is focused when the dialog opens.
+                button.addEventListener('focus', () => button.matches(':focus-visible') && hover(c.value));
+                button.addEventListener('blur', () => hover(null));
+              }
+              return button;
+            }),
+          ),
         options.extra ?? null,
         h(
           'div',

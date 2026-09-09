@@ -82,8 +82,11 @@ export async function chooseTheme(): Promise<void> {
     choices: FAMILIES.map((f) => ({ value: f.id, label: f.id === current.family ? `✓ ${f.name}` : f.name })),
     list: true,
     extra: modeSwitch(),
+    // Show a theme while the pointer is over it.
+    onHover: (hovered) => applyTheme(hovered ? { ...themeChoice(), family: hovered as Family } : themeChoice()),
   })) as Family | null;
   if (family) save({ ...themeChoice(), family });
+  else applyTheme(); // closed without picking: back to the saved theme
 }
 
 /** Light, dark or automatic: three joined buttons, the chosen one filled. */
