@@ -14,6 +14,8 @@ export async function chooseTutorial(title = 'Would you like a tutorial?'): Prom
       { value: 'run', label: 'Long tutorial: going to manage the league' },
     ],
     cancel: 'No thanks',
+    // One above the other: the labels are too long to sit side by side.
+    list: true,
   });
   if (picked === 'follow') followTutorial();
   if (picked === 'run') runTutorial();
