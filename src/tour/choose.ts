@@ -10,8 +10,8 @@ export async function chooseTutorial(title = 'Would you like a tutorial?'): Prom
     title,
     message: 'It takes a few minutes, and you can skip it at any point.',
     choices: [
-      { value: 'follow', label: 'Yes: how to follow a league' },
-      { value: 'run', label: 'Yes: how to run a league' },
+      { value: 'follow', label: 'Short tutorial: just going to follow play' },
+      { value: 'run', label: 'Long tutorial: going to manage the league' },
     ],
     cancel: 'No thanks',
   });
