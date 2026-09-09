@@ -17,7 +17,10 @@ Pick who's playing, get a random draw, and tap the winner's name after each game
 - **Finish and lock:** a finished tournament is locked, so nobody changes it by accident. It
   can be unlocked for 24 hours to fix a mistake; after that only the owner can unlock it.
 - **Ratings** ([Glicko-2](http://www.glicko.net/glicko/glicko2.pdf)) from every locked tournament.
-- **Big screen** view for a TV, a **share link and QR code**, dark mode, and **backups**.
+- **Big screen** view for a TV, a **share link and QR code**, and **backups**.
+- **Themes:** Grey, Warm grey, Solarized, Catppuccin, Gruvbox, Nord, Rosé Pine and Tokyo Night,
+  each in light and dark or following the phone's setting, from **Theme** at the bottom of every
+  page. Each phone remembers its own; colours are in `src/style.css`, names in `src/ui/theme.ts`.
 - **Live on every phone**, for any number of leagues, each opened by its own code.
 - **Report a problem** from any page, read only by the owner.
 - **Tutorials** for following a league and for running one, an **example league** to look
