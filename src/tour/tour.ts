@@ -54,8 +54,13 @@ export function runTour(title: string, steps: Step[]): void {
   /** Moves the spotlight onto the target, and the card out of its way. */
   const place = () => {
     const el = pointed?.isConnected ? pointed : null;
-    spot.hidden = !el;
-    if (!el) return card.classList.remove('tour-top');
+    // With nothing to point at (between pages, or while a page redraws), the
+    // whole page stays dimmed, so the tutorial never looks finished.
+    spot.classList.toggle('tour-spot-none', !el);
+    if (!el) {
+      Object.assign(spot.style, { left: '50%', top: '50%', width: '0px', height: '0px' });
+      return;
+    }
     const box = el.getBoundingClientRect();
     const pad = 6;
     Object.assign(spot.style, {
@@ -105,7 +110,6 @@ export function runTour(title: string, steps: Step[]): void {
     index = to;
     const step = steps[index];
     clearInterval(timer);
-    point(null);
     if (step.go) {
       const where = typeof step.go === 'function' ? step.go() : step.go;
       if (location.hash !== where) location.hash = where;
@@ -121,7 +125,7 @@ export function runTour(title: string, steps: Step[]): void {
       if (step.done && !busy && (await step.done())) {
         clearInterval(timer);
         draw(step, true);
-        setTimeout(() => index === to && void show(to + 1), 900);
+        setTimeout(() => index === to && void show(to + 1), 1200);
       }
     };
     timer = setInterval(() => void look(), LOOK_EVERY);
@@ -140,7 +144,7 @@ export function runTour(title: string, steps: Step[]): void {
         h('button', { class: 'link', onclick: end }, last ? 'Close' : 'Skip tutorial'),
       ),
       h('p', null, step.text),
-      didIt && h('p', { class: 'tour-done' }, '✓ Done!'),
+      didIt && h('p', { class: 'tour-done' }, last ? '✓ Done!' : '✓ Done! Next step coming…'),
       h(
         'div',
         { class: 'row tour-actions' },
@@ -153,6 +157,7 @@ export function runTour(title: string, steps: Step[]): void {
               onclick: async (event: Event) => {
                 const button = event.currentTarget as HTMLButtonElement;
                 button.disabled = true;
+                button.textContent = 'Doing it…';
                 busy = true;
                 try {
                   await step.doIt!();
@@ -161,6 +166,7 @@ export function runTour(title: string, steps: Step[]): void {
                 } finally {
                   busy = false;
                   button.disabled = false;
+                  button.textContent = 'Do it for me';
                 }
               },
             },
