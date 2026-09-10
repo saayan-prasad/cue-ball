@@ -41,6 +41,8 @@ interface ChoiceOptions {
   list?: boolean;
   /** The label of the button that picks nothing. */
   cancel?: string;
+  /** Show that button as quiet text under the choices, for a "no thanks". */
+  quietCancel?: boolean;
   /** Something more below the choices, such as other settings. */
   extra?: Node;
   /** Told which choice is under the pointer (or keyboard focus), and null when none is, for previews. */
@@ -78,8 +80,8 @@ export function choiceDialog(options: ChoiceOptions): Promise<string | null> {
         options.extra ?? null,
         h(
           'div',
-          { class: 'dialog-actions' },
-          cancelButton((): HTMLDialogElement => dialog, options.cancel),
+          { class: options.quietCancel ? 'dialog-actions quiet-actions' : 'dialog-actions' },
+          cancelButton((): HTMLDialogElement => dialog, options.cancel, options.quietCancel ? 'quiet' : undefined),
           !options.list &&
             options.choices.map((c, i) => h('button', { value: c.value, class: i === 0 ? 'primary' : null }, c.label)),
         ),
@@ -154,8 +156,8 @@ export function promptDialog(options: PromptOptions): Promise<string | null> {
  * Cancel must not be a submit button: pressing Enter in a form presses its
  * first submit button, and Cancel comes first.
  */
-function cancelButton(dialog: () => HTMLDialogElement, label = 'Cancel'): HTMLButtonElement {
-  return h('button', { type: 'button', onclick: () => dialog().close('cancel') }, label);
+function cancelButton(dialog: () => HTMLDialogElement, label = 'Cancel', className?: string): HTMLButtonElement {
+  return h('button', { type: 'button', class: className, onclick: () => dialog().close('cancel') }, label);
 }
 
 /** Shows a dialog with custom content; close it with dialog.close(value). */

@@ -202,6 +202,26 @@ select {
   margin-top: 1rem;
 }
 
+/* A "no thanks" under the choices: plain, smaller text rather than a button. */
+.dialog-actions.quiet-actions {
+  justify-content: center;
+  margin-top: 0.6rem;
+}
+
+.dialog-actions button.quiet {
+  min-height: 0;
+  padding: 0.3rem 0.6rem;
+  border: none;
+  background: none;
+  color: var(--muted);
+  font-size: 0.85rem;
+  text-decoration: underline;
+}
+
+.dialog-actions button.quiet:hover {
+  color: var(--text);
+}
+
 .field {
   display: flex;
   flex-direction: column;
