@@ -124,11 +124,12 @@ const startTournamentPage: PageFactory = ({ store, league }) => {
       'form',
       { class: 'new-tournament', onsubmit: submit },
       h('h1', null, 'New tournament'),
-      h('label', { class: 'field' }, h('span', null, 'Name'), nameInput),
-      h('h2', null, "Who's playing?"),
+      // The name and Start side by side, so Start is in sight without scrolling.
+      h('div', { class: 'new-tournament-head' }, h('label', { class: 'field' }, h('span', null, 'Name'), nameInput), start),
       h(
         'div',
-        { class: 'row' },
+        { class: 'row who' },
+        h('h2', null, "Who's playing?"),
         h('button', { type: 'button', class: 'link', onclick: () => (players.filter((p) => !p.hidden).forEach((p) => chosen.add(p.id)), render()) }, 'Everyone'),
         h('button', { type: 'button', class: 'link', onclick: () => (chosen.clear(), render()) }, 'Nobody'),
         h('span', { class: 'spacer' }),
@@ -137,13 +138,12 @@ const startTournamentPage: PageFactory = ({ store, league }) => {
       list,
       h(
         'div',
-        { class: 'row' },
+        { class: 'row new-names' },
         newName,
         h('button', { type: 'button', onclick: addPlayer }, 'Add'),
       ),
       error,
       h('p', { class: 'muted' }, 'The draw is random. Late arrivals can still be added after it starts.'),
-      h('div', { class: 'row' }, start),
     ),
     dispose: stop,
   };
