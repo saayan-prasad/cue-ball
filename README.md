@@ -20,7 +20,7 @@ Pick who's playing, get a random draw, and tap the winner's name after each game
 - **Big screen** view for a TV, a **share link and QR code**, and **backups**.
 - **Themes:** Grey, Warm grey, Solarized, Catppuccin, Gruvbox, Nord, Rosé Pine and Tokyo Night,
   each in light and dark or following the phone's setting, from **Theme** at the bottom of every
-  page. Each phone remembers its own; colours are in `src/style.css`, names in `src/ui/theme.ts`.
+  page. Solarized light until a phone picks another. Each phone remembers its own; colours are in `src/style.css`, names in `src/ui/theme.ts`.
 - **Live on every phone**, for any number of leagues, each opened by its own code.
 - **Report a problem** from any page, read only by the owner.
 - **Tutorials** for following a league and for running one, an **example league** to look
