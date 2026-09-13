@@ -24,16 +24,8 @@ export function followTutorial(): void {
     },
     {
       go: league(LIVE),
-      target: '.match.state-ready',
-      text: 'Each box is a game. The highlighted ones are ready to be played now.',
-    },
-    {
       target: () => findText('.slot', /(Winner|Loser) of match/),
-      text: 'Spots not decided yet say where the player will come from, such as “Winner of match 3”.',
-    },
-    {
-      target: () => findText('.side-title', /Losers bracket/),
-      text: 'It’s double elimination: lose once and you drop into the losers bracket, lose twice and you’re out. The winners of both brackets meet in the grand final.',
+      text: 'Each box is a game. Spots not decided yet say where the player will come from, such as “Winner of match 3”.',
     },
     {
       target: () => findText('button, a', /^Big screen/),
