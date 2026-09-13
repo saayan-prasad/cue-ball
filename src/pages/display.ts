@@ -1,7 +1,7 @@
 import { leagueHref } from '../paths';
 import type { PageFactory } from '../app';
 import { resolve } from '../bracket/resolve';
-import { ordinal, standings } from '../bracket/standings';
+import { ordinal, podium, standings } from '../bracket/standings';
 import type { Player } from '../players';
 import type { Tournament } from '../tournament';
 import { bracketView } from '../ui/bracketView';
@@ -52,7 +52,7 @@ export const displayPage: PageFactory = ({ store, league }, { id }) => {
         h(
           'ol',
           { class: 'display-standings' },
-          final.slice(1, 4).map((s) => h('li', null, `${ordinal(s.place)} ${s.players.map((p) => names.get(p)).join(', ')}`)),
+          podium(final).slice(1).map((s) => h('li', null, `${ordinal(s.place)} ${s.players.map((p) => names.get(p)).join(', ')}`)),
         ),
       h('div', { class: 'display-bracket' }, bracketView(tournament, { names })),
     );

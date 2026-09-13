@@ -15,7 +15,7 @@ import {
 } from '../bracket/resolve';
 import { addToLosers, addToWinners } from '../bracket/late';
 import { rebuild } from '../bracket/rebuild';
-import { ordinal, standings } from '../bracket/standings';
+import { ordinal, podium, standings } from '../bracket/standings';
 import type { Bracket } from '../bracket/types';
 import { cleanName, createPlayer, findByName, nameProblem, setHidden, sortByName, type Player, type PlayerId } from '../players';
 import { canUnlock, finish, unlock, unlockableUntil } from '../lock';
@@ -380,7 +380,7 @@ function standingsCard(list: { place: number; players: PlayerId[] }[], names: Ma
     h(
       'ol',
       null,
-      list.map((s) =>
+      podium(list).map((s) =>
         h(
           'li',
           null,

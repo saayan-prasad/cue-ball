@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { recordResult, resolve } from '../src/bracket/resolve';
-import { ordinal, standings } from '../src/bracket/standings';
+import { ordinal, podium, standings } from '../src/bracket/standings';
 import { fresh, playOut } from './helpers';
 
 describe('standings', () => {
@@ -42,5 +42,17 @@ describe('standings', () => {
     expect([1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 101].map(ordinal)).toEqual([
       '1st', '2nd', '3rd', '4th', '11th', '12th', '13th', '21st', '22nd', '23rd', '101st',
     ]);
+  });
+});
+
+describe('podium', () => {
+  it('keeps the top three places, with ties', () => {
+    const list = [
+      { place: 1, players: ['a'] },
+      { place: 2, players: ['b'] },
+      { place: 3, players: ['c', 'd'] },
+      { place: 5, players: ['e'] },
+    ];
+    expect(podium(list).map((s) => s.place)).toEqual([1, 2, 3]);
   });
 });

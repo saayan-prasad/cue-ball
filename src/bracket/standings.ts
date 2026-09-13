@@ -34,6 +34,11 @@ export function standings(views: Views): Standing[] | undefined {
   });
 }
 
+/** The places shown when a tournament is over: the top three. */
+export function podium(list: Standing[]): Standing[] {
+  return list.filter((s) => s.place <= 3);
+}
+
 /** "1st", "2nd", "3rd", "4th", ... */
 export function ordinal(n: number): string {
   const tens = n % 100;
