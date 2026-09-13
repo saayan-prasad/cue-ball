@@ -38,12 +38,7 @@ export function followTutorial(): void {
     },
     {
       target: '.footer button',
-      text: 'If something looks wrong, tell the app’s owner here.',
-    },
-    {
-      go: '#/choose',
-      target: '.landing form',
-      text: 'That’s it! Enter your league’s code to get started, or keep looking around the example league.',
+      text: 'If something looks wrong, tell the app’s owner here. That’s it! Enter your league’s code on the first page to get started, or keep looking around the example league.',
     },
   ];
   runTour('Following a league', steps);
