@@ -11,7 +11,6 @@ Pick who's playing, get a random draw, and tap the winner's name after each game
 - **Late arrivals:** add someone after the start. They go into the winners bracket if the
   games they'd change haven't been played, or straight into the losers bracket. Games already
   played never change, and it can be undone.
-- **Mix up** the players who haven't played yet, and undo the mix if people had already started.
 - **Undo** any result, as long as no later result depends on it.
 - **Withdrawals:** a player who leaves early forfeits their remaining games.
 - **Finish and lock:** a finished tournament is locked, so nobody changes it by accident. It
