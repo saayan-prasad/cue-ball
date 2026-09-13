@@ -41,19 +41,9 @@ export function runTutorial(): void {
       },
     },
     {
-      target: () => buttonLabelled('Rename'),
-      text: 'Rename fixes a typo. Hide takes someone off the list once they stop coming; their old results are kept.',
-    },
-    {
-      go: league(),
-      target: () => buttonLabelled('New tournament'),
-      text: 'Now start tonight’s tournament: tap New tournament.',
-      done: () => location.hash === league('new'),
-      doIt: async () => void (location.hash = league('new')),
-    },
-    {
+      go: league('new'),
       target: '.new-tournament',
-      text: 'Tick who’s playing tonight, or tap Everyone, then Start tournament. The draw is random.',
+      text: 'Now start tonight’s tournament (New tournament on the league’s page): tick who’s playing, or tap Everyone, then Start tournament. The draw is random.',
       done: () => {
         const match = location.hash.match(/\/t\/([^/]+)$/);
         if (match && !match[1].startsWith('example-')) tid = match[1];
@@ -104,10 +94,6 @@ export function runTutorial(): void {
       },
     },
     {
-      target: () => buttonLabelled('Undo adding'),
-      text: 'Added someone by mistake? This button undoes it, as long as they haven’t played yet.',
-    },
-    {
       target: () => buttonLabelled('Withdraw a player'),
       text: 'Someone has to leave early? Withdraw a player: their games that haven’t been played go to their opponents.',
       done: async () => ((await current())?.bracket.withdrawn?.length ?? 0) > 0,
@@ -117,10 +103,6 @@ export function runTutorial(): void {
         const first = await waitFor(() => dialog.querySelector<HTMLButtonElement>('.choice-list button'));
         await answerDialog(first.value);
       },
-    },
-    {
-      target: () => buttonLabelled('Mix up'),
-      text: 'Before their games start, Mix up draws again the players who haven’t played yet, if the first draw looks unfair.',
     },
     {
       target: '.tree',
@@ -144,12 +126,8 @@ export function runTutorial(): void {
       },
     },
     {
-      target: '.standings',
-      text: 'It’s over: here are the final standings.',
-    },
-    {
       target: () => buttonLabelled('Finish and lock'),
-      text: 'When everyone agrees the results are right, tap Finish and lock. Locked tournaments count for ratings and can’t be changed by accident.',
+      text: 'It’s over! When everyone agrees the results are right, tap Finish and lock. Locked tournaments count for ratings and can’t be changed by accident. Spotted a mistake afterwards? It can be unlocked for 24 hours.',
       done: async () => !!(await current())?.locked,
       doIt: async () => {
         await click(() => buttonLabelled('Finish and lock'));
@@ -157,17 +135,8 @@ export function runTutorial(): void {
       },
     },
     {
-      target: () => buttonLabelled('Unlock'),
-      text: 'Spotted a mistake afterwards? It can still be unlocked for 24 hours.',
-    },
-    {
       target: () => buttonLabelled('Big screen'),
       text: 'Big screen shows the bracket on a TV at the venue, and Share gives a link and a QR code so everyone can follow on their phones.',
-    },
-    {
-      go: league('players'),
-      target: '.player-list',
-      text: 'The ratings now include tonight’s results.',
     },
     {
       go: '#/choose',
