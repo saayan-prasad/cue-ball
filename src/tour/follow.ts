@@ -28,13 +28,8 @@ export function followTutorial(): void {
       text: 'Each box is a game. Spots not decided yet say where the player will come from, such as “Winner of match 3”.',
     },
     {
-      target: () => findText('button, a', /^Big screen/),
-      text: 'Big screen shows the bracket on a TV. Share gives a link and a QR code, so anyone can follow on their phone as results come in.',
-    },
-    {
-      go: league('players'),
-      target: '.player-list',
-      text: 'Everyone in the league has a rating, which changes after each finished tournament. Everyone starts at 1500.',
+      target: () => findText('button, a', /^Share/),
+      text: 'Share gives a link and a QR code, so anyone can follow on their phone as results come in.',
     },
     {
       target: '.footer button',
