@@ -24,14 +24,9 @@ export function runTutorial(): void {
 
   const steps: Step[] = [
     {
-      go: league(),
-      target: '.example-notice',
-      text: 'This is a practice league, a copy of the example where you can try anything: nothing is saved. Let’s run a whole tournament.',
-    },
-    {
       go: league('players'),
       target: '.add-player',
-      text: 'First, the players. Type a name and press Add player. You can add several at once with commas, like: Sam, Toni',
+      text: 'This is a practice league, a copy of the example where you can try anything: nothing is saved. Let’s run a whole tournament. First, the players: type a name and press Add player. You can add several at once with commas, like: Sam, Toni',
       start: async () => void (before = (await store.players()).length),
       done: async () => (await store.players()).length > before,
       doIt: async () => {
@@ -56,21 +51,11 @@ export function runTutorial(): void {
     },
     {
       target: '.match.state-ready',
-      text: 'The highlighted games are ready to play. When one finishes, tap the winner’s name and confirm.',
+      text: 'The highlighted games are ready to play. When one finishes, tap the winner’s name and confirm. (Tapped the wrong name? Undo on the game puts it back.)',
       start: async () => void (before = (await current())?.bracket.results.length ?? 0),
       done: async () => ((await current())?.bracket.results.length ?? 0) > before,
       doIt: async () => {
         await click(() => document.querySelector<HTMLElement>('.match.state-ready .pick-winner'));
-        await answerDialog('ok');
-      },
-    },
-    {
-      target: '.undo',
-      text: 'Tapped the wrong name? Undo puts the game back as not played. Try it.',
-      start: async () => void (before = (await current())?.bracket.results.length ?? 0),
-      done: async () => ((await current())?.bracket.results.length ?? 0) < before,
-      doIt: async () => {
-        await click(() => document.querySelector<HTMLElement>('.undo'));
         await answerDialog('ok');
       },
     },
@@ -127,16 +112,12 @@ export function runTutorial(): void {
     },
     {
       target: () => buttonLabelled('Finish and lock'),
-      text: 'It’s over! When everyone agrees the results are right, tap Finish and lock. Locked tournaments count for ratings and can’t be changed by accident. Spotted a mistake afterwards? It can be unlocked for 24 hours.',
+      text: 'It’s over! When everyone agrees the results are right, tap Finish and lock: it then counts for ratings and can’t be changed by accident (it can be unlocked for 24 hours). Big screen shows the bracket on a TV at the venue, and Share gives a link and QR code for everyone’s phones.',
       done: async () => !!(await current())?.locked,
       doIt: async () => {
         await click(() => buttonLabelled('Finish and lock'));
         await answerDialog('ok');
       },
-    },
-    {
-      target: () => buttonLabelled('Big screen'),
-      text: 'Big screen shows the bracket on a TV at the venue, and Share gives a link and a QR code so everyone can follow on their phones.',
     },
     {
       go: '#/choose',
