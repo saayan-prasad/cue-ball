@@ -178,7 +178,6 @@ export function startApp(root: HTMLElement, backend: Backend): void {
     if (!isLeagueRoute(route.name)) {
       // Pages such as Reports keep the tabs of the league this phone last opened.
       const last = lastLeague() ?? undefined;
-      brand.setAttribute('href', last ? leagueHref(last) : '#/');
       drawNav(route, backend.accounts, last);
       watchRole(backend.accounts);
       render(topPages[route.name](backend, route.params));
@@ -207,7 +206,6 @@ export function startApp(root: HTMLElement, backend: Backend): void {
     if (route.name === 'tournament' || route.name === 'display') openTab(ctx, route.params.id);
     // Looking at the example or practising shouldn't replace the phone's own league.
     if (!ctx.league.example && !ctx.league.practice) rememberLeague(code);
-    brand.setAttribute('href', leagueHref(code));
     drawNav(route, ctx.accounts, code);
     watchRole(ctx.accounts);
     const page = leaguePages[route.name](ctx, route.params);
