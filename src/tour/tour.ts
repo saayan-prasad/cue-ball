@@ -195,15 +195,3 @@ export async function waitFor<T>(find: () => T | null | undefined, ms = 4000): P
 export function buttonLabelled(label: string, within: ParentNode = document): HTMLElement | undefined {
   return [...within.querySelectorAll<HTMLElement>('button, a')].find((el) => el.textContent?.trim().startsWith(label));
 }
-
-/** Presses a button in the open dialog, by its value, after optionally typing into its box. */
-export async function answerDialog(value: string, text?: string): Promise<void> {
-  const dialog = await waitFor(() => document.querySelector('dialog[open]'));
-  if (text !== undefined) {
-    const input = dialog.querySelector<HTMLInputElement>('input');
-    if (input) input.value = text;
-  }
-  const button = await waitFor(() => [...dialog.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.value === value));
-  button.click();
-  await new Promise((resolve) => setTimeout(resolve, 150));
-}

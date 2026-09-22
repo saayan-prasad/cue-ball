@@ -1,9 +1,12 @@
-import { champion, recordResult, resolve } from '../bracket/resolve';
+import { addToLosers, addToWinners } from '../bracket/late';
+import { champion, recordResult, resolve, stillIn, withdraw } from '../bracket/resolve';
 import { PRACTICE_CODE } from '../example';
+import { finish } from '../lock';
 import { leagueHref } from '../paths';
-import { everyone, type Tournament } from '../tournament';
+import { createPlayer, findByName } from '../players';
+import { createTournament, defaultName, everyone, type Tournament } from '../tournament';
 import { practiceStore } from './practice';
-import { answerDialog, buttonLabelled, runTour, waitFor, type Step } from './tour';
+import { buttonLabelled, runTour, waitFor, type Step } from './tour';
 
 const league = (path = '') => leagueHref(PRACTICE_CODE, path);
 
@@ -20,7 +23,12 @@ export function runTutorial(): void {
   let tid = '';
   let before = 0;
   const current = async (): Promise<Tournament | undefined> => (tid ? store.tournament(tid) : undefined);
-  const click = async (find: () => HTMLElement | null | undefined) => (await waitFor(find)).click();
+  // Do it for me changes the practice league directly rather than pressing
+  // the buttons, so no dialogs flash up and get answered by themselves.
+  const changeIt = async (update: (t: Tournament) => Tournament) => {
+    if (tid) await store.updateTournament(tid, update);
+  };
+  const firstReady = (t: Tournament) => [...resolve(t.bracket).values()].find((v) => v.state === 'ready');
 
   const steps: Step[] = [
     {
@@ -45,8 +53,10 @@ export function runTutorial(): void {
         return tid !== '';
       },
       doIt: async () => {
-        await click(() => buttonLabelled('Everyone'));
-        (await waitFor(() => document.querySelector<HTMLFormElement>('.new-tournament'))).requestSubmit();
+        const players = (await store.players()).filter((p) => !p.hidden);
+        const tournament = createTournament(defaultName(), players.map((p) => p.id));
+        await store.saveTournament(tournament);
+        location.hash = league(`t/${tournament.id}`);
       },
     },
     {
@@ -54,10 +64,11 @@ export function runTutorial(): void {
       text: 'The highlighted games are ready to play. When one finishes, tap the winner’s name and confirm. (Tapped the wrong name? Undo on the game puts it back.)',
       start: async () => void (before = (await current())?.bracket.results.length ?? 0),
       done: async () => ((await current())?.bracket.results.length ?? 0) > before,
-      doIt: async () => {
-        await click(() => document.querySelector<HTMLElement>('.match.state-ready .pick-winner'));
-        await answerDialog('ok');
-      },
+      doIt: () =>
+        changeIt((t) => {
+          const ready = firstReady(t);
+          return ready ? { ...t, bracket: recordResult(t.bracket, ready.match.id, ready.players[0]!) } : t;
+        }),
     },
     {
       target: () => buttonLabelled('Add late player'),
@@ -71,23 +82,35 @@ export function runTutorial(): void {
         return !!t && everyone(t).length > before;
       },
       doIt: async () => {
-        await click(() => buttonLabelled('Add late player'));
-        await answerDialog('ok', 'Quinn');
-        const dialog = await waitFor(() => document.querySelector('dialog[open]'));
-        const winners = [...dialog.querySelectorAll('button')].some((b) => b.value === 'W');
-        await answerDialog(winners ? 'W' : 'L');
+        const players = await store.players();
+        const t = await current();
+        if (!t) return;
+        // Someone not already in the tournament.
+        const name = ['Quinn', 'Rosa', 'Theo', 'Uma'].find((n) => {
+          const found = findByName(players, n);
+          return !found || !everyone(t).includes(found.id);
+        })!;
+        const player = findByName(players, name) ?? createPlayer(players, name);
+        await store.savePlayer(player);
+        await changeIt((latest) => {
+          const late = latest.lateLosers ?? [];
+          const undo = { label: `Undo adding ${player.name}`, players: latest.players, lateLosers: late };
+          const winners = addToWinners(latest.bracket, latest.players, player.id, late);
+          if (winners) return { ...latest, players: winners.draw, bracket: winners.bracket, undo };
+          const losers = addToLosers(latest.bracket, latest.players, player.id, late);
+          return losers ? { ...latest, lateLosers: losers.lateLosers, bracket: losers.bracket, undo } : latest;
+        });
       },
     },
     {
       target: () => buttonLabelled('Withdraw a player'),
       text: 'Someone has to leave early? Withdraw a player: their games that haven’t been played go to their opponents.',
       done: async () => ((await current())?.bracket.withdrawn?.length ?? 0) > 0,
-      doIt: async () => {
-        await click(() => buttonLabelled('Withdraw a player'));
-        const dialog = await waitFor(() => document.querySelector('dialog[open]'));
-        const first = await waitFor(() => dialog.querySelector<HTMLButtonElement>('.choice-list button'));
-        await answerDialog(first.value);
-      },
+      doIt: () =>
+        changeIt((t) => {
+          const [leaving] = stillIn(t.bracket, everyone(t));
+          return leaving ? { ...t, bracket: withdraw(t.bracket, leaving) } : t;
+        }),
     },
     {
       target: '.tree',
@@ -100,7 +123,7 @@ export function runTutorial(): void {
         for (let i = 0; i < 100; i++) {
           const t = await current();
           if (!t) return;
-          const ready = [...resolve(t.bracket).values()].find((v) => v.state === 'ready');
+          const ready = firstReady(t);
           if (!ready) return;
           const [a, b] = ready.players as [string, string];
           await store.updateTournament(t.id, (latest) => ({
@@ -114,10 +137,7 @@ export function runTutorial(): void {
       target: () => buttonLabelled('Finish and lock'),
       text: 'It’s over! When everyone agrees the results are right, tap Finish and lock: it then counts for ratings and can’t be changed by accident (it can be unlocked for 24 hours). Big screen shows the bracket on a TV at the venue, and Share gives a link and QR code for everyone’s phones.',
       done: async () => !!(await current())?.locked,
-      doIt: async () => {
-        await click(() => buttonLabelled('Finish and lock'));
-        await answerDialog('ok');
-      },
+      doIt: () => changeIt((t) => finish(t)),
     },
     {
       go: '#/choose',
