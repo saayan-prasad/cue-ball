@@ -19,7 +19,9 @@ export interface Step {
 }
 
 /** How often the tutorial looks for its target and checks whether a step is done. */
-const LOOK_EVERY = 300;
+const LOOK_EVERY = 150;
+/** How long "Done!" shows before the next step. */
+const DONE_FOR = 600;
 
 let stopCurrent: (() => void) | undefined;
 
@@ -125,7 +127,7 @@ export function runTour(title: string, steps: Step[]): void {
       if (step.done && !busy && (await step.done())) {
         clearInterval(timer);
         draw(step, true);
-        setTimeout(() => index === to && void show(to + 1), 1200);
+        setTimeout(() => index === to && void show(to + 1), DONE_FOR);
       }
     };
     timer = setInterval(() => void look(), LOOK_EVERY);
@@ -144,7 +146,7 @@ export function runTour(title: string, steps: Step[]): void {
         h('button', { class: 'link', onclick: end }, last ? 'Close' : 'Skip tutorial'),
       ),
       h('p', null, step.text),
-      didIt && h('p', { class: 'tour-done' }, last ? '✓ Done!' : '✓ Done! Next step coming…'),
+      didIt && h('p', { class: 'tour-done' }, last ? '✓ Done!' : '✓ Done!'),
       h(
         'div',
         { class: 'row tour-actions' },
