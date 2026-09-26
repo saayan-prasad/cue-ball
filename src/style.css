@@ -1223,11 +1223,6 @@ body.big-screen .footer {
   box-shadow: 0 6px 24px rgb(0 0 0 / 25%);
 }
 
-.tour.tour-top {
-  bottom: auto;
-  top: 0.75rem;
-}
-
 .tour p {
   margin: 0.4rem 0;
 }
@@ -1248,12 +1243,12 @@ body.big-screen .footer {
   font-weight: 600;
 }
 
-/* Room at the top and bottom, so the card never has to hide the target. */
-body.tour-on .page {
-  padding-bottom: 14rem;
-}
-
-body.tour-on .footer {
+/*
+ * Room below the page during a tutorial, so anything (even the buttons at the
+ * very bottom) can scroll up above the card. It's below everything, so adding
+ * it doesn't move what's on screen.
+ */
+body.tour-on {
   padding-bottom: 12rem;
 }
 
@@ -1264,19 +1259,17 @@ body.tour-on .footer {
   border-radius: 8px;
   box-shadow: 0 0 0 200vmax rgb(0 0 0 / 45%);
   outline: 2px solid var(--surface);
-  transition: left 0.2s, top 0.2s, width 0.2s, height 0.2s;
 }
 
 /* Nothing to point at: the whole page dimmed. */
 .tour-spot.tour-spot-none {
+  left: 0 !important;
+  top: 0 !important;
+  width: 0 !important;
+  height: 0 !important;
   outline: none;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .tour-spot {
-    transition: none;
-  }
-}
 
 .field textarea {
   width: 100%;

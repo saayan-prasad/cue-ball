@@ -34,9 +34,12 @@ export function stopTour(): void {
 }
 
 /**
- * Walks through `steps` with a card, dimming the page around each step's
- * target. The card sits at the top or bottom of the screen, whichever is
- * away from the target. It can be skipped at any point.
+ * Walks through `steps` with a card at the bottom of the screen, dimming the
+ * page around each step's target. It can be skipped at any point.
+ *
+ * It keeps movement to a minimum: the card never moves, the page scrolls at
+ * most once a step (only when the target is out of sight), and the spotlight
+ * follows the target without animating, staying put while a page redraws.
  */
 export function runTour(title: string, steps: Step[]): void {
   stopTour();
@@ -53,26 +56,23 @@ export function runTour(title: string, steps: Step[]): void {
   document.body.append(spot, card);
   document.body.classList.add('tour-on');
 
-  /** Moves the spotlight onto the target, and the card out of its way. */
+  /** Where the spotlight is: around the target, or nowhere (the whole page dimmed). */
   const place = () => {
     const el = pointed?.isConnected ? pointed : null;
-    // With nothing to point at (between pages, or while a page redraws), the
-    // whole page stays dimmed, so the tutorial never looks finished.
-    spot.classList.toggle('tour-spot-none', !el);
-    if (!el) {
-      Object.assign(spot.style, { left: '50%', top: '50%', width: '0px', height: '0px' });
-      return;
-    }
+    // While a page redraws, the old target is gone for a moment: leave the
+    // spotlight where it is rather than moving it.
+    if (!el) return;
     const box = el.getBoundingClientRect();
     const pad = 6;
+    spot.classList.remove('tour-spot-none');
     Object.assign(spot.style, {
       left: `${box.left - pad}px`,
       top: `${box.top - pad}px`,
       width: `${box.width + 2 * pad}px`,
       height: `${box.height + 2 * pad}px`,
     });
-    card.classList.toggle('tour-top', box.top + box.height / 2 > window.innerHeight / 2);
   };
+  const dimAll = () => spot.classList.add('tour-spot-none');
   let frame = 0;
   const placeSoon = () => {
     cancelAnimationFrame(frame);
@@ -81,10 +81,26 @@ export function runTour(title: string, steps: Step[]): void {
   window.addEventListener('scroll', placeSoon, true);
   window.addEventListener('resize', placeSoon);
 
+  /** Scrolls once, only if the target is hidden: off screen, or behind the card. */
+  const bringIntoView = (el: Element) => {
+    const box = el.getBoundingClientRect();
+    const top = (document.querySelector('.topbar')?.getBoundingClientRect().bottom ?? 0) + 8;
+    const bottom = card.getBoundingClientRect().top - 8;
+    if (box.top >= top && box.bottom <= bottom) return;
+    // Put it in the middle of the space above the card (its top, if it's tall).
+    const room = bottom - top;
+    const want = box.height < room ? top + (room - box.height) / 2 : top;
+    window.scrollBy({ top: box.top - want, behavior: 'smooth' });
+  };
+
+  // Whether the current step's target has been found (and scrolled to) yet.
+  let found = false;
   const point = (el: Element | null | undefined) => {
-    if (el !== pointed) {
+    if (el && el !== pointed) {
       pointed = el;
-      el?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      // Only the first time in a step: later ones are the page redrawing.
+      if (!found) bringIntoView(el);
+      found = true;
     }
     placeSoon();
   };
@@ -96,7 +112,6 @@ export function runTour(title: string, steps: Step[]): void {
     if (finished) return;
     finished = true;
     clearInterval(timer);
-    point(null);
     cancelAnimationFrame(frame);
     window.removeEventListener('scroll', placeSoon, true);
     window.removeEventListener('resize', placeSoon);
@@ -112,6 +127,10 @@ export function runTour(title: string, steps: Step[]): void {
     index = to;
     const step = steps[index];
     clearInterval(timer);
+    // A new step: nothing highlighted until its target turns up.
+    found = false;
+    pointed = null;
+    dimAll();
     if (step.go) {
       const where = typeof step.go === 'function' ? step.go() : step.go;
       if (location.hash !== where) location.hash = where;
