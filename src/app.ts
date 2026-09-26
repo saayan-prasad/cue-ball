@@ -1,4 +1,4 @@
-import { chooseTheme, themeLabel } from './ui/theme';
+import { chooseTheme } from './ui/theme';
 import type { Accounts } from './account';
 import type { Backend, League } from './backend';
 import { APP_NAME } from './config';
@@ -258,12 +258,7 @@ function practiceNotice(): HTMLElement {
 
 /** At the bottom of every page: a button for the theme, with light or dark inside it. */
 function themeSwitch(): HTMLElement {
-  const button = h('button', null, themeLabel());
-  button.addEventListener('click', async () => {
-    await chooseTheme();
-    button.textContent = themeLabel();
-  });
-  return button;
+  return h('button', { onclick: () => chooseTheme() }, 'Theme');
 }
 
 function renderNav(

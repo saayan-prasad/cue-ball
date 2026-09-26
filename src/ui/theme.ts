@@ -58,11 +58,6 @@ export function startTheme(): void {
   followPhone();
 }
 
-/** What the Theme button says. */
-export function themeLabel(choice = themeChoice()): string {
-  return `Theme: ${FAMILIES.find((f) => f.id === choice.family)!.name}`;
-}
-
 function save(choice: ThemeChoice): void {
   try {
     localStorage.setItem(KEY, JSON.stringify(choice));
