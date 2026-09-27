@@ -63,7 +63,8 @@ phone sees the bracket update live.
 - **Leagues:** the site opens on **Enter your league code**. Each league has its own code (such as
   `tuesday-league`), players, tournaments and ratings, and its pages live under
   `#/g/<code>/`, so shared links and QR codes open the right league. A phone remembers the
-  last league it opened; **Switch league** asks again. Nobody can list the leagues.
+  last league it opened, and the code page lists the leagues it has opened before (✕ takes one
+  off); **Switch league** and **Cue Ball** at the top lead there. Nobody can list the leagues.
 - **Anyone** with a league's code or link can follow its results without signing in.
 - **The owner** signs in with an email and password at `<site>/#/account`. Nothing links
   there, so others don't see a sign-in (unless a league has a league key). Once signed
