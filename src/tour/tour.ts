@@ -24,6 +24,8 @@ const LOOK_EVERY = 150;
 const DONE_FOR = 600;
 
 let stopCurrent: (() => void) | undefined;
+/** Where a tutorial leaves people when it's finished or skipped: the code page. */
+const HOME = '#/choose';
 
 export function tourRunning(): boolean {
   return stopCurrent !== undefined;
@@ -118,6 +120,12 @@ export function runTour(title: string, steps: Step[]): void {
   const find = (step: Step) =>
     typeof step.target === 'function' ? step.target() : step.target ? document.querySelector(step.target) : null;
 
+  /** Finished or skipped: back to the code page. */
+  const leave = () => {
+    end();
+    if (location.hash !== HOME) location.hash = HOME;
+  };
+
   const end = () => {
     if (finished) return;
     finished = true;
@@ -133,7 +141,7 @@ export function runTour(title: string, steps: Step[]): void {
   stopCurrent = end;
 
   const show = async (to: number) => {
-    if (to >= steps.length) return end();
+    if (to >= steps.length) return leave();
     index = to;
     const step = steps[index];
     clearInterval(timer);
@@ -172,7 +180,7 @@ export function runTour(title: string, steps: Step[]): void {
         'div',
         { class: 'tour-head' },
         h('span', { class: 'muted small' }, `${title} · ${index + 1} of ${steps.length}`),
-        h('button', { class: 'link', onclick: end }, last ? 'Close' : 'Skip tutorial'),
+        h('button', { class: 'link', onclick: leave }, last ? 'Close' : 'Skip tutorial'),
       ),
       h('p', null, step.text),
       didIt && h('p', { class: 'tour-done' }, last ? '✓ Done!' : '✓ Done!'),
