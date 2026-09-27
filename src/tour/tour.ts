@@ -83,8 +83,18 @@ export function runTour(title: string, steps: Step[]): void {
 
   /** Scrolls once, only if the target is hidden: off screen, or behind the card. */
   const bringIntoView = (el: Element) => {
+    // Sideways first, in a bracket wider than the screen.
+    const across = el.closest('.tree-scroll');
+    if (across) {
+      const outer = across.getBoundingClientRect();
+      const inner = el.getBoundingClientRect();
+      if (inner.left < outer.left || inner.right > outer.right) {
+        across.scrollBy({ left: inner.left - outer.left - (outer.width - inner.width) / 2, behavior: 'smooth' });
+      }
+    }
     const box = el.getBoundingClientRect();
-    const top = (document.querySelector('.topbar')?.getBoundingClientRect().bottom ?? 0) + 8;
+    // The top bar scrolls away with the page, so it only counts while it's on screen.
+    const top = Math.max(0, document.querySelector('.topbar')?.getBoundingClientRect().bottom ?? 0) + 8;
     const bottom = card.getBoundingClientRect().top - 8;
     if (box.top >= top && box.bottom <= bottom) return;
     // Put it in the middle of the space above the card (its top, if it's tall).
