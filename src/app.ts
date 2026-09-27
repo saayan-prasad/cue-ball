@@ -13,7 +13,7 @@ import { playersPage } from './pages/players';
 import { reportsPage } from './pages/reports';
 import { requestLeaguePage } from './pages/requestLeague';
 import { tournamentPage } from './pages/tournament';
-import { lastLeague, leagueHref, rememberLeague } from './paths';
+import { forgetLeague, lastLeague, leagueHref, rememberLeague } from './paths';
 import { isLeagueRoute, parseRoute, type LeagueRouteName, type Route, type TopRouteName } from './router';
 import type { Store } from './store/store';
 import { h, replaceChildren } from './ui/dom';
@@ -198,6 +198,7 @@ export function startApp(root: HTMLElement, backend: Backend): void {
     if (!ctx) {
       // An old link or a mistyped code: ask again, rather than open an empty league.
       if (remembered === code) rememberLeague(null);
+      forgetLeague(code);
       drawNav(route, backend.accounts, undefined);
       render(landingPage(backend, { missing: code }));
       return;

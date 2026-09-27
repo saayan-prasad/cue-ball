@@ -22,7 +22,38 @@ export function rememberLeague(code: string | null): void {
   try {
     if (code) localStorage.setItem(LAST_LEAGUE, code);
     else localStorage.removeItem(LAST_LEAGUE);
+    if (code) saveRecent([code, ...recentLeagues().filter((c) => c !== code)]);
   } catch {
     // Private browsing can refuse storage: the league code is just asked again.
   }
+}
+
+// The leagues this phone has opened, newest first, shown on the code page.
+const RECENT = 'cue-ball:recent-leagues';
+const MAX_RECENT = 8;
+
+export function recentLeagues(): string[] {
+  try {
+    const saved = JSON.parse(localStorage.getItem(RECENT) ?? 'null') as unknown;
+    if (Array.isArray(saved)) return saved.filter((c): c is string => typeof c === 'string');
+    // Phones from before the list was kept still know their last league.
+    const last = lastLeague();
+    return last ? [last] : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Takes a league off this phone's list (and stops opening it by itself). */
+export function forgetLeague(code: string): void {
+  try {
+    saveRecent(recentLeagues().filter((c) => c !== code));
+    if (lastLeague() === code) localStorage.removeItem(LAST_LEAGUE);
+  } catch {
+    // nothing kept, so nothing to forget
+  }
+}
+
+function saveRecent(codes: string[]): void {
+  localStorage.setItem(RECENT, JSON.stringify(codes.slice(0, MAX_RECENT)));
 }

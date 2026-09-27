@@ -2,8 +2,8 @@ import { chooseTutorial } from '../tour/choose';
 import { EXAMPLE_CODE, PRACTICE_CODE } from '../example';
 import type { TopPageFactory } from '../app';
 import { cleanCode, codeProblem } from '../backend';
-import { goToLeague } from '../paths';
-import { h } from '../ui/dom';
+import { forgetLeague, goToLeague, leagueHref, recentLeagues } from '../paths';
+import { h, replaceChildren } from '../ui/dom';
 
 /** Asks for a league's code and opens that league. There is no list of leagues. */
 export const landingPage: TopPageFactory = (backend, { missing }) => {
@@ -40,11 +40,51 @@ export const landingPage: TopPageFactory = (backend, { missing }) => {
     }
   };
 
+  // Leagues this phone has opened before, one tap away.
+  const recent = h('div', { class: 'recent-leagues' });
+  const heading = h('h1');
+  const drawRecent = () => {
+    const codes = recentLeagues();
+    heading.textContent = codes.length > 0 ? 'Or enter a league code' : 'Enter your league code';
+    replaceChildren(
+      recent,
+      codes.length > 0 && [
+        h('h2', null, 'Your leagues'),
+        h(
+          'ul',
+          { class: 'recent-list' },
+          codes.map((code) =>
+            h(
+              'li',
+              null,
+              h('a', { class: 'button', href: leagueHref(code) }, code),
+              h(
+                'button',
+                {
+                  class: 'link forget',
+                  title: `Take ${code} off this list`,
+                  'aria-label': `Take ${code} off this list`,
+                  onclick: () => {
+                    forgetLeague(code);
+                    drawRecent();
+                  },
+                },
+                '✕',
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  };
+  drawRecent();
+
   return {
     el: h(
       'section',
       { class: 'landing' },
-      h('h1', null, 'Enter your league code'),
+      recent,
+      heading,
       h('p', { class: 'muted' }, 'It’s on the screen where you play, or ask whoever runs your league.'),
       h('form', { class: 'row', onsubmit: submit }, input, button),
       error,
