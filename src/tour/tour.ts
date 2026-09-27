@@ -14,6 +14,11 @@ export interface Step {
   done?: () => boolean | Promise<boolean>;
   /** Does the step for them, for anyone who'd rather watch. */
   doIt?: () => Promise<void>;
+  /**
+   * Something the tutorial shows happening by itself, started with the step;
+   * `done` says when it has finished. There's nothing for the person to do.
+   */
+  auto?: () => Promise<void>;
   /** Runs when the step begins, for example to note how things were. */
   start?: () => void | Promise<void>;
 }
@@ -156,6 +161,10 @@ export function runTour(title: string, steps: Step[]): void {
     await step.start?.();
     if (finished || index !== to) return;
     draw(step, false);
+    if (step.auto) {
+      busy = true;
+      step.auto().catch(console.error).finally(() => (busy = false));
+    }
     // Pages redraw as things change, so keep finding the target, and keep
     // checking whether the person has done what the step asks.
     const look = async () => {
@@ -187,7 +196,8 @@ export function runTour(title: string, steps: Step[]): void {
       h(
         'div',
         { class: 'row tour-actions' },
-        waiting && h('span', { class: 'muted small' }, 'Your turn, or…'),
+        waiting && step.auto && h('span', { class: 'muted small' }, 'Playing…'),
+        waiting && !step.auto && h('span', { class: 'muted small' }, 'Your turn, or…'),
         waiting &&
           step.doIt &&
           h(

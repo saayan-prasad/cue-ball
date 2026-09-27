@@ -6,7 +6,7 @@ import { leagueHref } from '../paths';
 import { createPlayer, findByName } from '../players';
 import { createTournament, defaultName, everyone, type Tournament } from '../tournament';
 import { practiceStore } from './practice';
-import { buttonLabelled, runTour, waitFor, type Step } from './tour';
+import { buttonLabelled, runTour, tourRunning, waitFor, type Step } from './tour';
 
 const league = (path = '') => leagueHref(PRACTICE_CODE, path);
 
@@ -114,13 +114,16 @@ export function runTutorial(): void {
     },
     {
       target: '.tree',
-      text: 'We won’t make you tap every game. Play the rest yourself, or tap Do it for me to finish them all.',
+      text: 'On a real night you tap each winner as their game finishes. To save time, the tutorial is playing the rest of the games for you: watch the bracket fill in.',
       done: async () => {
         const t = await current();
         return !!t && champion(resolve(t.bracket)) !== undefined;
       },
-      doIt: async () => {
+      auto: async () => {
         for (let i = 0; i < 100; i++) {
+          // One game at a time, slowly enough to see the bracket fill in.
+          await new Promise((resolve) => setTimeout(resolve, 200));
+          if (!tourRunning()) return; // skipped
           const t = await current();
           if (!t) return;
           const ready = firstReady(t);
