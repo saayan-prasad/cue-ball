@@ -258,7 +258,7 @@ function practiceNotice(): HTMLElement {
 
 /** At the bottom of every page: a button for the theme, with light or dark inside it. */
 function themeSwitch(): HTMLElement {
-  return h('button', { onclick: () => chooseTheme() }, 'Theme');
+  return h('button', { onclick: () => chooseTheme() }, 'Change theme');
 }
 
 function renderNav(
