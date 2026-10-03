@@ -6,6 +6,7 @@ import { leagueHref } from '../paths';
 import { createPlayer, findByName } from '../players';
 import { createTournament, defaultName, everyone, type Tournament } from '../tournament';
 import { practiceStore } from './practice';
+import { showTap } from './tapDemo';
 import { buttonLabelled, runTour, tourRunning, waitFor, type Step } from './tour';
 
 const league = (path = '') => leagueHref(PRACTICE_CODE, path);
@@ -114,26 +115,41 @@ export function runTutorial(): void {
     },
     {
       target: '.tree',
-      text: 'On a real night you tap each winner as their game finishes. To save time, the tutorial is playing the rest of the games for you: watch the bracket fill in.',
+      text: 'On a real night, tap a player’s name to choose who won each game as it finishes. Here’s one, then the tutorial skips to the end of the tournament.',
       done: async () => {
         const t = await current();
         return !!t && champion(resolve(t.bracket)) !== undefined;
       },
       auto: async () => {
-        for (let i = 0; i < 100; i++) {
-          // One game at a time, slowly enough to see the bracket fill in.
-          await new Promise((resolve) => setTimeout(resolve, 200));
-          if (!tourRunning()) return; // skipped
-          const t = await current();
-          if (!t) return;
-          const ready = firstReady(t);
-          if (!ready) return;
-          const [a, b] = ready.players as [string, string];
-          await store.updateTournament(t.id, (latest) => ({
-            ...latest,
-            bracket: recordResult(latest.bracket, ready.match.id, Math.random() < 0.5 ? a : b),
-          }));
+        const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+        await pause(500);
+        // One game, shown being tapped (see tapDemo.ts).
+        const slot = document.querySelector<HTMLElement>('.match.state-ready .pick-winner');
+        const match = slot?.closest<HTMLElement>('.match');
+        const matchId = match?.dataset.match;
+        // The tapped name's place in its game: the top or bottom player.
+        const seat = slot && match ? [...match.querySelectorAll('.slot')].indexOf(slot) : 0;
+        if (slot) await showTap(slot);
+        if (!tourRunning()) return; // skipped
+        const t = await current();
+        const ready = t && [...resolve(t.bracket).values()].find((v) => v.match.id === matchId && v.state === 'ready');
+        if (ready) {
+          const winner = ready.players[seat] ?? ready.players[0]!;
+          await changeIt((latest) => ({ ...latest, bracket: recordResult(latest.bracket, ready.match.id, winner) }));
+          await pause(700);
         }
+        if (!tourRunning()) return;
+        // Then everything else at once.
+        await changeIt((latest) => {
+          let bracket = latest.bracket;
+          for (let i = 0; i < 200; i++) {
+            const next = [...resolve(bracket).values()].find((v) => v.state === 'ready');
+            if (!next) break;
+            const [a, b] = next.players as [string, string];
+            bracket = recordResult(bracket, next.match.id, Math.random() < 0.5 ? a : b);
+          }
+          return { ...latest, bracket };
+        });
       },
     },
     {
