@@ -1335,3 +1335,13 @@ body.tour-on {
   color: var(--muted);
   font-size: 0.85rem;
 }
+
+/* Shrinking a wide bracket to see all of it (src/ui/zoom.ts). */
+
+.tree-scroll.zoomed-out {
+  overflow: hidden;
+}
+
+.tree-scroll.zoomed-out .tree {
+  transform-origin: top left;
+}

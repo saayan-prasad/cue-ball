@@ -1,3 +1,4 @@
+import { bracketZoom } from '../ui/zoom';
 import { chooseTutorial } from '../tour/choose';
 import { goToLeague, leagueHref } from '../paths';
 import { canEdit } from '../account';
@@ -301,6 +302,13 @@ export const tournamentPage: PageFactory = ({ store, accounts, league }, { id })
     }
   };
 
+  // Whether the bracket is shrunk to fit the screen, kept as the page redraws.
+  let wholeBracket = false;
+  let fitBracket = () => {};
+  // Turning the phone changes how much fits.
+  const onResize = () => fitBracket();
+  window.addEventListener('resize', onResize);
+
   const render = () => {
     if (!tournament) {
       replaceChildren(el, h('h1', null, 'Tournament not found'), h('a', { href: leagueHref(league.code) }, 'Back to the tournaments'));
@@ -320,6 +328,14 @@ export const tournamentPage: PageFactory = ({ store, accounts, league }, { id })
     const names = new Map(players.map((p) => [p.id, p.name]));
     const final = standings(resolve(t.bracket));
     const editable = canEdit(account) && !t.locked;
+    const bracket = bracketView(t, {
+      names,
+      onPick: editable ? pick : undefined,
+      onUndo: editable ? undo : undefined,
+      canUndo: (view) => canUndo(t.bracket, view.match.id),
+    });
+    const zoom = bracketZoom(bracket, wholeBracket, (whole) => (wholeBracket = whole));
+    fitBracket = zoom.fit;
     replaceChildren(
       el,
       h(
@@ -335,6 +351,7 @@ export const tournamentPage: PageFactory = ({ store, accounts, league }, { id })
         h('h1', null, t.name),
         t.locked && h('span', { class: 'badge' }, '🔒 Locked'),
         h('span', { class: 'spacer' }),
+        zoom.button,
         h('button', { onclick: share }, 'Share'),
         h('a', { class: 'button', href: leagueHref(league.code, `t/${t.id}/display`) }, 'Big screen'),
       ),
@@ -342,12 +359,7 @@ export const tournamentPage: PageFactory = ({ store, accounts, league }, { id })
       final && lockPanel(t),
       !final && editable && h('p', { class: 'muted' }, "When a game finishes, tap the winner's name."),
       !final && editable && tools(t),
-      bracketView(t, {
-        names,
-        onPick: editable ? pick : undefined,
-        onUndo: editable ? undo : undefined,
-        canUndo: (view) => canUndo(t.bracket, view.match.id),
-      }),
+      bracket,
       // Tucked away, so it takes a deliberate tap to even see it.
       editable &&
         h(
@@ -361,6 +373,7 @@ export const tournamentPage: PageFactory = ({ store, accounts, league }, { id })
           ),
         ),
     );
+    zoom.fit();
   };
 
   const stops = [
@@ -368,7 +381,13 @@ export const tournamentPage: PageFactory = ({ store, accounts, league }, { id })
     store.watchPlayers((latest) => ((players = latest), render())),
     store.watchTournament(id, (latest) => ((tournament = latest), render())),
   ];
-  return { el, dispose: () => stops.forEach((stop) => stop()) };
+  return {
+    el,
+    dispose: () => {
+      stops.forEach((stop) => stop());
+      window.removeEventListener('resize', onResize);
+    },
+  };
 };
 
 function standingsCard(list: { place: number; players: PlayerId[] }[], names: Map<PlayerId, string>): HTMLElement {
