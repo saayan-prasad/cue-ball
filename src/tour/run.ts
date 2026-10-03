@@ -1,12 +1,12 @@
 import { addToLosers, addToWinners } from '../bracket/late';
-import { champion, recordResult, resolve, stillIn, withdraw } from '../bracket/resolve';
+import { recordResult, resolve, stillIn, withdraw } from '../bracket/resolve';
 import { PRACTICE_CODE } from '../example';
 import { finish } from '../lock';
 import { leagueHref } from '../paths';
 import { createPlayer, findByName } from '../players';
 import { createTournament, defaultName, everyone, type Tournament } from '../tournament';
 import { practiceStore } from './practice';
-import { buttonLabelled, runTour, tourRunning, waitFor, type Step } from './tour';
+import { buttonLabelled, runTour, waitFor, type Step } from './tour';
 
 const league = (path = '') => leagueHref(PRACTICE_CODE, path);
 
@@ -27,6 +27,17 @@ export function runTutorial(): void {
   // the buttons, so no dialogs flash up and get answered by themselves.
   const changeIt = async (update: (t: Tournament) => Tournament) => {
     if (tid) await store.updateTournament(tid, update);
+  };
+  /** Every game still to play, decided at random. */
+  const playRest = (t: Tournament): Tournament => {
+    let bracket = t.bracket;
+    for (let i = 0; i < 200; i++) {
+      const next = [...resolve(bracket).values()].find((v) => v.state === 'ready');
+      if (!next) break;
+      const [a, b] = next.players as [string, string];
+      bracket = recordResult(bracket, next.match.id, Math.random() < 0.5 ? a : b);
+    }
+    return { ...t, bracket };
   };
   const firstReady = (t: Tournament) => [...resolve(t.bracket).values()].find((v) => v.state === 'ready');
 
@@ -113,32 +124,10 @@ export function runTutorial(): void {
         }),
     },
     {
-      target: '.tree',
-      text: 'On a real night, tap a player’s name to choose who won each game as it finishes. To save time, the tutorial skips to the end of the tournament.',
-      done: async () => {
-        const t = await current();
-        return !!t && champion(resolve(t.bracket)) !== undefined;
-      },
-      auto: async () => {
-        // Long enough to read the step first.
-        await new Promise((resolve) => setTimeout(resolve, 2500));
-        if (!tourRunning()) return; // skipped
-        // Every remaining game at once.
-        await changeIt((latest) => {
-          let bracket = latest.bracket;
-          for (let i = 0; i < 200; i++) {
-            const next = [...resolve(bracket).values()].find((v) => v.state === 'ready');
-            if (!next) break;
-            const [a, b] = next.players as [string, string];
-            bracket = recordResult(bracket, next.match.id, Math.random() < 0.5 ? a : b);
-          }
-          return { ...latest, bracket };
-        });
-      },
-    },
-    {
       target: () => buttonLabelled('Finish and lock'),
-      text: 'It’s over! When everyone agrees the results are right, tap Finish and lock: it then counts for ratings and can’t be changed by accident (it can be unlocked for 24 hours). Big screen shows the bracket on a TV at the venue, and Share gives a link and QR code for everyone’s phones.',
+      // Skips the rest of the games: tapping a name to choose a winner needs no tutorial.
+      start: () => changeIt(playRest),
+      text: 'Skipping to the end of the tournament: it’s over! When everyone agrees the results are right, tap Finish and lock: it then counts for ratings and can’t be changed by accident (it can be unlocked for 24 hours). Big screen shows the bracket on a TV at the venue, and Share gives a link and QR code for everyone’s phones.',
       done: async () => !!(await current())?.locked,
       doIt: () => changeIt((t) => finish(t)),
     },
