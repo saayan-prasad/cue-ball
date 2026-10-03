@@ -351,9 +351,14 @@ export const tournamentPage: PageFactory = ({ store, accounts, league }, { id })
         h('h1', null, t.name),
         t.locked && h('span', { class: 'badge' }, '🔒 Locked'),
         h('span', { class: 'spacer' }),
-        zoom.button,
-        h('button', { onclick: share }, 'Share'),
-        h('a', { class: 'button', href: leagueHref(league.code, `t/${t.id}/display`) }, 'Big screen'),
+        // Kept together, so on a phone they wrap onto one line of their own.
+        h(
+          'div',
+          { class: 'tournament-actions' },
+          zoom.button,
+          h('button', { onclick: share }, 'Share'),
+          h('a', { class: 'button', href: leagueHref(league.code, `t/${t.id}/display`) }, 'Big screen'),
+        ),
       ),
       final && standingsCard(final, names),
       final && lockPanel(t),
