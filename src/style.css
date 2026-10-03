@@ -1330,35 +1330,3 @@ body.tour-on {
   color: var(--muted);
   font-size: 0.85rem;
 }
-
-/* The tutorial's pretend tap (src/tour/tapDemo.ts): a ring that shrinks onto the spot, then fades. */
-.tour-tap {
-  position: fixed;
-  z-index: 60;
-  width: 2.6rem;
-  height: 2.6rem;
-  margin: -1.3rem 0 0 -1.3rem;
-  border-radius: 50%;
-  border: 3px solid var(--accent);
-  background: color-mix(in srgb, var(--accent) 25%, transparent);
-  pointer-events: none;
-  animation: tour-tap 0.9s ease-out forwards;
-}
-
-@keyframes tour-tap {
-  0% {
-    transform: scale(1.8);
-    opacity: 0;
-  }
-  35% {
-    transform: scale(1);
-    opacity: 1;
-  }
-  55% {
-    transform: scale(0.8);
-  }
-  100% {
-    transform: scale(1);
-    opacity: 0;
-  }
-}
