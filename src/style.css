@@ -519,7 +519,7 @@ select {
 .toast {
   position: fixed;
   left: 50%;
-  bottom: 1.5rem;
+  bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px));
   transform: translateX(-50%);
   max-width: 90vw;
   padding: 0.7rem 1.1rem;
@@ -1211,7 +1211,12 @@ body.big-screen .footer {
 .tour {
   position: fixed;
   left: 50%;
-  bottom: 0.75rem;
+  /*
+   * Clear of the phone's own buttons and bars: the safe area where the phone
+   * reports one, plus --tour-cover, the part of the screen a browser toolbar
+   * hides (set from tour.ts).
+   */
+  bottom: calc(1rem + env(safe-area-inset-bottom, 0px) + var(--tour-cover, 0px));
   transform: translateX(-50%);
   width: min(30rem, calc(100vw - 1rem));
   z-index: 50;

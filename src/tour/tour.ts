@@ -83,6 +83,18 @@ export function runTour(title: string, steps: Step[]): void {
   window.addEventListener('scroll', placeSoon, true);
   window.addEventListener('resize', placeSoon);
 
+  // Some phone browsers draw their toolbar over the bottom of the page: keep
+  // the card above whatever part of the screen is really visible.
+  const viewport = window.visualViewport;
+  const clearToolbar = () => {
+    if (!viewport) return;
+    const hidden = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop);
+    card.style.setProperty('--tour-cover', `${Math.round(hidden)}px`);
+  };
+  viewport?.addEventListener('resize', clearToolbar);
+  viewport?.addEventListener('scroll', clearToolbar);
+  clearToolbar();
+
   /** Scrolls once, only if the target is hidden: off screen, or behind the card. */
   const bringIntoView = (el: Element) => {
     // Sideways first, in a bracket wider than the screen.
@@ -133,6 +145,8 @@ export function runTour(title: string, steps: Step[]): void {
     cancelAnimationFrame(frame);
     window.removeEventListener('scroll', placeSoon, true);
     window.removeEventListener('resize', placeSoon);
+    viewport?.removeEventListener('resize', clearToolbar);
+    viewport?.removeEventListener('scroll', clearToolbar);
     spot.remove();
     card.remove();
     document.body.classList.remove('tour-on');
