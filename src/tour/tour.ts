@@ -172,6 +172,9 @@ export function runTour(title: string, steps: Step[]): void {
       point(find(step));
       if (step.done && !busy && (await step.done())) {
         clearInterval(timer);
+        // Done by moving to another page (such as starting a tournament): the
+        // next step's target is already on screen, so go straight to it.
+        if (!pointed?.isConnected) return void show(to + 1);
         draw(step, true);
         setTimeout(() => index === to && void show(to + 1), DONE_FOR);
       }
