@@ -1,4 +1,5 @@
 import { EXAMPLE_CODE } from '../example';
+import { exampleStore } from './example';
 import { leagueHref } from '../paths';
 import { runTour, type Step } from './tour';
 
@@ -11,6 +12,8 @@ const findText = (selector: string, text: RegExp) =>
 
 /** The tutorial for people who follow a league: where to look, nothing to change. */
 export function followTutorial(): void {
+  // As it was, so the tournament it shows is there.
+  exampleStore()?.reset();
   const steps: Step[] = [
     {
       go: '#/choose',

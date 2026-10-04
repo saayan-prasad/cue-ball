@@ -1,21 +1,21 @@
 import { addToLosers, addToWinners } from '../bracket/late';
 import { recordResult, resolve, stillIn, withdraw } from '../bracket/resolve';
-import { PRACTICE_CODE } from '../example';
+import { EXAMPLE_CODE } from '../example';
 import { finish } from '../lock';
 import { leagueHref } from '../paths';
 import { createPlayer, findByName } from '../players';
 import { createTournament, defaultName, everyone, type Tournament } from '../tournament';
-import { practiceStore } from './practice';
+import { exampleStore } from './example';
 import { buttonLabelled, runTour, waitFor, type Step } from './tour';
 
-const league = (path = '') => leagueHref(PRACTICE_CODE, path);
+const league = (path = '') => leagueHref(EXAMPLE_CODE, path);
 
 /**
- * The tutorial for running a league, in the practice league: the person does
+ * The tutorial for running a league, in the example league: the person does
  * each thing themselves, or taps "Do it for me".
  */
 export function runTutorial(): void {
-  const store = practiceStore();
+  const store = exampleStore();
   if (!store) return;
   store.reset();
 
@@ -23,7 +23,7 @@ export function runTutorial(): void {
   let tid = '';
   let before = 0;
   const current = async (): Promise<Tournament | undefined> => (tid ? store.tournament(tid) : undefined);
-  // Do it for me changes the practice league directly rather than pressing
+  // Do it for me changes the example league directly rather than pressing
   // the buttons, so no dialogs flash up and get answered by themselves.
   const changeIt = async (update: (t: Tournament) => Tournament) => {
     if (tid) await store.updateTournament(tid, update);
@@ -45,7 +45,7 @@ export function runTutorial(): void {
     {
       go: league('players'),
       target: '.add-player',
-      text: 'This is a practice league, a copy of the example where you can try anything: nothing is saved. Let’s run a whole tournament. First, the players: type a name and press Add player. You can add several at once with commas, like: Sam, Toni',
+      text: 'This is the example league, where you can try anything: nothing is saved. Let’s run a whole tournament. First, the players: type a name and press Add player. You can add several at once with commas, like: Sam, Toni',
       start: async () => void (before = (await store.players()).length),
       done: async () => (await store.players()).length > before,
       doIt: async () => {
@@ -134,7 +134,7 @@ export function runTutorial(): void {
     {
       go: '#/choose',
       target: '.request-league',
-      text: 'That’s it! To run a real league, request a league code here, and the app’s owner will set it up. The practice league stays here for you to play with, until you reload the page.',
+      text: 'That’s it! To run a real league, request a league code here, and the app’s owner will set it up. The example league is here for you to play with, until you reload the page.',
     },
   ];
   runTour('Running a league', steps);

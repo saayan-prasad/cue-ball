@@ -1,9 +1,9 @@
 import { startTheme } from './ui/theme';
 import { startApp } from './app';
 import type { Backend } from './backend';
-import { PracticeStore, withExample } from './example';
+import { ExampleStore, withExample } from './example';
 import { welcomeOnce } from './tour/choose';
-import { setPractice } from './tour/practice';
+import { setExampleStore } from './tour/example';
 import { APP_NAME } from './config';
 import { LocalBackend } from './store/localBackend';
 import './style.css';
@@ -29,10 +29,10 @@ startTheme();
 const root = document.querySelector<HTMLDivElement>('#app')!;
 backend().then(
   (chosen) => {
-    // The tutorial for running a league starts the practice league afresh.
-    const practice = new PracticeStore();
-    setPractice(practice);
-    startApp(root, withExample(chosen, practice));
+    // The tutorials start the example league afresh.
+    const example = new ExampleStore();
+    setExampleStore(example);
+    startApp(root, withExample(chosen, example));
     welcomeOnce();
   },
   (error) => {

@@ -107,7 +107,7 @@ service cloud.firestore {
     match /groups/{group} {
       allow get: if true;
       allow list: if isOwner();
-      // "example" and "practice" are leagues built into the site.
+      // "example" is the league built into the site ("practice" was briefly another).
       allow create: if isOwner() && stampedNow() && group.matches('^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$')
         && !(group in ['example', 'practice']);
       allow update: if isOwner() && stampedNow();

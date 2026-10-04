@@ -1,5 +1,5 @@
 import { chooseTutorial } from '../tour/choose';
-import { EXAMPLE_CODE, PRACTICE_CODE } from '../example';
+import { EXAMPLE_CODE } from '../example';
 import type { TopPageFactory } from '../app';
 import { cleanCode, codeProblem } from '../backend';
 import { forgetLeague, goToLeague, leagueHref, recentLeagues } from '../paths';
@@ -89,14 +89,18 @@ export const landingPage: TopPageFactory = (backend, { missing }) => {
       h('form', { class: 'row', onsubmit: submit }, input, button),
       error,
       h('p', { class: 'muted' }, 'New here? ', h('button', { class: 'inline-link', onclick: () => chooseTutorial() }, 'Take a tutorial'), '.'),
-      h('p', { class: 'muted' }, 'Just looking? ', h('a', { href: `#/g/${EXAMPLE_CODE}` }, 'Explore the example league'), '.'),
       h(
         'p',
         { class: 'muted' },
-        'Thinking of running one? ',
-        h('a', { href: `#/g/${PRACTICE_CODE}` }, 'Practise in a copy of it'),
-        ', where nothing is saved, and ',
-        h('a', { class: 'request-league', href: '#/request' }, 'request a league code'),
+        'Just looking? ',
+        h('a', { href: `#/g/${EXAMPLE_CODE}` }, 'Explore the example league'),
+        ' and try anything: nothing is saved.',
+      ),
+      h(
+        'p',
+        { class: 'muted' },
+        'Want to run a league? ',
+        h('a', { class: 'request-league', href: '#/request' }, 'Request a league code'),
         '.',
       ),
       backend.accounts.current().role === 'owner' &&

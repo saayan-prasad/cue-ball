@@ -22,8 +22,8 @@ Pick who's playing, get a random draw, and tap the winner's name after each game
   page. Solarized light until a phone picks another. Each phone remembers its own; colours are in `src/style.css`, names in `src/ui/theme.ts`.
 - **Live on every phone**, for any number of leagues, each opened by its own code.
 - **Report a problem** from any page, read only by the owner.
-- **Tutorials** for following a league and for running one, an **example league** to look
-  around, and a **practice league** to try everything in.
+- **Tutorials** for following a league and for running one, and an **example league** where
+  anyone can try everything.
 - **Request a league** from the code page; the owner approves it in one tap.
 
 ## How to use it
@@ -39,21 +39,20 @@ Pick who's playing, get a random draw, and tap the winner's name after each game
 Match numbers help people find their game: a spot not decided yet says where its player
 comes from, such as "Winner of match 3" or "Loser of match 6".
 
-## Tutorials, the example and practising
+## Tutorials and the example league
 
 The first time someone opens the app, it asks whether they'd like a tutorial: one for
 **following a league** (where to look) or one for **running a league** (doing it). They can say
 no, or skip at any step. **Take a tutorial** on the code page and **How does this work?** on
 every tournament page bring it back.
 
-- **The example league** (`#/g/example`) is a made-up league anyone can look around, where
-  nothing can be changed. It's part of the site (`src/example/league.json`, made by
-  `npm run make:example`), so it costs no Firebase reads.
-- **The practice league** (`#/g/practice`) is a copy of the example where everything works,
-  but nothing is saved: reloading the page starts it again. The tutorial for running a league
-  plays a whole tournament there: adding players, starting, recording and undoing results,
-  late players, withdrawals, and finishing. Each step can be done by the person or with
-  **Do it for me**, and the remaining games can be played automatically.
+- **The example league** (`#/g/example`) is a made-up league where anyone can try everything,
+  as if they ran it, but nothing is saved: reloading the page starts it again. It's part of
+  the site (`src/example/league.json`, made by `npm run make:example`), so it costs no
+  Firebase reads.
+- **The tutorials** start it afresh and use it. The one for running a league starts a
+  tournament there and goes through recording a result, late players, withdrawals and
+  finishing; each step can be done by the person or with **Do it for me**.
 
 ## Leagues, signing in and saving
 

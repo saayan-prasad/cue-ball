@@ -6,10 +6,8 @@ import type { Store } from './store/store';
 /** A league using the app, known by its code, such as tuesday-league. */
 export interface League {
   code: string;
-  /** The example league anyone can look around, where nothing can be changed. */
+  /** The example league: anyone can try anything there, and nothing is saved. */
   example?: true;
-  /** A copy of the example to practise on: everything works, nothing is saved. */
-  practice?: true;
   /**
    * The hidden email of the league's Firebase user, whose password is the league
    * key. Without one, only the owner can change the league's results.

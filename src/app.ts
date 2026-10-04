@@ -205,13 +205,12 @@ export function startApp(root: HTMLElement, backend: Backend): void {
     }
     if (tab && tab.league !== code) closeTab();
     if (route.name === 'tournament' || route.name === 'display') openTab(ctx, route.params.id);
-    // Looking at the example or practising shouldn't replace the phone's own league.
-    if (!ctx.league.example && !ctx.league.practice) rememberLeague(code);
+    // Looking around the example shouldn't replace the phone's own league.
+    if (!ctx.league.example) rememberLeague(code);
     drawNav(route, ctx.accounts, code);
     watchRole(ctx.accounts);
     const page = leaguePages[route.name](ctx, route.params);
     if (ctx.league.example && route.name !== 'display') page.el.prepend(exampleNotice());
-    if (ctx.league.practice && route.name !== 'display') page.el.prepend(practiceNotice());
     render(page);
   };
 
@@ -237,7 +236,7 @@ function exampleNotice(): HTMLElement {
   return h(
     'p',
     { class: 'example-notice' },
-    'This is an example league with made-up players. Look around: nothing here can be changed. ',
+    'This is an example league with made-up players. Try anything you like: nothing is saved, and reloading the page starts it again. ',
     h('a', { href: '#/choose' }, 'Enter your own league code'),
   );
 }
@@ -246,15 +245,6 @@ interface Tab {
   league: string;
   id: string;
   name: string;
-}
-
-function practiceNotice(): HTMLElement {
-  return h(
-    'p',
-    { class: 'example-notice' },
-    'This is a practice league: try anything you like. Nothing is saved, and reloading the page starts it again. ',
-    h('a', { href: '#/choose' }, 'Enter your own league code'),
-  );
 }
 
 /** At the bottom of every page: a button for the theme, with light or dark inside it. */
