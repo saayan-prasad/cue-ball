@@ -1248,14 +1248,6 @@ body.big-screen .footer {
   font-weight: 600;
 }
 
-/*
- * Room below the page during a tutorial, so anything (even the buttons at the
- * very bottom) can scroll up above the card. It's below everything, so adding
- * it doesn't move what's on screen.
- */
-body.tour-on {
-  padding-bottom: 12rem;
-}
 
 .tour-spot {
   position: fixed;

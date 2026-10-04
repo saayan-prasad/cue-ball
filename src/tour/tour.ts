@@ -149,6 +149,7 @@ export function runTour(title: string, steps: Step[]): void {
     viewport?.removeEventListener('scroll', clearToolbar);
     spot.remove();
     card.remove();
+    document.body.style.paddingBottom = '';
     document.body.classList.remove('tour-on');
     stopCurrent = undefined;
   };
@@ -231,20 +232,13 @@ export function runTour(title: string, steps: Step[]): void {
         !waiting && !didIt && h('button', { class: 'primary', onclick: () => void show(index + 1) }, last ? 'Finish' : 'Next'),
       ),
     );
+    // Room below the page as tall as the card, so anything (even the buttons
+    // at the very bottom) can scroll up above it. It's below everything, so
+    // it doesn't move what's on screen.
+    document.body.style.paddingBottom = `${card.offsetHeight + 32}px`;
   };
 
   void show(0);
-}
-
-/** Waits until `find` finds something, for up to a few seconds. */
-export async function waitFor<T>(find: () => T | null | undefined, ms = 4000): Promise<T> {
-  const until = Date.now() + ms;
-  for (;;) {
-    const found = find();
-    if (found) return found;
-    if (Date.now() > until) throw new Error('The tutorial couldn’t find what it was looking for.');
-    await new Promise((resolve) => setTimeout(resolve, 100));
-  }
 }
 
 /** The first button or link whose text starts with `label`. */

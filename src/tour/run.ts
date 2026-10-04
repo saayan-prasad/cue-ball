@@ -3,10 +3,10 @@ import { recordResult, resolve, stillIn, withdraw } from '../bracket/resolve';
 import { EXAMPLE_CODE } from '../example';
 import { finish } from '../lock';
 import { leagueHref } from '../paths';
-import { createPlayer, findByName } from '../players';
+import { createPlayer, createPlayers, findByName } from '../players';
 import { createTournament, defaultName, everyone, type Tournament } from '../tournament';
 import { exampleStore } from './example';
-import { buttonLabelled, runTour, waitFor, type Step } from './tour';
+import { buttonLabelled, runTour, type Step } from './tour';
 
 const league = (path = '') => leagueHref(EXAMPLE_CODE, path);
 
@@ -49,9 +49,9 @@ export function runTutorial(): void {
       start: async () => void (before = (await store.players()).length),
       done: async () => (await store.players()).length > before,
       doIt: async () => {
-        const form = await waitFor(() => document.querySelector<HTMLFormElement>('.add-player'));
-        form.querySelector('input')!.value = 'Sam, Toni';
-        form.requestSubmit();
+        // Straight into the league, not through the box, so a phone's keyboard doesn't open.
+        const { created } = createPlayers(await store.players(), 'Sam, Toni');
+        for (const player of created) await store.savePlayer(player);
       },
     },
     {
