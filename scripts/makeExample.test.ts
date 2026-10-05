@@ -10,6 +10,8 @@ import type { ExampleData } from '../src/example';
 import { finish } from '../src/lock';
 import type { Player } from '../src/players';
 import { everyone, shuffled, type Tournament } from '../src/tournament';
+import { layoutTree } from '../src/ui/treeLayout';
+import type { MatchView } from '../src/bracket/resolve';
 
 let seed = 4242;
 const random = () => {
@@ -61,7 +63,11 @@ it('makes the example league', () => {
         if (added) t = { ...t, lateLosers: added.lateLosers, bracket: added.bracket };
       }
       if (game === leaving) t = { ...t, bracket: withdraw(t.bracket, stillIn(t.bracket, everyone(t))[0]) };
-      const ready = [...resolve(t.bracket).values()].filter((v) => v.state === 'ready');
+      const views = [...resolve(t.bracket).values()];
+      // In the live one, the top-left game stays unplayed: it's the first thing
+      // people see, so they can try recording a winner straight away.
+      const topLeft = last ? topLeftGame(views) : undefined;
+      const ready = views.filter((v) => v.state === 'ready' && v !== topLeft);
       if (ready.length === 0) break;
       const match = ready[Math.floor(random() * ready.length)];
       const [a, b] = match.players as [string, string];
@@ -79,3 +85,11 @@ it('makes the example league', () => {
   writeFileSync('src/example/league.json', JSON.stringify(data) + '\n');
   expect(tournaments.filter((t) => t.locked)).toHaveLength(WEEKS - 1);
 });
+
+/** The winners bracket's game drawn in the top-left corner (as bracketView lays it out). */
+function topLeftGame(views: MatchView[]): MatchView | undefined {
+  const winners = views.filter((v) => v.match.side === 'W');
+  const spots = layoutTree(winners.map((v) => v.match));
+  const first = (v: MatchView) => spots.get(v.match.id) ?? { column: Infinity, row: Infinity };
+  return [...winners].sort((a, b) => first(a).column - first(b).column || first(a).row - first(b).row)[0];
+}
