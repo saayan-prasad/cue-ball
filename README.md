@@ -17,6 +17,7 @@ Pick who's playing, get a random draw, and tap the winner's name after each game
   can be unlocked for 24 hours to fix a mistake; after that only the owner can unlock it.
 - **Ratings** ([Glicko-2](http://www.glicko.net/glicko/glicko2.pdf)) from every locked tournament.
 - **Big screen** view for a TV, a **share link and QR code**, and **backups**.
+- **Zoom** a bracket on a phone: pinch it, use − and +, or **Fit** to see all of it at once.
 - **Themes:** Grey, Warm grey, Solarized, Catppuccin, Gruvbox, Nord, Rosé Pine and Tokyo Night,
   each in light and dark or following the phone's setting, from **Change theme** at the bottom of every
   page. Solarized light until a phone picks another. Each phone remembers its own; colours are in `src/style.css`, names in `src/ui/theme.ts`.
