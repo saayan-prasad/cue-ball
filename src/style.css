@@ -1328,17 +1328,33 @@ body.big-screen .footer {
   font-size: 0.85rem;
 }
 
-/* Shrinking a wide bracket to see all of it (src/ui/zoom.ts). */
-
-.tree-scroll.zoomed-out {
-  overflow: hidden;
+/* Zooming a bracket (src/ui/zoom.ts): pinch, − and +, Fit. */
+.zoom-controls {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.3rem;
+  margin-bottom: 0.25rem;
 }
 
-.tree-scroll.zoomed-out .tree {
-  transform-origin: top left;
+.zoom-controls .zoom-button {
+  min-height: 2rem;
+  min-width: 2.25rem;
+  padding: 0.2rem 0.6rem;
+  font-size: 0.9rem;
 }
 
-/* Whole bracket, Share and Big screen: one group that never splits. */
+.zoom-level {
+  min-width: 3rem;
+  text-align: center;
+}
+
+/* Two fingers zoom the bracket, not the page; one finger still scrolls. */
+.tree-scroll {
+  touch-action: pan-x pan-y;
+}
+
+/* Share and Big screen: one group that never splits. */
 .tournament-actions {
   display: flex;
   flex-wrap: nowrap;

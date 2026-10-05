@@ -302,8 +302,8 @@ export const tournamentPage: PageFactory = ({ store, accounts, league }, { id })
     }
   };
 
-  // Whether the bracket is shrunk to fit the screen, kept as the page redraws.
-  let wholeBracket = false;
+  // How far the bracket is zoomed, kept as the page redraws.
+  let bracketZoomed: number | 'fit' = 1;
   let fitBracket = () => {};
   // Turning the phone changes how much fits.
   const onResize = () => fitBracket();
@@ -334,7 +334,7 @@ export const tournamentPage: PageFactory = ({ store, accounts, league }, { id })
       onUndo: editable ? undo : undefined,
       canUndo: (view) => canUndo(t.bracket, view.match.id),
     });
-    const zoom = bracketZoom(bracket, wholeBracket, (whole) => (wholeBracket = whole));
+    const zoom = bracketZoom(bracket, bracketZoomed, (zoomed) => (bracketZoomed = zoomed));
     fitBracket = zoom.fit;
     replaceChildren(
       el,
@@ -351,11 +351,10 @@ export const tournamentPage: PageFactory = ({ store, accounts, league }, { id })
         h('h1', null, t.name),
         t.locked && h('span', { class: 'badge' }, '🔒 Locked'),
         h('span', { class: 'spacer' }),
-        // Kept together, so on a phone they wrap onto one line of their own.
+        // Kept together, so on a phone they wrap onto a line of their own.
         h(
           'div',
           { class: 'tournament-actions' },
-          zoom.button,
           h('button', { onclick: share }, 'Share'),
           h('a', { class: 'button', href: leagueHref(league.code, `t/${t.id}/display`) }, 'Big screen'),
         ),
@@ -364,6 +363,7 @@ export const tournamentPage: PageFactory = ({ store, accounts, league }, { id })
       final && lockPanel(t),
       !final && editable && h('p', { class: 'muted' }, "When a game finishes, tap the winner's name."),
       !final && editable && tools(t),
+      zoom.controls,
       bracket,
       // Tucked away, so it takes a deliberate tap to even see it.
       editable &&

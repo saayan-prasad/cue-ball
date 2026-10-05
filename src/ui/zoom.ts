@@ -1,42 +1,122 @@
 import { h } from './dom';
 
+/** How far a bracket can be zoomed in. */
+const MOST = 2;
+/** The least it shrinks to, even for a huge bracket. */
+const LEAST = 0.25;
+/** How much each − or + press changes it. */
+const STEP = 1.25;
+
 /**
- * Shrinking a bracket to show all of it at once, for phones where it's wider
- * than the screen. Gives a button to put beside the bracket and `fit`, which
- * the page calls right after drawing (so the bracket never flashes full size).
- * `whole` says whether it starts shrunk; `onChange` hears when it's switched,
- * so the page can keep the choice when it redraws.
+ * Zooming a bracket: pinching it with two fingers (or Ctrl + scroll on a
+ * computer), − and + buttons, and Fit, which shows all of it at once. It
+ * uses CSS zoom, so names stay tappable and scrolling works at any size.
+ *
+ * Gives the controls to put above the bracket and `fit`, which the page calls
+ * right after drawing, so the bracket never flashes at the wrong size.
+ * `zoom` is where it starts (1 is full size, 'fit' the whole bracket);
+ * `onChange` hears each change, so the page can keep it as results come in.
  */
 export function bracketZoom(
   bracket: HTMLElement,
-  whole: boolean,
-  onChange: (whole: boolean) => void,
-): { button: HTMLElement; fit: () => void } {
-  const label = () => (whole ? 'Zoom in' : 'Whole bracket');
-  // Invisible until measured, still taking its place so nothing moves.
-  const button = h('button', { class: 'zoom-toggle', type: 'button', style: 'visibility: hidden' }, label());
+  zoom: number | 'fit',
+  onChange: (zoom: number | 'fit') => void,
+): { controls: HTMLElement; fit: () => void } {
+  const tree = () => bracket.querySelector<HTMLElement>('.tree');
+  const shown = h('span', { class: 'zoom-level muted small' });
+  const button = (label: string, title: string, onclick: () => void) =>
+    h('button', { type: 'button', class: 'zoom-button', title, 'aria-label': title, onclick }, label);
+  const controls = h(
+    'div',
+    { class: 'zoom-controls' },
+    button('−', 'Zoom out', () => set(current() / STEP)),
+    shown,
+    button('+', 'Zoom in', () => set(current() * STEP)),
+    button('Fit', 'Show the whole bracket', () => set('fit')),
+  );
 
-  const fit = () => {
-    const tree = bracket.querySelector<HTMLElement>('.tree');
-    if (!tree) return;
-    // Not on the page yet (its very first drawing): measure once it is.
-    if (!bracket.isConnected) return void requestAnimationFrame(() => bracket.isConnected && fit());
-    const room = bracket.clientWidth - 8;
-    const wide = tree.offsetWidth > room;
-    // Only offered when the bracket doesn't fit as it is; hidden without
-    // taking it out, so nothing beside it moves.
-    button.style.visibility = wide ? '' : 'hidden';
-    const scale = whole && wide ? room / tree.offsetWidth : 1;
-    tree.style.transform = scale < 1 ? `scale(${scale})` : '';
-    bracket.style.height = scale < 1 ? `${Math.ceil(tree.offsetHeight * scale) + 12}px` : '';
-    bracket.classList.toggle('zoomed-out', scale < 1);
-    button.textContent = label();
+  /** The zoom that shows the whole width. */
+  const fitting = () => {
+    const t = tree();
+    if (!t) return 1;
+    // Its full-size width, as bracketView drew it (measuring a zoomed element varies by browser).
+    const full = parseFloat(t.style.width) || t.offsetWidth;
+    return clamp((bracket.clientWidth - 8) / full);
+  };
+  const current = () => (zoom === 'fit' ? fitting() : zoom);
+
+  const apply = () => {
+    const t = tree();
+    if (!t) return;
+    const z = current();
+    t.style.setProperty('zoom', String(z));
+    shown.textContent = `${Math.round(z * 100)}%`;
   };
 
-  button.addEventListener('click', () => {
-    whole = !whole;
-    onChange(whole);
-    fit();
+  function set(next: number | 'fit', keep?: { x: number; y: number }) {
+    const t = tree();
+    if (!t) return;
+    const before = current();
+    zoom = next === 'fit' ? 'fit' : clamp(next);
+    const after = current();
+    // Keep the point at `keep` (on the screen) where it is.
+    if (keep && after !== before) {
+      const box = bracket.getBoundingClientRect();
+      const top = t.getBoundingClientRect().top;
+      const x = (bracket.scrollLeft + keep.x - box.left) / before;
+      const y = (keep.y - top) / before;
+      apply();
+      bracket.scrollLeft = x * after - (keep.x - box.left);
+      window.scrollBy(0, top + y * after - keep.y);
+    } else apply();
+    onChange(zoom);
+  }
+
+  // Pinching: two fingers on the bracket. One finger still scrolls as usual.
+  const fingers = new Map<number, { x: number; y: number }>();
+  let pinch: { distance: number; zoom: number } | undefined;
+  const spread = () => {
+    const [a, b] = [...fingers.values()];
+    return { distance: Math.hypot(a.x - b.x, a.y - b.y), middle: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } };
+  };
+  bracket.addEventListener('pointerdown', (e) => {
+    if (e.pointerType !== 'touch') return;
+    fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (fingers.size === 2) pinch = { distance: spread().distance, zoom: current() };
   });
-  return { button, fit };
+  bracket.addEventListener('pointermove', (e) => {
+    if (!fingers.has(e.pointerId)) return;
+    fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (!pinch || fingers.size !== 2) return;
+    const { distance, middle } = spread();
+    if (pinch.distance > 0) set(pinch.zoom * (distance / pinch.distance), middle);
+  });
+  const lift = (e: PointerEvent) => {
+    fingers.delete(e.pointerId);
+    if (fingers.size < 2) pinch = undefined;
+  };
+  bracket.addEventListener('pointerup', lift);
+  bracket.addEventListener('pointercancel', lift);
+  // A trackpad pinch, or Ctrl + scroll, on a computer.
+  bracket.addEventListener(
+    'wheel',
+    (e) => {
+      if (!e.ctrlKey) return;
+      e.preventDefault();
+      set(current() * Math.exp(-e.deltaY / 200), { x: e.clientX, y: e.clientY });
+    },
+    { passive: false },
+  );
+
+  const fit = () => {
+    if (!tree()) return;
+    // Not on the page yet (its very first drawing): once it is.
+    if (!bracket.isConnected) return void requestAnimationFrame(() => bracket.isConnected && apply());
+    apply();
+  };
+  return { controls, fit };
+}
+
+function clamp(zoom: number): number {
+  return Math.min(MOST, Math.max(LEAST, zoom));
 }
