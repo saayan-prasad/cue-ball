@@ -137,5 +137,6 @@ export function runTutorial(): void {
       text: 'That’s it! To run a real league, request a league code here, and the app’s owner will set it up. The example league is here for you to play with, until you reload the page.',
     },
   ];
-  runTour('Running a league', steps);
+  // Afterwards the example league is as it was, not left with the tutorial's tournament.
+  runTour('Running a league', steps, () => store.reset());
 }

@@ -43,7 +43,7 @@ export function stopTour(): void {
  * most once a step (only when the target is out of sight), and the spotlight
  * follows the target without animating, staying put while a page redraws.
  */
-export function runTour(title: string, steps: Step[]): void {
+export function runTour(title: string, steps: Step[], onLeave?: () => void): void {
   stopTour();
   let index = -1;
   let timer: ReturnType<typeof setInterval> | undefined;
@@ -132,9 +132,10 @@ export function runTour(title: string, steps: Step[]): void {
   const find = (step: Step) =>
     typeof step.target === 'function' ? step.target() : step.target ? document.querySelector(step.target) : null;
 
-  /** Finished or skipped: back to the code page. */
+  /** Finished or skipped: tidy up (`onLeave`), then back to the code page. */
   const leave = () => {
     end();
+    onLeave?.();
     if (location.hash !== HOME) location.hash = HOME;
   };
 

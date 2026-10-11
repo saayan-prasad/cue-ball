@@ -39,5 +39,5 @@ export function followTutorial(): void {
       text: 'If something looks wrong, tell the app’s owner here. That’s it! Enter your league’s code on the first page to get started, or keep looking around the example league.',
     },
   ];
-  runTour('Following a league', steps);
+  runTour('Following a league', steps, () => exampleStore()?.reset());
 }
