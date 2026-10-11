@@ -14,14 +14,8 @@
   box-sizing: border-box;
 }
 
-/*
- * The page may be drawn under a phone's own bars (viewport-fit=cover in
- * index.html: Chrome on Android does this once its toolbar scrolls away), so
- * keep clear of them: the bottom bar, and a notch at the sides.
- */
 body {
   margin: 0;
-  padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
 }
 
 a {
@@ -540,7 +534,7 @@ select {
 .toast {
   position: fixed;
   left: 50%;
-  bottom: calc(1.5rem + max(env(safe-area-inset-bottom, 0px), var(--phone-bar, 0px)));
+  bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px));
   transform: translateX(-50%);
   max-width: 90vw;
   padding: 0.7rem 1.1rem;
@@ -1241,7 +1235,7 @@ body.big-screen .footer {
    * reports one, plus --tour-cover, the part of the screen a browser toolbar
    * hides (set from tour.ts).
    */
-  bottom: calc(1rem + max(env(safe-area-inset-bottom, 0px), var(--phone-bar, 0px)) + var(--tour-cover, 0px));
+  bottom: calc(1rem + env(safe-area-inset-bottom, 0px) + var(--tour-cover, 0px));
   transform: translateX(-50%);
   width: min(30rem, calc(100vw - 1rem));
   z-index: 50;
@@ -1393,16 +1387,5 @@ body.big-screen .footer {
     padding: 0.35rem 0.7rem;
     font-size: 0.9rem;
     white-space: nowrap;
-  }
-}
-
-/*
- * On touchscreens, room for the phone's own bottom bar even when the browser
- * doesn't report it: Chrome on Android can draw the page under it once its
- * toolbar scrolls away. 48px is Android's three-button bar, the tallest.
- */
-@media (pointer: coarse) {
-  :root {
-    --phone-bar: 48px;
   }
 }
