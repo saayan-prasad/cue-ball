@@ -235,7 +235,7 @@ export function runTour(title: string, steps: Step[]): void {
     // Room below the page as tall as the card, so anything (even the buttons
     // at the very bottom) can scroll up above it. It's below everything, so
     // it doesn't move what's on screen.
-    document.body.style.paddingBottom = `calc(${card.offsetHeight + 32}px + env(safe-area-inset-bottom, 0px))`;
+    document.body.style.paddingBottom = `calc(${card.offsetHeight + 32}px + max(env(safe-area-inset-bottom, 0px), var(--phone-bar, 0px)))`;
   };
 
   void show(0);
