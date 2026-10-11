@@ -1,5 +1,7 @@
 /* The colours come from the theme: see Themes near the end. Mist is the light default. */
 :root {
+  /* Nothing may make the page wider than the screen (see .nav). */
+  overflow-x: clip;
   --radius: 10px;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   line-height: 1.4;
@@ -50,15 +52,28 @@ h2 {
 }
 
 .brand {
+  flex: none;
   color: inherit;
   font-weight: 700;
   font-size: 1.15rem;
   text-decoration: none;
 }
 
+/*
+ * On a narrow screen the links scroll sideways inside the bar: a bar wider
+ * than the screen would make the whole page wider, and phones then show
+ * things pinned to the bottom (such as a tutorial's card) partly off screen.
+ */
 .nav {
   display: flex;
   gap: 0.25rem;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.nav a {
+  flex: none;
 }
 
 .nav a {
@@ -1059,6 +1074,10 @@ body.big-screen .page {
 
   .nav a {
     padding: 0.3rem 0.55rem;
+  }
+
+  .nav a.tab {
+    max-width: 7.5rem;
   }
 
   .page {
