@@ -12,8 +12,14 @@
   box-sizing: border-box;
 }
 
+/*
+ * The page may be drawn under a phone's own bars (viewport-fit=cover in
+ * index.html: Chrome on Android does this once its toolbar scrolls away), so
+ * keep clear of them: the bottom bar, and a notch at the sides.
+ */
 body {
   margin: 0;
+  padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
 }
 
 a {
