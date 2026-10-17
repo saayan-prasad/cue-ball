@@ -37,4 +37,9 @@ describe('the example league', () => {
     expect(await backend.findLeague('noiret-pool')).toEqual(real);
     expect(backend.accountsFor(real).current().role).toBe('owner');
   });
+
+  it('is online when the site is, so it never says it is saved on this device only', () => {
+    expect(new ExampleStore(true).online).toBe(true);
+    expect(new ExampleStore().online).toBe(false);
+  });
 });

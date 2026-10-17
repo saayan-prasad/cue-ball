@@ -16,7 +16,8 @@ export function localKeys(league?: string) {
 
 /** Keeps everything in the browser's local storage, on this device only. */
 export class LocalStore implements Store {
-  readonly online = false;
+  /** False: what's saved here is on this device only. (The example league says otherwise; see ExampleStore.) */
+  readonly online: boolean = false;
   private listeners = new Map<string, Set<() => void>>();
 
   protected keys: ReturnType<typeof localKeys>;

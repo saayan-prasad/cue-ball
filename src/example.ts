@@ -20,8 +20,16 @@ export interface ExampleData {
  * saved. Reloading the page, or `reset`, starts it again.
  */
 export class ExampleStore extends LocalStore {
-  constructor() {
+  /**
+   * Like the rest of the site: on the real site, links to it work anywhere
+   * (opening the example as it was), and it doesn't say it's saved on this
+   * device only.
+   */
+  override readonly online: boolean;
+
+  constructor(online = false) {
     super(memoryStorage());
+    this.online = online;
     this.reset();
   }
 

@@ -32,7 +32,7 @@ backend().then(
     // The dev server comes with a league to try (left out of real builds).
     if (!online && import.meta.env.DEV) await (await import('./dev/testLeague')).addTestLeague(chosen);
     // The tutorials start the example league afresh.
-    const example = new ExampleStore();
+    const example = new ExampleStore(chosen.online);
     setExampleStore(example);
     startApp(root, withExample(chosen, example));
     welcomeOnce();
