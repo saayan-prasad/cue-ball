@@ -28,7 +28,9 @@ async function backend(): Promise<Backend> {
 startTheme();
 const root = document.querySelector<HTMLDivElement>('#app')!;
 backend().then(
-  (chosen) => {
+  async (chosen) => {
+    // The dev server comes with a league to try (left out of real builds).
+    if (!online && import.meta.env.DEV) await (await import('./dev/testLeague')).addTestLeague(chosen);
     // The tutorials start the example league afresh.
     const example = new ExampleStore();
     setExampleStore(example);
