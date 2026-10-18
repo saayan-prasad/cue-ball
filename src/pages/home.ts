@@ -4,7 +4,7 @@ import type { PageFactory } from '../app';
 import { backupFileName, makeBackup, parseBackup, restoreBackup } from '../backup';
 import { champion, resolve } from '../bracket/resolve';
 import type { Player } from '../players';
-import { everyone, type Tournament } from '../tournament';
+import { everyone, namedForItsDay, type Tournament } from '../tournament';
 import { confirmDialog, promptDialog } from '../ui/dialog';
 import { h, replaceChildren } from '../ui/dom';
 import { toast } from '../ui/toast';
@@ -19,7 +19,11 @@ export const homePage: PageFactory = ({ store, accounts, league }) => {
   const item = (t: Tournament) => {
     const winner = champion(resolve(t.bracket));
     const winnerName = winner && players.find((p) => p.id === winner)?.name;
-    const date = new Date(t.createdAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+    // The name already says the day, so then the time it started tells same-day ones apart.
+    const started = new Date(t.createdAt);
+    const date = namedForItsDay(t)
+      ? `started ${started.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}`
+      : started.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
     return h(
       'li',
       null,

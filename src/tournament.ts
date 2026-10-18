@@ -22,9 +22,14 @@ export interface Tournament {
   undo?: { label: string; players: PlayerId[]; lateLosers?: LateLoser[] };
 }
 
-/** A name like "Tuesday 10 December". */
+/** A name like "Tuesday, December 10, 2026", the year included so every year's are told apart. */
 export function defaultName(date = new Date()): string {
-  return date.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
+  return date.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+}
+
+/** Still called by the day it was started on, so its date needn't be shown again. */
+export function namedForItsDay(t: { name: string; createdAt: number }): boolean {
+  return t.name === defaultName(new Date(t.createdAt));
 }
 
 /** Fisher-Yates shuffle into a new array. */
