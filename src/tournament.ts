@@ -27,6 +27,17 @@ export function defaultName(date = new Date()): string {
   return date.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 }
 
+/**
+ * A tournament still being played that was started today, newest first: what
+ * someone starting one tonight most likely wants instead.
+ */
+export function startedToday<T extends { createdAt: number; locked?: boolean; deletedAt?: number }>(tournaments: T[], now = new Date()): T | undefined {
+  const today = now.toDateString();
+  return tournaments
+    .filter((t) => !t.locked && t.deletedAt === undefined && new Date(t.createdAt).toDateString() === today)
+    .sort((a, b) => b.createdAt - a.createdAt)[0];
+}
+
 /** Still called by the day it was started on, so its date needn't be shown again. */
 export function namedForItsDay(t: { name: string; createdAt: number }): boolean {
   return t.name === defaultName(new Date(t.createdAt));

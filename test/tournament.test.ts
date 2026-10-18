@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createTournament, defaultName, namedForItsDay, shuffled } from '../src/tournament';
+import { createTournament, defaultName, namedForItsDay, shuffled, startedToday } from '../src/tournament';
 
 describe('tournament', () => {
   it('shuffles without losing anyone', () => {
@@ -26,5 +26,21 @@ describe('defaultName', () => {
     expect(namedForItsDay({ name: defaultName(day), createdAt: day.getTime() })).toBe(true);
     expect(namedForItsDay({ name: 'Christmas special', createdAt: day.getTime() })).toBe(false);
     expect(namedForItsDay({ name: defaultName(day), createdAt: new Date(2027, 11, 11).getTime() })).toBe(false);
+  });
+});
+
+describe('startedToday', () => {
+  it('finds the newest of today’s tournaments still being played', () => {
+    const now = new Date(2026, 11, 11, 21, 0);
+    const at = (h: number, day = 11) => new Date(2026, 11, day, h).getTime();
+    const list = [
+      { id: 'yesterday', createdAt: at(20, 10) },
+      { id: 'locked', createdAt: at(20), locked: true },
+      { id: 'deleted', createdAt: at(20, 11), deletedAt: at(20) },
+      { id: 'early', createdAt: at(19) },
+      { id: 'late', createdAt: at(20) },
+    ];
+    expect(startedToday(list, now)?.id).toBe('late');
+    expect(startedToday(list.slice(0, 3), now)).toBeUndefined();
   });
 });

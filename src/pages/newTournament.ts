@@ -2,7 +2,8 @@ import { goToLeague, leagueHref } from '../paths';
 import { canEdit } from '../account';
 import type { PageFactory } from '../app';
 import { createPlayers, setHidden, sortByName, type Player, type PlayerId } from '../players';
-import { createTournament, defaultName } from '../tournament';
+import { createTournament, defaultName, everyone, startedToday } from '../tournament';
+import { choiceDialog } from '../ui/dialog';
 import { h, replaceChildren } from '../ui/dom';
 
 export const newTournamentPage: PageFactory = (ctx, params) => {
@@ -102,9 +103,34 @@ const startTournamentPage: PageFactory = ({ store, league }) => {
     }
   });
 
+  let starting = false;
   const submit = async (event: SubmitEvent) => {
     event.preventDefault();
-    if (chosen.size < 2) return;
+    if (chosen.size < 2 || starting) return;
+    starting = true;
+    try {
+      await startIt();
+    } finally {
+      starting = false;
+    }
+  };
+
+  const startIt = async () => {
+    // With everyone able to start one, two phones might each start tonight's.
+    const tonight = startedToday(await store.tournaments());
+    if (tonight) {
+      const answer = await choiceDialog({
+        title: 'There’s already a tournament in progress today',
+        message: `${tonight.name} · ${everyone(tonight).length} players. Open it instead?`,
+        list: true,
+        choices: [
+          { value: 'open', label: 'Open it' },
+          { value: 'start', label: 'Start another anyway' },
+        ],
+      });
+      if (answer === 'open') return goToLeague(league.code, `t/${tonight.id}`);
+      if (answer !== 'start') return;
+    }
     // Someone hidden is playing again, so they're back on the list.
     for (const player of players) {
       if (player.hidden && chosen.has(player.id)) await store.savePlayer(setHidden(player, false));
