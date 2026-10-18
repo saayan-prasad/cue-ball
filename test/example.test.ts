@@ -19,7 +19,7 @@ describe('the example league', () => {
     const backend = withExample(new LocalBackend(memoryStorage()));
     const example = (await backend.findLeague(EXAMPLE_CODE))!;
     expect(example.example).toBe(true);
-    expect(backend.accountsFor(example).current().role).toBe('keyholder');
+    expect(backend.accountsFor(example).current().role).toBe('member');
     expect(backend.accountsFor(example).signIn).toBeUndefined();
     const store = backend.store(example) as ExampleStore;
     const before = (await store.players()).length;

@@ -11,11 +11,11 @@ import type { Unsubscribe } from '../store/store';
  * Firebase user of its own, whose email nobody sees: whoever signs in as that
  * user runs that league.
  */
-export function roleOf(user: { uid: string; email: string | null } | null, keyEmail?: string): Role {
-  if (!user) return 'viewer';
-  if (user.uid === OWNER_UID) return 'owner';
-  if (keyEmail && user.email === keyEmail) return 'keyholder';
-  return 'viewer';
+/** `open`: a league anyone with the code can run (not restricted). */
+export function roleOf(user: { uid: string; email: string | null } | null, keyEmail?: string, open = false): Role {
+  if (user?.uid === OWNER_UID) return 'owner';
+  if (user && keyEmail && user.email === keyEmail) return 'keyholder';
+  return open ? 'member' : 'viewer';
 }
 
 /** Turns Firebase's error codes into something to tell a person. */
@@ -66,14 +66,17 @@ export class FirebaseAccounts implements Accounts {
     return this.watchRole(undefined, callback);
   }
 
-  /** Who is signed in as far as one league is concerned. A league without a league key has no league sign-in. */
-  forLeague(keyEmail: string | undefined): Accounts {
-    const key = keyEmail ?? '';
+  /**
+   * Who is signed in as far as one league is concerned. A league without a
+   * league key has no league sign-in; in an open one, everyone is a member.
+   */
+  forLeague(keyEmail: string | undefined, open = false): Accounts {
+    const key = `${keyEmail ?? ''}|${open}`;
     let view = this.views.get(key);
     if (!view) {
       view = {
-        current: () => ({ role: roleOf(this.user, keyEmail) }),
-        watch: (callback) => this.watchRole(keyEmail, callback),
+        current: () => ({ role: roleOf(this.user, keyEmail, open) }),
+        watch: (callback) => this.watchRole(keyEmail, callback, open),
         signIn: this.signInFor(keyEmail),
       };
       this.views.set(key, view);
@@ -81,8 +84,8 @@ export class FirebaseAccounts implements Accounts {
     return view;
   }
 
-  private watchRole(keyEmail: string | undefined, callback: (account: Account) => void): Unsubscribe {
-    const run = () => callback({ role: roleOf(this.user, keyEmail) });
+  private watchRole(keyEmail: string | undefined, callback: (account: Account) => void, open = false): Unsubscribe {
+    const run = () => callback({ role: roleOf(this.user, keyEmail, open) });
     this.watchers.add(run);
     run();
     return () => this.watchers.delete(run);

@@ -234,7 +234,9 @@ export const tournamentPage: PageFactory = ({ store, accounts, league }, { id })
         h('span', { class: 'muted' }, 'Lock it when everyone agrees the results are right.'),
       );
     }
-    if (!canUnlock(t, account)) return null;
+    if (!canUnlock(t, account)) {
+      return canEdit(account) ? h('p', { class: 'muted small' }, 'Spotted a mistake? The app’s owner can unlock it.') : null;
+    }
     const until = unlockableUntil(t);
     const note =
       account.role === 'owner'

@@ -41,11 +41,11 @@ export class ExampleStore extends LocalStore {
   }
 }
 
-/** In the example league everyone runs things, as with a league key. */
+/** In the example league everyone is a member, as in a real league. */
 const runsIt: Accounts = {
-  current: (): Account => ({ role: 'keyholder' }),
+  current: (): Account => ({ role: 'member' }),
   watch: (callback) => {
-    callback({ role: 'keyholder' });
+    callback({ role: 'member' });
     return () => {};
   },
 };

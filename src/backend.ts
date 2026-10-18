@@ -9,6 +9,12 @@ export interface League {
   /** The example league: anyone can try anything there, and nothing is saved. */
   example?: true;
   /**
+   * Only the league key (and the owner) can change it; everyone else can only
+   * look. Without it, as usual, anyone with the code runs the league. Set by
+   * hand in Firebase for now (`restricted: true` on the league's document).
+   */
+  restricted?: true;
+  /**
    * The hidden email of the league's Firebase user, whose password is the league
    * key. Without one, only the owner can change the league's results.
    */

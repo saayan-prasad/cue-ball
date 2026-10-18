@@ -281,7 +281,7 @@ function renderNav(
     // league with a league key. The owner signs in at #/account, which
     // nothing links to until they're signed in.
     accounts.signIn &&
-      (role !== 'viewer' || (isLeagueRoute(route.name) && accounts.signIn.withLeagueKey)) &&
+      (role === 'owner' || role === 'keyholder' || (isLeagueRoute(route.name) && accounts.signIn.withLeagueKey)) &&
       (isLeagueRoute(route.name) && league
         ? link(leagueHref(league, 'account'), signInLabel, route.name === 'leagueAccount')
         : link('#/account', signInLabel, route.name === 'account')),

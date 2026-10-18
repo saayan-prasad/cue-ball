@@ -24,12 +24,12 @@ function accountView(accounts: Accounts, done: () => void) {
         h('p', { class: 'muted' }, 'This copy of the app saves on this device only, so there is nothing to sign in to.'),
         lookAs && [
           h('h2', null, 'Look as'),
-          h('p', { class: 'muted' }, 'To try it, see it as someone who isn’t the owner: they can follow leagues, but not change them.'),
+          h('p', { class: 'muted' }, 'To try it, see it as someone who isn’t the owner: they can run their league, but not unlock a finished tournament or see Reports.'),
           h(
             'div',
             { class: 'segmented', role: 'group', 'aria-label': 'Look as' },
             h('button', { type: 'button', 'aria-pressed': String(accounts.current().role === 'owner'), onclick: () => (lookAs('owner'), draw()) }, 'Owner'),
-            h('button', { type: 'button', 'aria-pressed': String(accounts.current().role === 'viewer'), onclick: () => (lookAs('viewer'), draw()) }, 'Someone else'),
+            h('button', { type: 'button', 'aria-pressed': String(accounts.current().role === 'member'), onclick: () => (lookAs('member'), draw()) }, 'Someone else'),
           ),
         ],
       );
@@ -38,7 +38,7 @@ function accountView(accounts: Accounts, done: () => void) {
   }
   const render = () => {
     const role = accounts.current().role;
-    if (role === 'viewer') replaceChildren(el, ...signInForms(signIn, done));
+    if (role === 'viewer' || role === 'member') replaceChildren(el, ...signInForms(signIn, done));
     else replaceChildren(el, ...signedIn(signIn, role === 'owner'));
   };
   const stop = accounts.watch(render);

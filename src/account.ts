@@ -2,10 +2,13 @@ import type { KeyValueStorage } from './store/local';
 import type { Unsubscribe } from './store/store';
 
 /**
- * viewer: anyone with a link, can only look; league: whoever has the league key,
- * runs tournaments; owner: can also unlock finished tournaments at any time.
+ * viewer: can only look (in a restricted league, anyone without its key);
+ * member: anyone in an open league (the usual kind), who can do everything
+ * but unlock a finished tournament; keyholder: signed in with the league key,
+ * can also unlock a tournament for 24 hours after it's finished; owner: can do
+ * everything, everywhere.
  */
-export type Role = 'viewer' | 'keyholder' | 'owner';
+export type Role = 'viewer' | 'member' | 'keyholder' | 'owner';
 
 export interface Account {
   role: Role;
@@ -43,7 +46,7 @@ const LOOK_AS = 'cue-ball:look-as';
 
 /**
  * The browser-only version has no logins, so whoever has the device is the
- * owner, unless they choose to look at it as someone else (a viewer).
+ * owner, unless they choose to look at it as someone else (a member).
  */
 export class LocalAccounts implements Accounts {
   private watchers = new Set<(account: Account) => void>();
@@ -51,7 +54,7 @@ export class LocalAccounts implements Accounts {
   constructor(private storage: KeyValueStorage = localStorage) {}
 
   current(): Account {
-    return { role: this.storage.getItem(LOOK_AS) === 'viewer' ? 'viewer' : 'owner' };
+    return { role: this.storage.getItem(LOOK_AS) === 'member' ? 'member' : 'owner' };
   }
 
   watch(callback: (account: Account) => void): Unsubscribe {
@@ -61,7 +64,7 @@ export class LocalAccounts implements Accounts {
   }
 
   lookAs(role: Role): void {
-    if (role === 'viewer') this.storage.setItem(LOOK_AS, 'viewer');
+    if (role === 'member') this.storage.setItem(LOOK_AS, 'member');
     else this.storage.removeItem(LOOK_AS);
     for (const watcher of this.watchers) watcher(this.current());
   }

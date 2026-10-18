@@ -29,7 +29,11 @@ export class FirebaseBackend implements Backend {
     const snapshot = await getDoc(doc(this.db, 'groups', code));
     if (!snapshot.exists()) return undefined;
     const keyEmail = snapshot.get('keyEmail');
-    return typeof keyEmail === 'string' && keyEmail ? { code, keyEmail } : { code };
+    return {
+      code,
+      ...(typeof keyEmail === 'string' && keyEmail ? { keyEmail } : {}),
+      ...(snapshot.get('restricted') === true ? { restricted: true as const } : {}),
+    };
   }
 
   async createLeague(code: string, venue: string): Promise<League> {
@@ -51,6 +55,6 @@ export class FirebaseBackend implements Backend {
   }
 
   accountsFor(league: League): Accounts {
-    return this.accounts.forLeague(league.keyEmail);
+    return this.accounts.forLeague(league.keyEmail, !league.restricted);
   }
 }

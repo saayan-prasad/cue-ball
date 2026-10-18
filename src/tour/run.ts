@@ -127,7 +127,7 @@ export function runTutorial(): void {
       target: () => buttonLabelled('Finish and lock'),
       // Skips the rest of the games: tapping a name to choose a winner needs no tutorial.
       start: () => changeIt(playRest),
-      text: 'Skipping to the end of the tournament: it’s over! When everyone agrees the results are right, tap Finish and lock: it then counts for ratings and can’t be changed by accident (it can be unlocked for 24 hours). Big screen shows the bracket on a TV at the venue, and Share gives a link and QR code for everyone’s phones.',
+      text: 'Skipping to the end of the tournament: it’s over! When everyone agrees the results are right, tap Finish and lock: it then counts for ratings and can’t be changed by accident (if something’s wrong, the app’s owner can unlock it). Big screen shows the bracket on a TV at the venue, and Share gives a link and QR code for everyone’s phones.',
       done: async () => !!(await current())?.locked,
       doIt: () => changeIt((t) => finish(t)),
     },

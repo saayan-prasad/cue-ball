@@ -12,6 +12,14 @@ describe('roleOf', () => {
     expect(roleOf({ uid: 'x', email: 'someone@example.com' }, KEY_EMAIL)).toBe('viewer');
   });
 
+  it('makes everyone else a member of an open league, but only a viewer of a restricted one', () => {
+    expect(roleOf(null, undefined, true)).toBe('member');
+    expect(roleOf({ uid: 'x', email: 'someone@example.com' }, KEY_EMAIL, true)).toBe('member');
+    expect(roleOf({ uid: 'x', email: KEY_EMAIL }, KEY_EMAIL, true)).toBe('keyholder');
+    expect(roleOf({ uid: OWNER_UID, email: 'me@example.com' }, undefined, true)).toBe('owner');
+    expect(roleOf(null, KEY_EMAIL, false)).toBe('viewer');
+  });
+
   it('has no league role for a league without a league key', () => {
     expect(roleOf({ uid: 'x', email: KEY_EMAIL })).toBe('viewer');
     expect(roleOf({ uid: 'x', email: KEY_EMAIL }, 'league2@cueball-tuesdays.web.app')).toBe('viewer');

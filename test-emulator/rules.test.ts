@@ -18,10 +18,12 @@ beforeAll(async () => {
 afterAll(() => env.cleanup());
 beforeEach(async () => {
   await env.clearFirestore();
-  // The league in these tests has a league key; another league doesn't.
+  // The league in most of these tests is restricted, with a league key;
+  // another restricted one has no key; "open-league" is the usual, open kind.
   await env.withSecurityRulesDisabled(async (ctx) => {
-    await setDoc(doc(ctx.firestore(), 'groups', 'tuesdays'), { venue: 'Noiret', keyEmail: KEY_EMAIL });
-    await setDoc(doc(ctx.firestore(), 'groups', 'keyless'), { venue: 'Elsewhere' });
+    await setDoc(doc(ctx.firestore(), 'groups', 'tuesdays'), { venue: 'Noiret', keyEmail: KEY_EMAIL, restricted: true });
+    await setDoc(doc(ctx.firestore(), 'groups', 'keyless'), { venue: 'Elsewhere', restricted: true });
+    await setDoc(doc(ctx.firestore(), 'groups', 'open-league'), { venue: 'The Corner Bar' });
   });
 });
 
@@ -63,6 +65,36 @@ describe('players and tournaments', () => {
   it('must carry the server’s time and their own id', async () => {
     await assertFails(setDoc(tournamentRef(league()), tournament({ updatedAt: Timestamp.fromMillis(0) })));
     await assertFails(setDoc(tournamentRef(league()), tournament({ id: 'other' })));
+  });
+});
+
+describe('an open league', () => {
+  const openTournament = (db: Db, id = 't1') => doc(db, 'groups', 'open-league', 'tournaments', id);
+  const openPlayer = (db: Db, id = 'p1') => doc(db, 'groups', 'open-league', 'players', id);
+  const before = (extra: object) =>
+    env.withSecurityRulesDisabled((ctx) => setDoc(openTournament(ctx.firestore()), { ...tournament(extra), updatedAt: Timestamp.now() }));
+
+  it('can be run by anyone with its code, signed in or not', async () => {
+    await assertSucceeds(setDoc(openPlayer(viewer()), { id: 'p1', name: 'Ann', updatedAt: serverTimestamp() }));
+    await assertSucceeds(setDoc(openTournament(viewer()), tournament()));
+    await assertSucceeds(setDoc(openTournament(stranger(), 't2'), tournament({ id: 't2' })));
+    await assertFails(setDoc(openTournament(viewer(), 't3'), tournament({ id: 'other' })));
+  });
+
+  it('lets anyone lock a tournament, but only the owner unlock it or change it once locked', async () => {
+    await before({});
+    await assertSucceeds(setDoc(openTournament(viewer()), tournament({ locked: true, finishedAt: Date.now() })));
+    await assertFails(setDoc(openTournament(viewer()), tournament({ locked: false, finishedAt: Date.now() })));
+    await assertFails(setDoc(openTournament(viewer()), tournament({ locked: true, name: 'Changed', finishedAt: Date.now() })));
+    await assertSucceeds(setDoc(openTournament(owner()), tournament({ locked: false })));
+  });
+
+  it('can’t be renamed, deleted for good or listed by anyone but the owner', async () => {
+    await before({ deletedAt: Date.now() - HOUR });
+    await assertFails(deleteDoc(openTournament(viewer())));
+    await assertFails(deleteDoc(openPlayer(viewer())));
+    await assertFails(setDoc(doc(viewer(), 'groups', 'open-league'), { venue: 'Elsewhere', updatedAt: serverTimestamp() }));
+    await assertFails(setDoc(doc(viewer(), 'groups', 'open-league'), { venue: 'The Corner Bar', restricted: false, updatedAt: serverTimestamp() }));
   });
 });
 

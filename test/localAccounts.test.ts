@@ -9,9 +9,9 @@ describe('LocalAccounts', () => {
     const seen: Role[] = [];
     accounts.watch((a) => seen.push(a.role));
     expect(accounts.current().role).toBe('owner');
-    accounts.lookAs('viewer');
-    expect(new LocalAccounts(storage).current().role).toBe('viewer'); // remembered
+    accounts.lookAs('member');
+    expect(new LocalAccounts(storage).current().role).toBe('member'); // remembered
     accounts.lookAs('owner');
-    expect(seen).toEqual(['owner', 'viewer', 'owner']);
+    expect(seen).toEqual(['owner', 'member', 'owner']);
   });
 });

@@ -25,6 +25,7 @@ describe('locking', () => {
     expect(canUnlock(t, league, UNLOCK_WINDOW)).toBe(false);
     expect(canUnlock(t, owner, UNLOCK_WINDOW * 30)).toBe(true);
     expect(canUnlock(t, viewer, 0)).toBe(false);
+    expect(canUnlock(t, { role: 'member' }, 0)).toBe(false); // only the owner (or a league key) unlocks
     expect(() => unlock(t, league, UNLOCK_WINDOW + 1)).toThrow();
     expect(unlock(t, league, 5).locked).toBe(false);
   });
