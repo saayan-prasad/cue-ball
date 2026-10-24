@@ -58,6 +58,24 @@ export function runTour(title: string, steps: Step[], onLeave?: () => void): voi
   document.body.append(spot, card);
   document.body.classList.add('tour-on');
 
+  // The tutorial's pages shouldn't stay in the phone's Back history (Back after
+  // it would lead into the example league). Each page visited during it is
+  // marked with how many pages in it is, so leaving can step back over them all.
+  const tourId = Math.random().toString(36).slice(2);
+  const depthHere = (): number | undefined => {
+    const mark = (history.state as { cueBallTour?: { id: string; depth: number } } | null)?.cueBallTour;
+    return mark?.id === tourId ? mark.depth : undefined;
+  };
+  const markDepth = (depth: number) => history.replaceState({ ...(history.state ?? {}), cueBallTour: { id: tourId, depth } }, '');
+  let depth = 0;
+  markDepth(0);
+  const onPageChange = () => {
+    const known = depthHere();
+    if (known === undefined) markDepth(++depth);
+    else depth = known;
+  };
+  window.addEventListener('hashchange', onPageChange);
+
   /** Where the spotlight is: around the target, or nowhere (the whole page dimmed). */
   const place = () => {
     const el = pointed?.isConnected ? pointed : null;
@@ -132,11 +150,21 @@ export function runTour(title: string, steps: Step[], onLeave?: () => void): voi
   const find = (step: Step) =>
     typeof step.target === 'function' ? step.target() : step.target ? document.querySelector(step.target) : null;
 
-  /** Finished or skipped: tidy up (`onLeave`), then back to the code page. */
+  /**
+   * Finished or skipped: tidy up (`onLeave`), step Back over the tutorial's
+   * pages to where it started, then go to the code page.
+   */
   const leave = () => {
+    const back = depthHere() ?? 0;
     end();
     onLeave?.();
-    if (location.hash !== HOME) location.hash = HOME;
+    const home = () => {
+      if (location.hash !== HOME) location.hash = HOME;
+    };
+    if (back > 0) {
+      window.addEventListener('popstate', home, { once: true });
+      history.go(-back);
+    } else home();
   };
 
   const end = () => {
@@ -146,6 +174,7 @@ export function runTour(title: string, steps: Step[], onLeave?: () => void): voi
     cancelAnimationFrame(frame);
     window.removeEventListener('scroll', placeSoon, true);
     window.removeEventListener('resize', placeSoon);
+    window.removeEventListener('hashchange', onPageChange);
     viewport?.removeEventListener('resize', clearToolbar);
     viewport?.removeEventListener('scroll', clearToolbar);
     spot.remove();
