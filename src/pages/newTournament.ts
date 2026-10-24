@@ -115,22 +115,33 @@ const startTournamentPage: PageFactory = ({ store, league }) => {
     }
   };
 
-  const startIt = async () => {
-    // With everyone able to start one, two phones might each start tonight's.
+  // With everyone able to start one, two phones might each start tonight's.
+  // Asked as soon as the page opens, and again at Start only about one started
+  // since then.
+  let alreadyAsked = false;
+  let seenAt = Date.now();
+  const offerTonights = async (onlyNewer: boolean): Promise<boolean> => {
     const tonight = startedToday(await store.tournaments());
-    if (tonight) {
-      const answer = await choiceDialog({
-        title: 'There’s already a tournament in progress today',
-        message: `${tonight.name} · ${everyone(tonight).length} players. Open it instead?`,
-        list: true,
-        choices: [
-          { value: 'open', label: 'Open it' },
-          { value: 'start', label: 'Start another anyway' },
-        ],
-      });
-      if (answer === 'open') return goToLeague(league.code, `t/${tonight.id}`);
-      if (answer !== 'start') return;
-    }
+    if (!tonight || (onlyNewer && tonight.createdAt < seenAt)) return true;
+    const answer = await choiceDialog({
+      title: 'There’s already a tournament in progress today',
+      message: `${tonight.name} · ${everyone(tonight).length} players. Open it instead?`,
+      list: true,
+      choices: [
+        { value: 'open', label: 'Open it' },
+        { value: 'start', label: 'Start another anyway' },
+      ],
+    });
+    seenAt = Date.now();
+    if (answer === 'start') return true;
+    if (answer === 'open') goToLeague(league.code, `t/${tonight.id}`);
+    else if (!onlyNewer) goToLeague(league.code);
+    return false;
+  };
+  void offerTonights(false).then(() => (alreadyAsked = true));
+
+  const startIt = async () => {
+    if (!(await offerTonights(alreadyAsked))) return;
     // Someone hidden is playing again, so they're back on the list.
     for (const player of players) {
       if (player.hidden && chosen.has(player.id)) await store.savePlayer(setHidden(player, false));
