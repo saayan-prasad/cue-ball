@@ -123,7 +123,7 @@ describe('FirestoreStore', () => {
 
 describe('FirebaseBackend', () => {
   it('creates a league once, and finds it by its code', async () => {
-    const backend = new FirebaseBackend(ownerDb(), {} as FirebaseAccounts);
+    const backend = new FirebaseBackend(ownerDb(), {} as FirebaseAccounts, memoryStorage());
     const code = `league-${Date.now()}`;
     expect(await backend.findLeague(code)).toBeUndefined();
     await backend.createLeague(code, 'Noiret Pool and Darts');

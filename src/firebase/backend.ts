@@ -2,6 +2,7 @@ import { doc, getDoc, runTransaction, serverTimestamp, type Firestore } from 'fi
 import type { Accounts } from '../account';
 import { CODE_TAKEN, codeProblem, isCode, type Backend, type League } from '../backend';
 import { FirestoreStore } from '../store/firestore';
+import type { KeyValueStorage } from '../store/local';
 import type { Store } from '../store/store';
 import type { Reports } from '../reports';
 import type { FirebaseAccounts } from './accounts';
@@ -16,9 +17,11 @@ export class FirebaseBackend implements Backend {
   readonly requests: LeagueRequests;
   private stores = new Map<string, Store>();
 
+  /** `storage` keeps each phone's copy of its leagues: the browser's, except in tests. */
   constructor(
     private db: Firestore,
     readonly accounts: FirebaseAccounts,
+    private storage: KeyValueStorage = localStorage,
   ) {
     this.reports = new FirestoreReports(db);
     this.requests = new FirestoreRequests(db);
@@ -50,7 +53,7 @@ export class FirebaseBackend implements Backend {
   store(league: League): Store {
     // One store per league, so its connection and copy are shared by every page.
     let store = this.stores.get(league.code);
-    if (!store) this.stores.set(league.code, (store = new FirestoreStore(this.db, league.code)));
+    if (!store) this.stores.set(league.code, (store = new FirestoreStore(this.db, league.code, this.storage)));
     return store;
   }
 
