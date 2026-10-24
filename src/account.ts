@@ -1,4 +1,3 @@
-import type { KeyValueStorage } from './store/local';
 import type { Unsubscribe } from './store/store';
 
 /**
@@ -35,38 +34,20 @@ export interface Accounts {
   watch(callback: (account: Account) => void): Unsubscribe;
   /** Missing where there are no logins. */
   readonly signIn?: SignIn;
-  /**
-   * For trying the browser-only version: see it as someone else would.
-   * Missing where there are real logins.
-   */
-  lookAs?(role: Role): void;
 }
-
-const LOOK_AS = 'cue-ball:look-as';
 
 /**
  * The browser-only version has no logins, so whoever has the device is the
- * owner, unless they choose to look at it as someone else (a member).
+ * owner.
  */
 export class LocalAccounts implements Accounts {
-  private watchers = new Set<(account: Account) => void>();
-
-  constructor(private storage: KeyValueStorage = localStorage) {}
-
   current(): Account {
-    return { role: this.storage.getItem(LOOK_AS) === 'member' ? 'member' : 'owner' };
+    return { role: 'owner' };
   }
 
   watch(callback: (account: Account) => void): Unsubscribe {
-    this.watchers.add(callback);
     callback(this.current());
-    return () => this.watchers.delete(callback);
-  }
-
-  lookAs(role: Role): void {
-    if (role === 'member') this.storage.setItem(LOOK_AS, 'member');
-    else this.storage.removeItem(LOOK_AS);
-    for (const watcher of this.watchers) watcher(this.current());
+    return () => {};
   }
 }
 

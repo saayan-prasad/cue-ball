@@ -67,8 +67,7 @@ phone sees the bracket update live.
   off); **Switch league** and **Cue Ball** at the top lead there. Nobody can list the leagues.
 - **Anyone** with a league's code or link can run it, without signing in: record and undo
   results, add, rename and withdraw players, start tournaments, and finish and lock them.
-  Only the owner can unlock a finished tournament. (The browser-only version, `npm run dev`,
-  has **Look as: Someone else** on its `#/account` page to see this.)
+  Only the owner can unlock a finished tournament.
 - **A restricted league** (none yet; set `restricted: true` on its document in Firestore) is
   only changed with its league key or by the owner; everyone else can only look. This is
   the start of a "secure" option for leagues that need it.

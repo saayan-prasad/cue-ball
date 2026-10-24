@@ -10,13 +10,12 @@ const LEAGUES = PREFIX + 'leagues';
 /** Everything in this browser. There are no logins, so whoever has the device is the owner. */
 export class LocalBackend implements Backend {
   readonly online = false;
-  readonly accounts: Accounts;
+  readonly accounts: Accounts = new LocalAccounts();
   readonly reports: Reports;
   readonly requests: LeagueRequests;
   private stores = new Map<string, Store>();
 
   constructor(private storage: KeyValueStorage = localStorage) {
-    this.accounts = new LocalAccounts(storage);
     this.reports = new LocalReports(storage);
     this.requests = new LocalRequests(storage);
   }
