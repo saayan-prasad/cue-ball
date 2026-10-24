@@ -6,6 +6,7 @@ import { champion, resolve } from '../bracket/resolve';
 import type { Player } from '../players';
 import { everyone, namedForItsDay, type Tournament } from '../tournament';
 import { confirmDialog, promptDialog } from '../ui/dialog';
+import { newTournament } from './newTournament';
 import { h, replaceChildren } from '../ui/dom';
 import { toast } from '../ui/toast';
 import { canRestore, expired, isDeleted, restore, RESTORE_WINDOW } from '../trash';
@@ -174,7 +175,20 @@ export const homePage: PageFactory = ({ store, accounts, league }) => {
         { class: 'row' },
         h('h1', null, 'Tournaments'),
         h('span', { class: 'spacer' }),
-        canEdit(accounts.current()) && h('a', { class: 'button primary', href: leagueHref(league.code, 'new') }, 'New tournament'),
+        canEdit(accounts.current()) &&
+          h(
+            'a',
+            {
+              class: 'button primary',
+              href: leagueHref(league.code, 'new'),
+              // The question about today's tournament comes before the page.
+              onclick: (event: MouseEvent) => {
+                event.preventDefault();
+                void newTournament(store, league.code);
+              },
+            },
+            'New tournament',
+          ),
       ),
       venue,
       list,

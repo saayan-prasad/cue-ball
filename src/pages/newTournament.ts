@@ -4,6 +4,7 @@ import type { PageFactory } from '../app';
 import { createPlayers, setHidden, sortByName, type Player, type PlayerId } from '../players';
 import { createTournament, defaultName, everyone, nameTaken, startedToday } from '../tournament';
 import { choiceDialog } from '../ui/dialog';
+import type { Store } from '../store/store';
 import { h, replaceChildren } from '../ui/dom';
 
 export const newTournamentPage: PageFactory = (ctx, params) => {
@@ -25,6 +26,38 @@ export const newTournamentPage: PageFactory = (ctx, params) => {
   }
   return startTournamentPage(ctx, params);
 };
+
+/** Set by New tournament once it has asked about today's tournament, so this page doesn't again. */
+let askedBeforeOpening = false;
+
+/**
+ * With everyone able to start one, two phones might each start tonight's: if
+ * a tournament started today (after `since`, if given) is in progress, offers
+ * to open it. 'start' when there's none or they want another anyway; 'open'
+ * when they've gone to it; null if they cancelled.
+ */
+export async function askAboutToday(store: Store, code: string, since?: number): Promise<'start' | 'open' | null> {
+  const tonight = startedToday(await store.tournaments());
+  if (!tonight || (since !== undefined && tonight.createdAt < since)) return 'start';
+  const answer = await choiceDialog({
+    title: 'There’s already a tournament in progress today',
+    message: `${tonight.name} · ${everyone(tonight).length} players. Open it instead?`,
+    list: true,
+    choices: [
+      { value: 'open', label: 'Open it' },
+      { value: 'start', label: 'Start another anyway' },
+    ],
+  });
+  if (answer === 'open') goToLeague(code, `t/${tonight.id}`);
+  return answer === 'open' || answer === 'start' ? answer : null;
+}
+
+/** New tournament's button: asks about today's tournament first, then opens the page. */
+export async function newTournament(store: Store, code: string): Promise<void> {
+  if ((await askAboutToday(store, code)) !== 'start') return;
+  askedBeforeOpening = true;
+  goToLeague(code, 'new');
+}
 
 const startTournamentPage: PageFactory = ({ store, league }) => {
   let players: Player[] = [];
@@ -117,30 +150,21 @@ const startTournamentPage: PageFactory = ({ store, league }) => {
     }
   };
 
-  // With everyone able to start one, two phones might each start tonight's.
-  // Asked as soon as the page opens, and again at Start only about one started
-  // since then.
-  let alreadyAsked = false;
+  // Asked again at Start only about a tournament started since the question
+  // (before this page opened, from New tournament, or here if the page was
+  // opened some other way, such as a link).
   let seenAt = Date.now();
   const offerTonights = async (onlyNewer: boolean): Promise<boolean> => {
-    const tonight = startedToday(await store.tournaments());
-    if (!tonight || (onlyNewer && tonight.createdAt < seenAt)) return true;
-    const answer = await choiceDialog({
-      title: 'There’s already a tournament in progress today',
-      message: `${tonight.name} · ${everyone(tonight).length} players. Open it instead?`,
-      list: true,
-      choices: [
-        { value: 'open', label: 'Open it' },
-        { value: 'start', label: 'Start another anyway' },
-      ],
-    });
+    const answer = await askAboutToday(store, league.code, onlyNewer ? seenAt : undefined);
     seenAt = Date.now();
     if (answer === 'start') return true;
-    if (answer === 'open') goToLeague(league.code, `t/${tonight.id}`);
-    else if (!onlyNewer) goToLeague(league.code);
+    if (answer === null && !onlyNewer) goToLeague(league.code);
     return false;
   };
-  void offerTonights(false).then(() => (alreadyAsked = true));
+  const askedFirst = askedBeforeOpening;
+  askedBeforeOpening = false;
+  let alreadyAsked = askedFirst;
+  if (!askedFirst) void offerTonights(false).then(() => (alreadyAsked = true));
 
   const startIt = async () => {
     if (!(await offerTonights(alreadyAsked))) return;
