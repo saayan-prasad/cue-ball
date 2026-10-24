@@ -2,7 +2,7 @@ import { goToLeague, leagueHref } from '../paths';
 import { canEdit } from '../account';
 import type { PageFactory } from '../app';
 import { createPlayers, setHidden, sortByName, type Player, type PlayerId } from '../players';
-import { createTournament, defaultName, everyone, startedToday } from '../tournament';
+import { createTournament, defaultName, everyone, nameTaken, startedToday } from '../tournament';
 import { choiceDialog } from '../ui/dialog';
 import { h, replaceChildren } from '../ui/dom';
 
@@ -37,6 +37,8 @@ const startTournamentPage: PageFactory = ({ store, league }) => {
   const start = h('button', { class: 'primary', type: 'submit' }, 'Start tournament');
   const newName = h('input', { type: 'text', placeholder: 'Someone new? (Ann, Bob, ...)', autocomplete: 'off', 'aria-label': 'New player name' });
   const error = h('p', { class: 'error', role: 'alert' });
+  const nameError = h('p', { class: 'error', role: 'alert' });
+  nameInput.addEventListener('input', () => (nameError.textContent = ''));
 
   const update = () => {
     count.textContent = `${chosen.size} chosen`;
@@ -142,11 +144,18 @@ const startTournamentPage: PageFactory = ({ store, league }) => {
 
   const startIt = async () => {
     if (!(await offerTonights(alreadyAsked))) return;
+    const name = nameInput.value.trim() || defaultName();
+    if (nameTaken(name, await store.tournaments())) {
+      nameError.textContent = `There’s already a tournament called “${name}”. Give this one another name.`;
+      nameInput.focus();
+      nameInput.select();
+      return;
+    }
     // Someone hidden is playing again, so they're back on the list.
     for (const player of players) {
       if (player.hidden && chosen.has(player.id)) await store.savePlayer(setHidden(player, false));
     }
-    const tournament = createTournament(nameInput.value, [...chosen]);
+    const tournament = createTournament(name, [...chosen]);
     await store.saveTournament(tournament);
     goToLeague(league.code, `t/${tournament.id}`);
   };
@@ -163,6 +172,7 @@ const startTournamentPage: PageFactory = ({ store, league }) => {
       h('h1', null, 'New tournament'),
       // The name and Start side by side, so Start is in sight without scrolling.
       h('div', { class: 'new-tournament-head' }, h('label', { class: 'field' }, h('span', null, 'Name'), nameInput), start),
+      nameError,
       h(
         'div',
         { class: 'row who' },

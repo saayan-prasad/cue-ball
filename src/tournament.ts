@@ -38,6 +38,15 @@ export function startedToday<T extends { createdAt: number; locked?: boolean; de
     .sort((a, b) => b.createdAt - a.createdAt)[0];
 }
 
+/**
+ * Whether a tournament (not deleted) already has this name, ignoring case and
+ * spaces at the ends, so every one in the list can be told apart.
+ */
+export function nameTaken(name: string, tournaments: { name: string; deletedAt?: number }[]): boolean {
+  const wanted = name.trim().toLocaleLowerCase();
+  return tournaments.some((t) => t.deletedAt === undefined && t.name.trim().toLocaleLowerCase() === wanted);
+}
+
 /** Still called by the day it was started on, so its date needn't be shown again. */
 export function namedForItsDay(t: { name: string; createdAt: number }): boolean {
   return t.name === defaultName(new Date(t.createdAt));

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createTournament, defaultName, namedForItsDay, shuffled, startedToday } from '../src/tournament';
+import { createTournament, defaultName, namedForItsDay, nameTaken, shuffled, startedToday } from '../src/tournament';
 
 describe('tournament', () => {
   it('shuffles without losing anyone', () => {
@@ -42,5 +42,14 @@ describe('startedToday', () => {
     ];
     expect(startedToday(list, now)?.id).toBe('late');
     expect(startedToday(list.slice(0, 3), now)).toBeUndefined();
+  });
+});
+
+describe('nameTaken', () => {
+  it('matches names whatever their case or surrounding spaces, but not deleted ones', () => {
+    const list = [{ name: 'Friday, December 11, 2026' }, { name: 'Old one', deletedAt: 1 }];
+    expect(nameTaken('  friday, december 11, 2026 ', list)).toBe(true);
+    expect(nameTaken('Friday, December 11, 2026 (late)', list)).toBe(false);
+    expect(nameTaken('Old one', list)).toBe(false);
   });
 });
