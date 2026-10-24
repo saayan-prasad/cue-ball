@@ -1,3 +1,4 @@
+import { OWNER_PAGE } from './config';
 /** Pages that belong to one league, under #/g/<code>. */
 export type LeagueRouteName = 'home' | 'players' | 'leagueAccount' | 'newTournament' | 'tournament' | 'display';
 /** Pages outside any league. */
@@ -14,7 +15,7 @@ const patterns: [RouteName, string][] = [
   ['landing', ''],
   // Always asks for a code, for switching to another league.
   ['choose', 'choose'],
-  ['account', 'account'],
+  ['account', OWNER_PAGE],
   ['newLeague', 'new-league'],
   ['reports', 'reports'],
   ['requestLeague', 'request'],

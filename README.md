@@ -71,7 +71,8 @@ phone sees the bracket update live.
 - **A restricted league** (none yet; set `restricted: true` on its document in Firestore) is
   only changed with its league key or by the owner; everyone else can only look. This is
   the start of a "secure" option for leagues that need it.
-- **The owner** signs in with an email and password at `<site>/#/account`. Nothing links
+- **The owner** signs in with an email and password at `<site>/#/backroom` (`OWNER_PAGE` in
+  `src/config.ts`). Nothing links
   there, so others don't see a sign-in (unless a league has a league key). Once signed
   in, **Owner** at the top leads back to it to sign out. The owner can do
   everything in every league: create leagues (**Create a new league** on the code page), set a

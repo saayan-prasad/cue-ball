@@ -1,7 +1,7 @@
 import { chooseTheme } from './ui/theme';
 import type { Accounts } from './account';
 import type { Backend, League } from './backend';
-import { APP_NAME } from './config';
+import { APP_NAME, OWNER_PAGE } from './config';
 import { accountPage, leagueAccountPage } from './pages/account';
 import { displayPage } from './pages/display';
 import { homePage } from './pages/home';
@@ -278,12 +278,12 @@ function renderNav(
     ],
     role === 'owner' && link('#/reports', openReports ? `Reports (${openReports})` : 'Reports', route.name === 'reports'),
     // Signing in is only offered where someone besides the owner can: in a
-    // league with a league key. The owner signs in at #/account, which
+    // league with a league key. The owner signs in at #/<OWNER_PAGE>, which
     // nothing links to until they're signed in.
     accounts.signIn &&
       (role === 'owner' || role === 'keyholder' || (isLeagueRoute(route.name) && accounts.signIn.withLeagueKey)) &&
       (isLeagueRoute(route.name) && league
         ? link(leagueHref(league, 'account'), signInLabel, route.name === 'leagueAccount')
-        : link('#/account', signInLabel, route.name === 'account')),
+        : link(`#/${OWNER_PAGE}`, signInLabel, route.name === 'account')),
   );
 }

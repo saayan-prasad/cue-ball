@@ -18,7 +18,8 @@ describe('parseRoute', () => {
     expect(parseRoute('')).toEqual({ name: 'landing', params: {} });
     expect(parseRoute('#/')).toEqual({ name: 'landing', params: {} });
     expect(parseRoute('#/choose')).toEqual({ name: 'choose', params: {} });
-    expect(parseRoute('#/account')).toEqual({ name: 'account', params: {} });
+    expect(parseRoute('#/backroom')).toEqual({ name: 'account', params: {} });
+    expect(parseRoute('#/account').name).toBe('notFound'); // the owner's page isn't at the obvious address
     expect(parseRoute('#/new-league')).toEqual({ name: 'newLeague', params: {} });
     expect(parseRoute('#/reports')).toEqual({ name: 'reports', params: {} });
     expect(parseRoute('#/new-league/noiret-pool')).toEqual({ name: 'newLeague', params: { code: 'noiret-pool' } });
