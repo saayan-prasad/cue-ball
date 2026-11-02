@@ -68,6 +68,59 @@ describe('players and tournaments', () => {
   });
 });
 
+describe('changing a player’s name', () => {
+  const DAY = 24 * HOUR;
+  const ref = (db: Db) => doc(db, 'groups', 'open-league', 'players', 'p1');
+  const entry = (name: string, until = Date.now()) => ({ name, until });
+  const save = (db: Db, name: unknown, pastNames?: object[], extra: object = {}) =>
+    setDoc(ref(db), { id: 'p1', name, hidden: false, ...(pastNames ? { pastNames } : {}), updatedAt: serverTimestamp(), ...extra });
+  const before = (name: string, pastNames?: object[]) =>
+    env.withSecurityRulesDisabled((ctx) =>
+      setDoc(ref(ctx.firestore()), { id: 'p1', name, hidden: false, ...(pastNames ? { pastNames } : {}), updatedAt: Timestamp.now() }),
+    );
+
+  it('must keep the old name', async () => {
+    await before('Ann');
+    await assertFails(save(viewer(), 'Rude'));
+    await assertFails(save(viewer(), 'Rude', [entry('Someone')]));
+    await assertFails(save(viewer(), 'Rude', [entry('Ann', Date.now() - 15 * DAY)]));
+    await assertFails(save(viewer(), '', [entry('Ann')]));
+    await assertSucceeds(save(viewer(), 'Annie', [entry('Ann')]));
+  });
+
+  it('can’t wipe or edit the earlier names', async () => {
+    const past = [entry('A', Date.now() - DAY), entry('B')];
+    await before('C', past);
+    await assertFails(save(viewer(), 'C'));
+    await assertFails(save(viewer(), 'C', [past[1]]));
+    await assertFails(save(viewer(), 'D', [past[1], entry('C')]));
+    await assertFails(save(viewer(), 'D', [entry('C')]));
+    await assertSucceeds(save(viewer(), 'C', past, { hidden: true }));
+    await assertSucceeds(save(viewer(), 'D', [...past, entry('C')]));
+  });
+
+  it('works three times in two weeks, except for the owner', async () => {
+    const past = [entry('A', Date.now() - 13 * DAY), entry('B'), entry('C')];
+    await before('D', past);
+    await assertFails(save(viewer(), 'E', [past[1], past[2], entry('D')]));
+    await assertFails(save(viewer(), 'E', [...past, entry('D')]));
+    await assertSucceeds(save(owner(), 'E', [past[1], past[2], entry('D')]));
+    const older = [entry('A', Date.now() - 15 * DAY), entry('B'), entry('C')];
+    await before('D', older);
+    await assertSucceeds(save(viewer(), 'E', [older[1], older[2], entry('D')]));
+  });
+
+  it('can always go back to an earlier one', async () => {
+    const past = [entry('A', Date.now() - 2 * DAY), entry('B', Date.now() - DAY), entry('C')];
+    for (const i of [0, 1, 2]) {
+      await before('D', past);
+      await assertSucceeds(save(viewer(), past[i].name, [...past.filter((_, j) => j !== i), entry('D')]));
+    }
+    await before('D', past);
+    await assertFails(save(viewer(), 'A', [past[2], entry('D')]));
+  });
+});
+
 describe('an open league', () => {
   const openTournament = (db: Db, id = 't1') => doc(db, 'groups', 'open-league', 'tournaments', id);
   const openPlayer = (db: Db, id = 'p1') => doc(db, 'groups', 'open-league', 'players', id);

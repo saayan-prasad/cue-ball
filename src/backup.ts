@@ -1,4 +1,4 @@
-import type { Player } from './players';
+import { renamePlayer, type Player } from './players';
 import type { Store } from './store/store';
 import type { Tournament } from './tournament';
 
@@ -39,9 +39,20 @@ export function parseBackup(text: string): Backup {
 /**
  * Adds everything in a backup. Players and tournaments already here with the
  * same id are replaced by the backup's version; everything else is kept.
+ * Names going back to the backup's count as name changes, except for the
+ * owner (`unlimited`).
  */
-export async function restoreBackup(store: Store, backup: Backup): Promise<void> {
-  for (const player of backup.players) await store.savePlayer(player);
+export async function restoreBackup(store: Store, backup: Backup, unlimited = false): Promise<void> {
+  const here = new Set((await store.players()).map((p) => p.id));
+  for (const player of backup.players) {
+    if (!here.has(player.id)) await store.savePlayer(player);
+    else {
+      await store.updatePlayer(player.id, (latest) => {
+        const { name, pastNames = [] } = renamePlayer([], latest, player.name, { unlimited });
+        return { ...player, name, pastNames };
+      });
+    }
+  }
   for (const tournament of backup.tournaments) await store.saveTournament(tournament);
 }
 

@@ -177,7 +177,7 @@ const startTournamentPage: PageFactory = ({ store, league }) => {
     }
     // Someone hidden is playing again, so they're back on the list.
     for (const player of players) {
-      if (player.hidden && chosen.has(player.id)) await store.savePlayer(setHidden(player, false));
+      if (player.hidden && chosen.has(player.id)) await store.updatePlayer(player.id, (latest) => setHidden(latest, false));
     }
     const tournament = createTournament(name, [...chosen]);
     await store.saveTournament(tournament);

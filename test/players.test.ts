@@ -3,7 +3,9 @@ import {
   cleanName,
   createPlayer,
   createPlayers,
+  earlierNames,
   findByName,
+  NAME_KEPT_FOR,
   nameProblem,
   renamePlayer,
   setHidden,
@@ -74,5 +76,36 @@ describe('findByName', () => {
     const ann = createPlayer([], 'Ann Lee');
     expect(findByName([ann], ' ann   lee ')).toBe(ann);
     expect(findByName([ann], 'Ann')).toBeUndefined();
+  });
+});
+
+describe('name changes', () => {
+  const start = { id: 'p', name: 'Ann', hidden: false, createdAt: 0 };
+  const rename = (p: Parameters<typeof renamePlayer>[1], name: string, now: number, unlimited = false) =>
+    renamePlayer([p], p, name, { now, unlimited });
+  const thrice = () => rename(rename(rename(start, 'B', 1), 'C', 2), 'D', 3);
+
+  it('keeps earlier names for two weeks', () => {
+    const p = rename(start, 'Annie', 100);
+    expect(p.pastNames).toEqual([{ name: 'Ann', until: 100 }]);
+    expect(earlierNames(p, 99 + NAME_KEPT_FOR).map((n) => n.name)).toEqual(['Ann']);
+    expect(earlierNames(p, 100 + NAME_KEPT_FOR)).toEqual([]);
+  });
+
+  it('allows three in two weeks, or any number for the owner', () => {
+    expect(() => rename(thrice(), 'E', 4)).toThrow(/too often/);
+    expect(rename(thrice(), 'E', 4, true).name).toBe('E');
+    expect(rename(thrice(), 'E', 1 + NAME_KEPT_FOR).pastNames!.map((n) => n.name)).toEqual(['B', 'C', 'D']);
+  });
+
+  it('always allows going back, without losing any name', () => {
+    const back = rename(thrice(), 'Ann', 4);
+    expect(back.name).toBe('Ann');
+    expect(earlierNames(back, 5).map((n) => n.name)).toEqual(['D', 'C', 'B']);
+    expect(() => rename(back, 'E', 5)).toThrow(/too often/);
+  });
+
+  it('counts nothing when the name stays the same', () => {
+    expect(rename(start, ' Ann ', 1)).toBe(start);
   });
 });

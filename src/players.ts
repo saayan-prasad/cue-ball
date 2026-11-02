@@ -8,9 +8,23 @@ export interface Player {
   /** Hidden players are left out of new tournaments but stay in old results. */
   hidden: boolean;
   createdAt: number;
+  /** Names they had before, oldest first (see renamePlayer). */
+  pastNames?: PastName[];
+}
+
+export interface PastName {
+  name: string;
+  /** When it stopped being their name. */
+  until: number;
 }
 
 export const MAX_NAME_LENGTH = 30;
+
+/** How long an earlier name is kept, at least. Also in firestore.rules. */
+export const NAME_KEPT_FOR = 14 * 24 * 60 * 60 * 1000;
+
+/** How many times a player's name can be changed within that time. Also in firestore.rules. */
+export const MAX_RENAMES = 3;
 
 /** Trims a name and collapses runs of spaces. */
 export function cleanName(name: string): string {
@@ -34,10 +48,39 @@ export function createPlayer(players: readonly Player[], name: string, now = Dat
   return { id: newId(), name: cleanName(name), hidden: false, createdAt: now };
 }
 
-export function renamePlayer(players: readonly Player[], player: Player, name: string): Player {
+/**
+ * Gives a player another name, keeping the old one so it can be brought back.
+ * Going back to an earlier name is always allowed (it swaps places with the
+ * current one), so nobody can use up the changes and leave a bad name stuck.
+ * `unlimited`: for the owner.
+ */
+export function renamePlayer(
+  players: readonly Player[],
+  player: Player,
+  name: string,
+  { unlimited = false, now = Date.now() } = {},
+): Player {
   const problem = nameProblem(players, name, player.id);
   if (problem) throw new Error(problem);
-  return { ...player, name: cleanName(name) };
+  const clean = cleanName(name);
+  if (clean === player.name) return player;
+  let past = player.pastNames ?? [];
+  const back = past.findIndex((p) => p.name === clean);
+  if (back !== -1) past = past.filter((_, i) => i !== back);
+  else if (past.length >= MAX_RENAMES) {
+    const freeAt = past[0].until + NAME_KEPT_FOR;
+    if (!unlimited && now < freeAt) {
+      const day = new Date(freeAt).toLocaleDateString(undefined, { day: 'numeric', month: 'long' });
+      throw new Error(`${player.name}’s name has changed too often lately. You can go back to an earlier name, or pick a new one after ${day}.`);
+    }
+    past = past.slice(1);
+  }
+  return { ...player, name: clean, pastNames: [...past, { name: player.name, until: now }] };
+}
+
+/** Earlier names that can still be brought back, newest first. */
+export function earlierNames(player: Player, now = Date.now()): PastName[] {
+  return (player.pastNames ?? []).filter((p) => now < p.until + NAME_KEPT_FOR).reverse();
 }
 
 export function setHidden(player: Player, hidden: boolean): Player {

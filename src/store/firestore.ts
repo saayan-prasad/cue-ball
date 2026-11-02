@@ -50,6 +50,19 @@ export class FirestoreStore implements Store {
     await setDoc(this.ref('players', player.id), stamped(player));
   }
 
+  async updatePlayer(id: PlayerId, change: (player: Player) => Player): Promise<Player> {
+    const ref = this.ref('players', id);
+    const next = await runTransaction(this.db, async (transaction) => {
+      const snapshot = await transaction.get(ref);
+      if (!snapshot.exists()) throw new Error('That player no longer exists.');
+      const changed = change(unstamped<Player>(snapshot));
+      transaction.set(ref, stamped(changed));
+      return changed;
+    });
+    this.playerList.put(next);
+    return next;
+  }
+
   async deletePlayer(id: PlayerId): Promise<void> {
     this.playerList.forget(id);
     await deleteDoc(this.ref('players', id));

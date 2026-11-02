@@ -256,6 +256,7 @@ select {
 
 .player-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
   padding: 0.45rem 1rem;

@@ -148,7 +148,7 @@ export const tournamentPage: PageFactory = ({ store, accounts, league }, { id })
     });
     if (!where) return;
     if (!existing) await store.savePlayer(player);
-    else if (existing.hidden) await store.savePlayer(setHidden(existing, false));
+    else if (existing.hidden) await store.updatePlayer(existing.id, (latest) => setHidden(latest, false));
     await change((latest) => {
       const lateNow = latest.lateLosers ?? [];
       const undo = { label: `Undo adding ${player.name}`, players: latest.players, lateLosers: lateNow };

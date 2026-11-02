@@ -1,7 +1,8 @@
 import { deleteApp, initializeApp, type FirebaseApp } from 'firebase/app';
-import { connectFirestoreEmulator, initializeFirestore, terminate } from 'firebase/firestore';
+import { connectFirestoreEmulator, doc, initializeFirestore, serverTimestamp, setDoc, terminate } from 'firebase/firestore';
 import { afterEach, describe, expect, it } from 'vitest';
 import { OWNER_UID } from '../src/config';
+import { renamePlayer, setHidden } from '../src/players';
 import { memoryStorage, type KeyValueStorage } from '../src/store/local';
 import { FirestoreStore } from '../src/store/firestore';
 import { FirebaseBackend } from '../src/firebase/backend';
@@ -118,6 +119,20 @@ describe('FirestoreStore', () => {
     await a.saveGroup({ venue: 'Noiret Pool and Darts' });
     const seen = await next<{ venue: string }>((cb) => phone().watchGroup(cb), (g) => g.venue !== '');
     expect(seen.venue).toBe('Noiret Pool and Darts');
+  });
+});
+
+describe('renaming a player', () => {
+  it('works for anyone with the code, keeping the old name, until it has changed too often', async () => {
+    const league = `rename-${Date.now()}`;
+    await setDoc(doc(ownerDb(), 'groups', league), { venue: '', updatedAt: serverTimestamp() });
+    const store = new FirestoreStore(viewerDb(), league, memoryStorage());
+    await store.savePlayer({ id: 'p1', name: 'Ann', hidden: false, createdAt: 1 });
+    const rename = (name: string) => store.updatePlayer('p1', (latest) => renamePlayer([latest], latest, name));
+    for (const name of ['B', 'C', 'D']) await rename(name);
+    await expect(rename('E')).rejects.toThrow(/too often/);
+    await store.updatePlayer('p1', (latest) => setHidden(latest, true));
+    expect((await rename('Ann')).pastNames!.map((n) => n.name)).toEqual(['B', 'C', 'D']);
   });
 });
 

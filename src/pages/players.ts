@@ -2,9 +2,10 @@ import { canEdit } from '../account';
 import type { PageFactory } from '../app';
 import { computeRatings, ratingSystem } from '../ratings';
 import type { Rating } from '../ratings/types';
-import { createPlayers, nameProblem, renamePlayer, setHidden, sortByName, type Player } from '../players';
+import { createPlayers, earlierNames, renamePlayer, setHidden, sortByName, type Player } from '../players';
 import { h, replaceChildren } from '../ui/dom';
-import { promptDialog } from '../ui/dialog';
+import { choiceDialog, promptDialog } from '../ui/dialog';
+import { toast } from '../ui/toast';
 
 export const playersPage: PageFactory = ({ store, accounts }) => {
   const editing = canEdit(accounts.current());
@@ -27,15 +28,45 @@ export const playersPage: PageFactory = ({ store, accounts }) => {
     input.focus();
   };
 
+  const update = async (player: Player, change: (latest: Player) => Player) => {
+    try {
+      await store.updatePlayer(player.id, change);
+    } catch (e) {
+      toast((e as Error).message);
+    }
+  };
+
+  const unlimited = () => accounts.current().role === 'owner';
+
+  const giveName = (player: Player, name: string) =>
+    update(player, (latest) => renamePlayer(players, latest, name, { unlimited: unlimited() }));
+
+  const bringBack = async (player: Player) => {
+    const name = await choiceDialog({
+      title: `Earlier names of ${player.name}`,
+      message: 'Pick one to go back to it. Earlier names are kept for two weeks.',
+      list: true,
+      choices: earlierNames(player).map((p) => ({ value: p.name, label: p.name })),
+    });
+    if (name !== null) await giveName(player, name);
+  };
+
   const rename = async (player: Player) => {
     const name = await promptDialog({
       title: `Rename ${player.name}`,
       label: 'Name',
       value: player.name,
       confirm: 'Rename',
-      check: (value) => nameProblem(players, value, player.id),
+      check: (value) => {
+        try {
+          renamePlayer(players, player, value, { unlimited: unlimited() });
+          return null;
+        } catch (e) {
+          return (e as Error).message;
+        }
+      },
     });
-    if (name !== null) await store.savePlayer(renamePlayer(players, player, name));
+    if (name !== null) await giveName(player, name);
   };
 
   const row = (player: Player) =>
@@ -45,11 +76,12 @@ export const playersPage: PageFactory = ({ store, accounts }) => {
       h('span', { class: 'player-name' }, player.name),
       h('span', { class: 'spacer' }),
       ratingBadge(ratings.get(player.id)),
+      editing && earlierNames(player).length > 0 && h('button', { class: 'link', onclick: () => bringBack(player) }, 'Earlier names'),
       editing && h('button', { class: 'link', onclick: () => rename(player) }, 'Rename'),
       editing &&
         h(
           'button',
-          { class: 'link', onclick: () => store.savePlayer(setHidden(player, !player.hidden)) },
+          { class: 'link', onclick: () => update(player, (latest) => setHidden(latest, !player.hidden)) },
           player.hidden ? 'Show' : 'Hide',
         ),
     );

@@ -123,7 +123,7 @@ export const homePage: PageFactory = ({ store, accounts, league }) => {
           confirm: 'Restore',
         });
         if (!ok) return;
-        await restoreBackup(store, backup);
+        await restoreBackup(store, backup, accounts.current().role === 'owner');
         toast('Backup restored.');
       } catch (e) {
         toast((e as Error).message);

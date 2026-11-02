@@ -55,6 +55,14 @@ export class LocalStore implements Store {
     this.write(this.keys.players, players);
   }
 
+  async updatePlayer(id: PlayerId, change: (player: Player) => Player): Promise<Player> {
+    const current = (await this.players()).find((p) => p.id === id);
+    if (!current) throw new Error('That player no longer exists.');
+    const next = change(current);
+    await this.savePlayer(next);
+    return next;
+  }
+
   async deletePlayer(id: PlayerId): Promise<void> {
     this.write(
       this.keys.players,
