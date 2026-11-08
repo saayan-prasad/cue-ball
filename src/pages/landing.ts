@@ -2,6 +2,8 @@ import { chooseTutorial } from '../tour/choose';
 import { EXAMPLE_CODE } from '../example';
 import type { TopPageFactory } from '../app';
 import { cleanCode, codeProblem } from '../backend';
+import { keptUntil, tidyDeletedLeagues } from '../deletedLeagues';
+import { toast } from '../ui/toast';
 import { forgetLeague, goToLeague, leagueHref, recentLeagues } from '../paths';
 import { h, replaceChildren } from '../ui/dom';
 
@@ -79,6 +81,52 @@ export const landingPage: TopPageFactory = (backend, { missing }) => {
   };
   drawRecent();
 
+  // For the owner: leagues they deleted that can still be brought back.
+  const deleted = h('div');
+  const drawDeleted = async () => {
+    const leagues = await tidyDeletedLeagues(backend);
+    replaceChildren(
+      deleted,
+      leagues.length > 0 && [
+        h('h2', null, 'Deleted leagues'),
+        h('p', { class: 'muted small' }, 'Only you can see these. After the date shown, a league is gone for good.'),
+        h(
+          'ul',
+          { class: 'tournament-list' },
+          leagues.map((league) =>
+            h(
+              'li',
+              { class: 'card tournament-link deleted' },
+              h('strong', null, league.code),
+              h(
+                'span',
+                { class: 'muted' },
+                `kept until ${new Date(keptUntil(league)).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}`,
+              ),
+              h('span', { class: 'spacer' }),
+              h(
+                'button',
+                {
+                  onclick: async () => {
+                    try {
+                      await backend.restoreLeague(league.code);
+                      toast(`${league.code} is back.`);
+                      goToLeague(league.code);
+                    } catch (e) {
+                      toast((e as Error).message);
+                    }
+                  },
+                },
+                'Bring back',
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  };
+  if (backend.accounts.current().role === 'owner') drawDeleted().catch(console.error);
+
   return {
     el: h(
       'section',
@@ -109,6 +157,7 @@ export const landingPage: TopPageFactory = (backend, { missing }) => {
           null,
           h('a', { href: missing ? `#/new-league/${encodeURIComponent(missing)}` : '#/new-league' }, missing ? `Create a league with the code ${missing}` : 'Create a new league'),
         ),
+      deleted,
     ),
   };
 };

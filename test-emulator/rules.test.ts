@@ -1,6 +1,6 @@
 import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
 import { readFileSync } from 'node:fs';
-import { collection, deleteDoc, doc, getDoc, getDocs, serverTimestamp, setDoc, Timestamp, updateDoc, writeBatch } from 'firebase/firestore';
+import { collection, deleteDoc, deleteField, doc, getDoc, getDocs, serverTimestamp, setDoc, Timestamp, updateDoc, writeBatch } from 'firebase/firestore';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
 import { OWNER_UID } from '../src/config';
 
@@ -223,6 +223,42 @@ describe('leagues', () => {
     await assertFails(make(owner(), 'Bad Code'));
     await assertFails(make(owner(), 'example'));
     await assertFails(make(owner(), 'practice'));
+  });
+});
+
+describe('a deleted league', () => {
+  const openDoc = (db: Db, ...path: string[]) => doc(db, 'groups', 'open-league', ...path);
+  const player = { id: 'p1', name: 'Ann', updatedAt: serverTimestamp() };
+  const remove = (code: string) =>
+    env.withSecurityRulesDisabled((ctx) => updateDoc(doc(ctx.firestore(), 'groups', code), { deletedAt: Timestamp.now() }));
+
+  it('can be deleted and brought back by the owner only', async () => {
+    const change = (db: Db, deletedAt: unknown) => updateDoc(openDoc(db), { deletedAt, updatedAt: serverTimestamp() });
+    await assertFails(change(viewer(), serverTimestamp()));
+    await assertFails(change(stranger(), serverTimestamp()));
+    await assertSucceeds(change(owner(), serverTimestamp()));
+    await assertFails(change(viewer(), deleteField()));
+    await assertSucceeds(change(owner(), deleteField()));
+    await assertSucceeds(setDoc(openDoc(viewer(), 'players', 'p1'), player));
+  });
+
+  it('can’t be changed by anyone else while it’s deleted', async () => {
+    await assertSucceeds(setDoc(openDoc(viewer(), 'tournaments', 't1'), tournament()));
+    await remove('open-league');
+    await assertFails(setDoc(openDoc(viewer(), 'players', 'p1'), player));
+    await assertFails(setDoc(openDoc(viewer(), 'tournaments', 't1'), tournament({ name: 'Changed' })));
+    await assertFails(setDoc(openDoc(viewer(), 'tournaments', 't2'), tournament({ id: 't2' })));
+
+    await existing({ deletedAt: Date.now() - 49 * HOUR });
+    await remove('tuesdays');
+    await assertFails(setDoc(tournamentRef(league()), tournament()));
+    await assertFails(deleteDoc(tournamentRef(league())));
+  });
+
+  it('can be removed for good by the owner only', async () => {
+    await remove('open-league');
+    await assertFails(deleteDoc(openDoc(viewer())));
+    await assertSucceeds(deleteDoc(openDoc(owner())));
   });
 });
 

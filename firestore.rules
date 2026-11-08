@@ -24,8 +24,14 @@ service cloud.firestore {
       return get(/databases/$(database)/documents/groups/$(group)).data.get('restricted', false) == true;
     }
 
+    // A deleted league can't be changed by anyone but the owner, who can bring
+    // it back for a while. Also in src/deletedLeagues.ts.
+    function isDeletedLeague(group) {
+      return get(/databases/$(database)/documents/groups/$(group)).data.get('deletedAt', null) != null;
+    }
+
     function mayChange(group) {
-      return isOwner() || hasLeagueKey(group) || !isRestricted(group);
+      return isOwner() || (!isDeletedLeague(group) && (hasLeagueKey(group) || !isRestricted(group)));
     }
 
     // Every save carries the server's time, so phones can ask for just what changed.
@@ -166,10 +172,11 @@ service cloud.firestore {
         allow create: if mayChange(group) && stampedNow() && keepsItsId(id);
         // Anyone in an open league can change a tournament (locking it too) until
         // it's locked; then only the owner, or the league key for 24 hours.
-        allow update: if (isOwner() || (hasLeagueKey(group) && keyMayChange(resource.data))
+        allow update: if mayChange(group)
+          && (isOwner() || (hasLeagueKey(group) && keyMayChange(resource.data))
             || (!isRestricted(group) && resource.data.get('locked', false) != true))
           && stampedNow() && keepsItsId(id);
-        allow delete: if isOwner() || (hasLeagueKey(group) && expired(resource.data));
+        allow delete: if isOwner() || (!isDeletedLeague(group) && hasLeagueKey(group) && expired(resource.data));
       }
     }
   }

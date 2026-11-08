@@ -1,4 +1,7 @@
-import { leagueHref } from '../paths';
+import { forgetLeague, leagueHref } from '../paths';
+import { navigate } from '../router';
+import { cleanCode } from '../backend';
+import { keptUntil } from '../deletedLeagues';
 import { canEdit } from '../account';
 import type { PageFactory } from '../app';
 import { backupFileName, makeBackup, parseBackup, restoreBackup } from '../backup';
@@ -11,7 +14,7 @@ import { h, replaceChildren } from '../ui/dom';
 import { toast } from '../ui/toast';
 import { canRestore, expired, isDeleted, restore, RESTORE_WINDOW } from '../trash';
 
-export const homePage: PageFactory = ({ store, accounts, league }) => {
+export const homePage: PageFactory = ({ backend, store, accounts, league }) => {
   const list = h('div');
   const venue = h('p', { class: 'muted venue' });
   let tournaments: Tournament[] = [];
@@ -131,6 +134,27 @@ export const homePage: PageFactory = ({ store, accounts, league }) => {
     },
   });
 
+  const deleteLeague = async () => {
+    const until = new Date(keptUntil({ deletedAt: Date.now() })).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
+    const typed = await promptDialog({
+      title: `Delete ${league.code}?`,
+      message: `Nobody will be able to open it, on any phone. You can bring it back on the code page until ${until}; after that its players and tournaments are gone for good.`,
+      label: `Type ${league.code} to delete it`,
+      confirm: 'Delete the league',
+      danger: true,
+      check: (value) => (cleanCode(value) === league.code ? null : 'That isn’t this league’s code.'),
+    });
+    if (typed === null) return;
+    try {
+      await backend.deleteLeague(league.code);
+      forgetLeague(league.code);
+      navigate('choose');
+      toast(`${league.code} is deleted. You can bring it back here until ${until}.`);
+    } catch (e) {
+      toast((e as Error).message);
+    }
+  };
+
   const changeVenue = async (current: string) => {
     const name = await promptDialog({
       title: 'Where do you play?',
@@ -211,6 +235,14 @@ export const homePage: PageFactory = ({ store, accounts, league }) => {
           fileInput,
         ),
       ),
+      accounts.current().role === 'owner' &&
+        h(
+          'section',
+          { class: 'backup' },
+          h('h2', null, 'Delete this league'),
+          h('p', { class: 'muted small' }, 'Only you can see this. A deleted league is kept for 90 days, in case you want it back.'),
+          h('div', { class: 'row' }, h('button', { class: 'danger', onclick: () => void deleteLeague() }, 'Delete this league')),
+        ),
     ),
     dispose: () => stops.forEach((stop) => stop()),
   };

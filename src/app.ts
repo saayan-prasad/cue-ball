@@ -80,9 +80,12 @@ export function startApp(root: HTMLElement, backend: Backend): void {
   const contextFor = (code: string) => {
     let found = contexts.get(code);
     if (!found) {
-      found = backend.findLeague(code).then((league) =>
-        league ? { backend, league, store: backend.store(league), accounts: backend.accountsFor(league) } : undefined,
-      );
+      found = backend.findLeague(code).then((league) => {
+        if (league) return { backend, league, store: backend.store(league), accounts: backend.accountsFor(league) };
+        // Looked up again next time: it may be created, or brought back, meanwhile.
+        contexts.delete(code);
+        return undefined;
+      });
       // A failed lookup (no connection, say) is tried again next time.
       found.catch(() => contexts.delete(code));
       contexts.set(code, found);
@@ -152,6 +155,25 @@ export function startApp(root: HTMLElement, backend: Backend): void {
   };
   backend.accounts.watch(watchReports);
 
+  // If the league being shown is deleted, on this phone or by the owner elsewhere, it closes.
+  let followed: string | undefined;
+  let stopFollowing = () => {};
+  const follow = (ctx: AppContext | undefined) => {
+    const code = ctx?.league.code;
+    if (code === followed) return;
+    stopFollowing();
+    stopFollowing = () => {};
+    followed = code;
+    if (!ctx) return;
+    stopFollowing = ctx.store.watchGroup(({ deletedAt }) => {
+      if (deletedAt === undefined || followed !== code) return;
+      contexts.delete(ctx.league.code);
+      follow(undefined);
+      closeTab();
+      void show();
+    });
+  };
+
   let current: Page | undefined;
   let showing = 0;
   let stopWatching = () => {};
@@ -180,6 +202,7 @@ export function startApp(root: HTMLElement, backend: Backend): void {
       const last = lastLeague() ?? undefined;
       drawNav(route, backend.accounts, last);
       watchRole(backend.accounts);
+      follow(undefined);
       render(topPages[route.name](backend, route.params));
       return;
     }
@@ -195,6 +218,7 @@ export function startApp(root: HTMLElement, backend: Backend): void {
       return;
     }
     if (turn !== showing) return; // someone moved on meanwhile
+    follow(ctx);
     if (!ctx) {
       // An old link or a mistyped code: ask again, rather than open an empty league.
       if (remembered === code) rememberLeague(null);

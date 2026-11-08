@@ -67,6 +67,10 @@ export function withExample(backend: Backend, store = new ExampleStore()): Backe
     findLeague: (code) => (code === EXAMPLE_CODE ? Promise.resolve(example) : backend.findLeague(code)),
     createLeague: (code, venue) =>
       RESERVED_CODES.includes(code) ? Promise.reject(new Error(CODE_TAKEN)) : backend.createLeague(code, venue),
+    deleteLeague: (code) => backend.deleteLeague(code),
+    deletedLeagues: () => backend.deletedLeagues(),
+    restoreLeague: (code) => backend.restoreLeague(code),
+    removeLeague: (code) => backend.removeLeague(code),
     store: (league) => (league.example ? store : backend.store(league)),
     accountsFor: (league) => (league.example ? runsIt : backend.accountsFor(league)),
   };

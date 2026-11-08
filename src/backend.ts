@@ -1,4 +1,5 @@
 import type { Accounts } from './account';
+import type { DeletedLeague } from './deletedLeagues';
 import type { Reports } from './reports';
 import type { LeagueRequests } from './requests';
 import type { Store } from './store/store';
@@ -34,13 +35,22 @@ export interface Backend {
   readonly reports: Reports;
   /** Requests for new leagues, for the owner. */
   readonly requests: LeagueRequests;
-  /** The league with this code, or undefined if there is none. */
+  /** The league with this code, or undefined if there is none (or it's deleted). */
   findLeague(code: string): Promise<League | undefined>;
   /**
    * Starts a new league, named after where it plays. Only the owner can; throws
    * if the code is taken.
    */
   createLeague(code: string, venue: string): Promise<League>;
+  /**
+   * Closes a league to everyone, keeping its data so it can be brought back
+   * (see deletedLeagues.ts). This and the next three are only for the owner.
+   */
+  deleteLeague(code: string): Promise<void>;
+  deletedLeagues(): Promise<DeletedLeague[]>;
+  restoreLeague(code: string): Promise<void>;
+  /** Removes a deleted league's players, tournaments and code for good. */
+  removeLeague(code: string): Promise<void>;
   /** Where a league's players and tournaments are saved. */
   store(league: League): Store;
   /** Who is signed in, as far as this league is concerned. */
@@ -72,3 +82,5 @@ export function codeProblem(code: string): string | null {
 }
 
 export const CODE_TAKEN = 'There’s already a league with that code.';
+export const CODE_DELETED = 'A deleted league still has that code. You can bring it back on the code page.';
+export const NOT_DELETED = 'That league isn’t deleted.';

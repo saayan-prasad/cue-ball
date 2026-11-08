@@ -11,6 +11,7 @@ import { FirestoreRequests } from '../src/firebase/requests';
 import type { LeagueRequest } from '../src/requests';
 import type { Report } from '../src/reports';
 import type { FirebaseAccounts } from '../src/firebase/accounts';
+import type { Group } from '../src/store/store';
 import type { Tournament } from '../src/tournament';
 import { createTournament } from '../src/tournament';
 
@@ -146,6 +147,46 @@ describe('FirebaseBackend', () => {
     await expect(backend.createLeague(code, 'Again')).rejects.toThrow(/already a league/);
     const venue = await next<{ venue: string }>((cb) => backend.store({ code }).watchGroup(cb), (g) => g.venue !== '');
     expect(venue.venue).toBe('Noiret Pool and Darts');
+  });
+
+  it('closes a deleted league on every phone, and can bring it back or remove it for good', async () => {
+    const code = `gone-${Date.now()}`;
+    const owner = new FirebaseBackend(ownerDb(), {} as FirebaseAccounts, memoryStorage());
+    const guest = new FirebaseBackend(viewerDb(), {} as FirebaseAccounts, memoryStorage());
+    // A phone that opens the league once, and then not again until the code is used for another.
+    const away = memoryStorage();
+    const visit = async () => {
+      const backend = new FirebaseBackend(viewerDb(), {} as FirebaseAccounts, away);
+      return backend.store((await backend.findLeague(code))!).players();
+    };
+    const store = owner.store(await owner.createLeague(code, 'Noiret'));
+    await store.savePlayer({ id: 'p1', name: 'Ann', hidden: false, createdAt: 1 });
+    await store.saveTournament(createTournament('Tuesday', ['p1', 'p2']));
+    expect(await guest.store({ code }).players()).toHaveLength(1);
+    expect(await visit()).toHaveLength(1);
+    expect(await visit()).toHaveLength(1);
+
+    const closed = next<Group>((cb) => guest.store({ code }).watchGroup(cb), (g) => g.deletedAt !== undefined);
+    await owner.deleteLeague(code);
+    expect(Math.abs((await closed).deletedAt! - Date.now())).toBeLessThan(60_000);
+    expect(await guest.findLeague(code)).toBeUndefined();
+    await expect(owner.createLeague(code, 'Again')).rejects.toThrow(/deleted league/);
+    await expect(guest.deletedLeagues()).rejects.toThrow();
+    expect((await owner.deletedLeagues()).find((l) => l.code === code)).toMatchObject({ code, venue: 'Noiret' });
+
+    await owner.restoreLeague(code);
+    expect(await guest.findLeague(code)).toEqual({ code });
+    expect((await guest.store({ code }).players()).map((p) => p.name)).toEqual(['Ann']);
+    expect(await guest.store({ code }).tournaments()).toHaveLength(1);
+    await expect(owner.removeLeague(code)).rejects.toThrow(/isn’t deleted/);
+
+    await owner.deleteLeague(code);
+    expect(await guest.findLeague(code)).toBeUndefined();
+    await owner.removeLeague(code);
+    expect((await owner.deletedLeagues()).some((l) => l.code === code)).toBe(false);
+    await owner.createLeague(code, 'A new one');
+    expect(await owner.store({ code }).players()).toEqual([]);
+    expect(await visit()).toEqual([]);
   });
 });
 

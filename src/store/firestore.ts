@@ -8,6 +8,11 @@ import type { KeyValueStorage } from './local';
 import type { Group, Store, Unsubscribe } from './store';
 import { Synced, type Change, type Listen } from './synced';
 
+/** Where this device keeps its copy of a league's players and tournaments. */
+export function copyKey(db: Firestore, group: string, name: string): string {
+  return `cue-ball:cloud:${db.app.options.projectId}/${group}/${name}`;
+}
+
 /**
  * Saves to Firestore, under groups/{group}/players and .../tournaments.
  * Every save stamps the server's time in `updatedAt`, so devices can ask for
@@ -23,7 +28,7 @@ export class FirestoreStore implements Store {
     private group: string,
     storage: KeyValueStorage = localStorage,
   ) {
-    const key = (name: string) => `cue-ball:cloud:${db.app.options.projectId}/${group}/${name}`;
+    const key = (name: string) => copyKey(db, group, name);
     this.playerList = new Synced(this.listen<Player>('players'), storage, key('players'));
     this.tournamentList = new Synced(this.listen<Tournament>('tournaments'), storage, key('tournaments'));
   }
@@ -31,7 +36,13 @@ export class FirestoreStore implements Store {
   watchGroup(callback: (group: Group) => void): Unsubscribe {
     return onSnapshot(
       doc(this.db, 'groups', this.group),
-      (snapshot) => callback({ venue: String(snapshot.get('venue') ?? '') }),
+      (snapshot) => {
+        const deletedAt: unknown = snapshot.get('deletedAt', { serverTimestamps: 'estimate' });
+        callback({
+          venue: String(snapshot.get('venue') ?? ''),
+          ...(deletedAt instanceof Timestamp ? { deletedAt: deletedAt.toMillis() } : {}),
+        });
+      },
       () => callback({ venue: '' }),
     );
   }

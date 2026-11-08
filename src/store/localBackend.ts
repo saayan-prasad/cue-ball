@@ -1,9 +1,10 @@
 import { LocalAccounts, type Accounts } from '../account';
-import { CODE_TAKEN, codeProblem, isCode, type Backend, type League } from '../backend';
+import { CODE_DELETED, CODE_TAKEN, codeProblem, isCode, NOT_DELETED, type Backend, type League } from '../backend';
+import type { DeletedLeague } from '../deletedLeagues';
 import { LocalReports, type Reports } from '../reports';
 import { LocalRequests, type LeagueRequests } from '../requests';
 import { localKeys, LocalStore, PREFIX, type KeyValueStorage } from './local';
-import type { Store } from './store';
+import type { Group, Store } from './store';
 
 const LEAGUES = PREFIX + 'leagues';
 
@@ -21,19 +22,44 @@ export class LocalBackend implements Backend {
   }
 
   async findLeague(code: string): Promise<League | undefined> {
-    return isCode(code) && this.leagues().includes(code) ? { code } : undefined;
+    const open = isCode(code) && this.leagues().includes(code) && this.group(code).deletedAt === undefined;
+    return open ? { code } : undefined;
   }
 
   async createLeague(code: string, venue: string): Promise<League> {
     const problem = codeProblem(code);
     if (problem) throw new Error(problem);
     const leagues = this.leagues();
-    if (leagues.includes(code)) throw new Error(CODE_TAKEN);
+    if (leagues.includes(code)) throw new Error(this.group(code).deletedAt === undefined ? CODE_TAKEN : CODE_DELETED);
     if (leagues.length === 0) this.adoptOldData(code);
     this.storage.setItem(LEAGUES, JSON.stringify([...leagues, code]));
     const league = { code };
     await this.store(league).saveGroup({ venue });
     return league;
+  }
+
+  async deleteLeague(code: string): Promise<void> {
+    await this.store({ code }).saveGroup({ ...this.group(code), deletedAt: Date.now() });
+  }
+
+  async deletedLeagues(): Promise<DeletedLeague[]> {
+    return this.leagues().flatMap((code) => {
+      const { venue, deletedAt } = this.group(code);
+      return deletedAt === undefined ? [] : [{ code, venue, deletedAt }];
+    });
+  }
+
+  async restoreLeague(code: string): Promise<void> {
+    const { deletedAt, ...group } = this.group(code);
+    if (deletedAt === undefined) throw new Error(NOT_DELETED);
+    await this.store({ code }).saveGroup(group);
+  }
+
+  async removeLeague(code: string): Promise<void> {
+    if (this.group(code).deletedAt === undefined) throw new Error(NOT_DELETED);
+    for (const key of Object.values(localKeys(code))) this.storage.removeItem(key);
+    this.storage.setItem(LEAGUES, JSON.stringify(this.leagues().filter((c) => c !== code)));
+    this.stores.delete(code);
   }
 
   store(league: League): Store {
@@ -44,6 +70,14 @@ export class LocalBackend implements Backend {
 
   accountsFor(): Accounts {
     return this.accounts;
+  }
+
+  private group(code: string): Group {
+    try {
+      return (JSON.parse(this.storage.getItem(localKeys(code).group) ?? 'null') as Group | null) ?? { venue: '' };
+    } catch {
+      return { venue: '' };
+    }
   }
 
   protected leagues(): string[] {

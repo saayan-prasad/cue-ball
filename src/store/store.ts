@@ -7,6 +7,8 @@ export type Unsubscribe = () => void;
 export interface Group {
   /** Where the league plays, such as a bar's name. Empty if not set. */
   venue: string;
+  /** Set while the league is deleted (see deletedLeagues.ts). */
+  deletedAt?: number;
 }
 
 /**

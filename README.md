@@ -79,6 +79,11 @@ phone sees the bracket update live.
   in, **Owner** at the top leads back to it to sign out. The owner can do
   everything in every league: create leagues (**Create a new league** on the code page), set a
   league's venue, record results and unlock any finished tournament.
+- **Deleting a league:** **Delete this league**, at the bottom of its Tournaments page, is only
+  shown to the owner. It closes the league for everyone straight away but keeps its data for
+  90 days (`LEAGUE_KEPT_FOR` in `src/deletedLeagues.ts`), and **Bring back** on the code page
+  opens it again. After that, the next time the owner visits the code page it is removed for
+  good and its code can be used again.
 - **A league key** (optional, off until set up) lets whoever runs a restricted league's nights
   record results. A phone asks for it once and remembers it; signed in with it, **League > Change the
   league key** changes it. It only works for its own league, and it can unlock a tournament for

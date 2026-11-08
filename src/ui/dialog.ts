@@ -96,9 +96,11 @@ export function choiceDialog(options: ChoiceOptions): Promise<string | null> {
 
 interface PromptOptions {
   title: string;
+  message?: string;
   label: string;
   value?: string;
   confirm?: string;
+  danger?: boolean;
   /** Returns a message to show, or null if the value is fine. */
   check?: (value: string) => string | null;
   /** Values offered as the person types. */
@@ -136,6 +138,7 @@ export function promptDialog(options: PromptOptions): Promise<string | null> {
           },
         },
         h('h2', null, options.title),
+        options.message ? h('div', { class: 'dialog-body' }, options.message) : null,
         h('label', { class: 'field' }, h('span', null, options.label), input),
         datalist,
         error,
@@ -143,7 +146,7 @@ export function promptDialog(options: PromptOptions): Promise<string | null> {
           'div',
           { class: 'dialog-actions' },
           cancelButton((): HTMLDialogElement => dialog),
-          h('button', { value: 'ok', class: 'primary' }, options.confirm ?? 'OK'),
+          h('button', { value: 'ok', class: options.danger ? 'danger' : 'primary' }, options.confirm ?? 'OK'),
         ),
       ),
     );
