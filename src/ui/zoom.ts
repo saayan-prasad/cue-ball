@@ -4,25 +4,46 @@ import { h } from './dom';
 const MOST = 2;
 /** The least it shrinks to, even for a huge bracket. */
 const LEAST = 0.25;
+/** The smallest a bracket opens at: about three rounds across a phone, with names still readable. */
+const READABLE = 0.5;
 /** How much each − or + press changes it. */
 const STEP = 1.25;
 
 /**
+ * 1 is full size; 'fit' shows the whole bracket, however small; 'open' is how
+ * a bracket starts: as much of it as fits while names can still be read.
+ */
+export type Zoom = number | 'fit' | 'open';
+
+/** The zoom a bracket opens at, given the one that would show all of it. */
+export function openingZoom(fitting: number): number {
+  return Math.min(1, Math.max(READABLE, fitting));
+}
+
+/**
  * Zooming a bracket: pinching it with two fingers (or Ctrl + scroll on a
- * computer), − and + buttons, and Fit, which shows all of it at once. It
- * uses CSS zoom, so names stay tappable and scrolling works at any size.
+ * computer), − and + buttons, and Fit, which shows all of it at once. The
+ * bracket is scaled with a transform, in a box of the scaled size so that
+ * scrolling works. Not with CSS zoom: iPhones then draw bold names, the
+ * winners, at full size, and they get cut off.
  *
  * Gives the controls to put above the bracket and `fit`, which the page calls
  * right after drawing, so the bracket never flashes at the wrong size.
- * `zoom` is where it starts (1 is full size, 'fit' the whole bracket);
- * `onChange` hears each change, so the page can keep it as results come in.
+ * `zoom` is where it starts; `onChange` hears each change, so the page can keep it as results come in.
  */
 export function bracketZoom(
   bracket: HTMLElement,
-  zoom: number | 'fit',
-  onChange: (zoom: number | 'fit') => void,
+  zoom: Zoom,
+  onChange: (zoom: Zoom) => void,
 ): { controls: HTMLElement; fit: () => void } {
   const tree = () => bracket.querySelector<HTMLElement>('.tree');
+  // The box that takes up the scaled bracket's room on the page.
+  const sheet = h('div', { class: 'tree-sheet' });
+  const drawn = tree();
+  if (drawn) {
+    drawn.replaceWith(sheet);
+    sheet.append(drawn);
+  }
   const shown = h('span', { class: 'zoom-level muted small' });
   const button = (label: string, title: string, onclick: () => void) =>
     h('button', { type: 'button', class: 'zoom-button', title, 'aria-label': title, onclick }, label);
@@ -39,17 +60,18 @@ export function bracketZoom(
   const fitting = () => {
     const t = tree();
     if (!t) return 1;
-    // Its full-size width, as bracketView drew it (measuring a zoomed element varies by browser).
-    const full = parseFloat(t.style.width) || t.offsetWidth;
-    return clamp((bracket.clientWidth - 8) / full);
+    return clamp((bracket.clientWidth - 8) / t.offsetWidth);
   };
-  const current = () => (zoom === 'fit' ? fitting() : zoom);
+  const current = () => (zoom === 'fit' ? fitting() : zoom === 'open' ? openingZoom(fitting()) : zoom);
 
   const apply = () => {
     const t = tree();
     if (!t) return;
     const z = current();
-    t.style.setProperty('zoom', String(z));
+    // offsetWidth and offsetHeight are its full size, whatever it's scaled to.
+    t.style.transform = `scale(${z})`;
+    sheet.style.width = `${t.offsetWidth * z}px`;
+    sheet.style.height = `${t.offsetHeight * z}px`;
     shown.textContent = `${Math.round(z * 100)}%`;
   };
 

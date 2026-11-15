@@ -1,4 +1,4 @@
-import { bracketZoom } from '../ui/zoom';
+import { bracketZoom, type Zoom } from '../ui/zoom';
 import { chooseTutorial } from '../tour/choose';
 import { goToLeague, leagueHref } from '../paths';
 import { canEdit } from '../account';
@@ -305,7 +305,7 @@ export const tournamentPage: PageFactory = ({ store, accounts, league }, { id })
   };
 
   // How far the bracket is zoomed, kept as the page redraws.
-  let bracketZoomed: number | 'fit' = 1;
+  let bracketZoomed: Zoom = 'open';
   let fitBracket = () => {};
   // Turning the phone changes how much fits.
   const onResize = () => fitBracket();
