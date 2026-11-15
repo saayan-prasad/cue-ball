@@ -1,4 +1,4 @@
-import { h } from './dom';
+import { h, replaceChildren } from './dom';
 
 interface ConfirmOptions {
   title: string;
@@ -103,23 +103,16 @@ interface PromptOptions {
   danger?: boolean;
   /** Returns a message to show, or null if the value is fine. */
   check?: (value: string) => string | null;
-  /** Values offered as the person types. */
-  suggestions?: string[];
 }
 
 /** Asks for one line of text. Resolves null if cancelled. */
 export function promptDialog(options: PromptOptions): Promise<string | null> {
   return new Promise((resolve) => {
-    const listId = `suggest-${Math.random().toString(36).slice(2)}`;
     const input = h('input', {
       type: 'text',
       value: options.value ?? '',
       autocomplete: 'off',
-      list: options.suggestions ? listId : null,
     });
-    const datalist = options.suggestions
-      ? h('datalist', { id: listId }, options.suggestions.map((value) => h('option', { value })))
-      : null;
     const error = h('p', { class: 'error', role: 'alert' });
     const dialog: HTMLDialogElement = h(
       'dialog',
@@ -140,7 +133,6 @@ export function promptDialog(options: PromptOptions): Promise<string | null> {
         h('h2', null, options.title),
         options.message ? h('div', { class: 'dialog-body' }, options.message) : null,
         h('label', { class: 'field' }, h('span', null, options.label), input),
-        datalist,
         error,
         h(
           'div',
@@ -153,6 +145,80 @@ export function promptDialog(options: PromptOptions): Promise<string | null> {
     open(dialog, () => resolve(dialog.returnValue === 'ok' ? input.value : null));
     input.select();
   });
+}
+
+interface NameOptions {
+  title: string;
+  /** Names to tap, in order. */
+  names: string[];
+  /** Names only shown once what's typed matches them. */
+  moreNames?: string[];
+  confirm: string;
+  /** Returns a message to show, or null if a typed name is fine. */
+  check: (name: string) => string | null;
+}
+
+/**
+ * Asks for a name: one of those shown as buttons, which a tap picks straight
+ * away, or another typed in. Typing narrows the buttons down. Resolves null if
+ * cancelled.
+ */
+export function nameDialog(options: NameOptions): Promise<string | null> {
+  return new Promise((resolve) => {
+    const { names, moreNames = [] } = options;
+    let picked: string | null = null;
+    const pick = (name: string) => {
+      picked = name;
+      dialog.close('ok');
+    };
+    const list = h('div', { class: 'name-list' });
+    const draw = () => {
+      const found = matching(input.value.trim() ? [...names, ...moreNames] : names, input.value);
+      replaceChildren(list, found.map((name) => h('button', { type: 'button', onclick: () => pick(name) }, name)));
+    };
+    const input = h('input', { type: 'text', autocomplete: 'off', autocapitalize: 'words', spellcheck: false, oninput: draw });
+    const error = h('p', { class: 'error', role: 'alert' });
+    const dialog: HTMLDialogElement = h(
+      'dialog',
+      { class: 'dialog' },
+      h(
+        'form',
+        {
+          method: 'dialog',
+          onsubmit: (event: SubmitEvent) => {
+            event.preventDefault();
+            const problem = options.check(input.value);
+            if (!problem) return pick(input.value);
+            error.textContent = problem;
+            input.focus();
+          },
+        },
+        // Takes the focus on a phone, where focusing the box would bring up the keyboard over the names.
+        h('h2', { tabindex: -1, autofocus: true }, options.title),
+        h('label', { class: 'field' }, h('span', null, names.length > 0 ? 'Tap a name, or type one' : 'Name'), input),
+        error,
+        list,
+        h(
+          'div',
+          { class: 'dialog-actions' },
+          cancelButton(() => dialog),
+          h('button', { value: 'ok', class: 'primary' }, options.confirm),
+        ),
+      ),
+    );
+    draw();
+    open(dialog, () => resolve(picked));
+    // So the dialog doesn't change size while typing.
+    list.style.minHeight = `${list.offsetHeight}px`;
+    if (names.length === 0 || window.matchMedia('(pointer: fine)').matches) input.focus();
+  });
+}
+
+/** The names with `typed` in them, ignoring capitals and accents: "zoe" finds Zoë. */
+export function matching(names: readonly string[], typed: string): string[] {
+  const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase();
+  const wanted = plain(typed.trim());
+  return names.filter((name) => plain(name).includes(wanted));
 }
 
 /**

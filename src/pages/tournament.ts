@@ -22,7 +22,7 @@ import { cleanName, createPlayer, findByName, nameProblem, setHidden, sortByName
 import { canUnlock, finish, unlock, unlockableUntil } from '../lock';
 import { everyone, type Tournament } from '../tournament';
 import { bracketView } from '../ui/bracketView';
-import { choiceDialog, confirmDialog, promptDialog } from '../ui/dialog';
+import { choiceDialog, confirmDialog, nameDialog } from '../ui/dialog';
 import { h, replaceChildren } from '../ui/dom';
 import { qrCode, shareLink } from '../ui/share';
 import { toast } from '../ui/toast';
@@ -105,11 +105,11 @@ export const tournamentPage: PageFactory = ({ store, accounts, league }, { id })
     const t = tournament!;
     const inIt = new Set(everyone(t));
     const outside = sortByName(players.filter((p) => !inIt.has(p.id)));
-    const typed = await promptDialog({
+    const typed = await nameDialog({
       title: 'Add a late player',
-      label: 'Name',
       confirm: 'Next',
-      suggestions: outside.map((p) => p.name),
+      names: outside.filter((p) => !p.hidden).map((p) => p.name),
+      moreNames: outside.filter((p) => p.hidden).map((p) => p.name),
       check: (value) => {
         if (!cleanName(value)) return 'Enter a name.';
         const existing = findByName(players, value);
