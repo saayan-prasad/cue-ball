@@ -12,6 +12,7 @@ Pick who's playing, get a random draw, and tap the winner's name after each game
   games they'd change haven't been played, or straight into the losers bracket. Games already
   played never change, and it can be undone.
 - **Undo** any result, as long as no later result depends on it.
+- **Edit players:** until the first result is recorded, the list of players can be changed.
 - **Withdrawals:** a player who leaves early forfeits their remaining games.
 - **Finish and lock:** a finished tournament is locked, so nobody changes it by accident. It
   can be unlocked for 24 hours to fix a mistake; after that only the owner can unlock it.

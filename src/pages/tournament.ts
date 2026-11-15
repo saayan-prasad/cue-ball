@@ -20,9 +20,10 @@ import { ordinal, podium, standings } from '../bracket/standings';
 import type { Bracket } from '../bracket/types';
 import { cleanName, createPlayer, findByName, nameProblem, setHidden, sortByName, type Player, type PlayerId } from '../players';
 import { canUnlock, finish, unlock, unlockableUntil } from '../lock';
-import { everyone, type Tournament } from '../tournament';
+import { canEditPlayers, editPlayers, everyone, playing, type Tournament } from '../tournament';
 import { bracketView } from '../ui/bracketView';
-import { choiceDialog, confirmDialog, nameDialog } from '../ui/dialog';
+import { choiceDialog, confirmDialog, nameDialog, open } from '../ui/dialog';
+import { playerPicker } from '../ui/playerPicker';
 import { h, replaceChildren } from '../ui/dom';
 import { qrCode, shareLink } from '../ui/share';
 import { toast } from '../ui/toast';
@@ -163,6 +164,46 @@ export const tournamentPage: PageFactory = ({ store, accounts, league }, { id })
     });
   };
 
+  /** Before the first result, the list can be changed as if the tournament was being started. */
+  const changePlayers = () => {
+    const before = playing(tournament!);
+    const chosen = new Set(before);
+    const save = h('button', { value: 'ok', class: 'primary' }, 'Save');
+    const picker = playerPicker({
+      chosen,
+      save: (player) => store.savePlayer(player),
+      onChange: () => (save.disabled = chosen.size < 2),
+    });
+    const dialog: HTMLDialogElement = h(
+      'dialog',
+      { class: 'dialog' },
+      h(
+        'form',
+        { method: 'dialog', class: 'edit-players' },
+        h('h2', { tabindex: -1, autofocus: true }, 'Edit players'),
+        h('p', { class: 'muted small' }, 'You can do this until the first result is recorded. Changing the players can change who plays whom.'),
+        ...picker.el,
+        h('div', { class: 'dialog-actions' }, h('button', { type: 'button', onclick: () => dialog.close('cancel') }, 'Cancel'), save),
+      ),
+    );
+    const stop = store.watchPlayers((latest) => picker.setPlayers(latest));
+    open(dialog, () => {
+      stop();
+      if (dialog.returnValue === 'ok') void savePlayers(before, chosen);
+    });
+  };
+
+  const savePlayers = async (before: PlayerId[], chosen: Set<PlayerId>) => {
+    const add = [...chosen].filter((p) => !before.includes(p));
+    const remove = before.filter((p) => !chosen.has(p));
+    if (add.length === 0 && remove.length === 0) return;
+    await change((latest) => editPlayers(latest, { add, remove }));
+    // Someone hidden is playing again, so they're back on the list.
+    for (const player of players) {
+      if (player.hidden && add.includes(player.id)) await store.updatePlayer(player.id, (latest) => setHidden(latest, false));
+    }
+  };
+
   const withdrawPlayer = async () => {
     const t = tournament!;
     const inIt = stillIn(t.bracket, everyone(t));
@@ -193,6 +234,7 @@ export const tournamentPage: PageFactory = ({ store, accounts, league }, { id })
       h('button', { onclick: addLate }, 'Add late player'),
       canUndo && h('button', { onclick: undoChange }, t.undo!.label),
       h('button', { onclick: withdrawPlayer }, 'Withdraw a player'),
+      canEditPlayers(t) && h('button', { onclick: changePlayers }, 'Edit players'),
       (t.bracket.withdrawn ?? [])
         .filter((p) => canReturn(t.bracket, p))
         .map((p) => h('button', { onclick: () => bringBack(p) }, `Bring back ${name(p)}`)),

@@ -79,6 +79,38 @@ export function createTournament(
   };
 }
 
+/** Who can still be swapped in or out: the list is open until the first game is recorded. */
+export function canEditPlayers(tournament: Tournament): boolean {
+  return !tournament.locked && tournament.bracket.results.length === 0;
+}
+
+/** Everyone who hasn't withdrawn. */
+export function playing(tournament: Tournament): PlayerId[] {
+  const withdrawn = new Set(tournament.bracket.withdrawn ?? []);
+  return everyone(tournament).filter((p) => !withdrawn.has(p));
+}
+
+/**
+ * Changes who is playing, before any game is recorded. Those who stay keep
+ * their order in the draw and the others go in at random places, which is as
+ * fair as drawing again. Everyone starts in the winners bracket.
+ */
+export function editPlayers(
+  tournament: Tournament,
+  { add, remove }: { add: readonly PlayerId[]; remove: readonly PlayerId[] },
+  random = Math.random,
+): Tournament {
+  if (!canEditPlayers(tournament)) throw new Error('A game has been recorded, so the players can’t be edited any more. Add a late player or withdraw someone instead.');
+  const before = playing(tournament);
+  const draw = before.filter((p) => !remove.includes(p));
+  const coming = add.filter((p) => !draw.includes(p));
+  if (coming.length === 0 && draw.length === before.length) return tournament;
+  for (const player of coming) draw.splice(Math.floor(random() * (draw.length + 1)), 0, player);
+  if (draw.length < 2) throw new Error('A tournament needs at least two players.');
+  const { lateLosers: _, undo: __, ...rest } = tournament;
+  return { ...rest, players: draw, bracket: buildBracket(draw) };
+}
+
 /** Everyone in the tournament, including late arrivals in the losers bracket. */
 export function everyone(tournament: Tournament): PlayerId[] {
   return [...tournament.players, ...(tournament.lateLosers ?? []).map((l) => l.player)];

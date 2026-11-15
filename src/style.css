@@ -304,15 +304,18 @@ select {
   max-width: 24rem;
 }
 
-.new-tournament .who {
+.new-tournament .who,
+.edit-players .who {
   margin-top: 1.25rem;
 }
 
-.new-tournament .who h2 {
+.new-tournament .who h2,
+.edit-players .who h2 {
   margin: 0 0.4rem 0 0;
 }
 
-.new-tournament .new-names input {
+.new-tournament .new-names input,
+.edit-players .new-names input {
   flex: 1 1 14rem;
   max-width: 24rem;
 }
@@ -597,6 +600,12 @@ select {
 
 .choice-list button {
   justify-content: flex-start;
+}
+
+/* A long list scrolls by itself, so Save stays in sight. */
+.edit-players .pick-list {
+  max-height: 40vh;
+  overflow-y: auto;
 }
 
 /* Names to tap in a dialog (nameDialog); a long list scrolls inside it. */

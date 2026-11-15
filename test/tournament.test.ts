@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { createTournament, defaultName, namedForItsDay, nameTaken, shuffled, startedToday } from '../src/tournament';
+import { recordResult, resolve, withdraw } from '../src/bracket/resolve';
+import { addToLosers } from '../src/bracket/late';
+import { canEditPlayers, createTournament, defaultName, editPlayers, namedForItsDay, playing, nameTaken, shuffled, startedToday } from '../src/tournament';
 
 describe('tournament', () => {
   it('shuffles without losing anyone', () => {
@@ -51,5 +53,45 @@ describe('nameTaken', () => {
     expect(nameTaken('  friday, december 11, 2026 ', list)).toBe(true);
     expect(nameTaken('Friday, December 11, 2026 (late)', list)).toBe(false);
     expect(nameTaken('Old one', list)).toBe(false);
+  });
+});
+
+describe('editing the players', () => {
+  const start = createTournament('Tuesday', ['a', 'b', 'c', 'd', 'e']);
+
+  it('keeps the order of those who stay, and puts new players anywhere', () => {
+    const stay = start.players.filter((p) => p !== 'c');
+    const last = editPlayers(start, { add: ['x'], remove: ['c'] }, () => 0.999);
+    expect(last.players).toEqual([...stay, 'x']);
+    expect(editPlayers(start, { add: ['x'], remove: ['c'] }, () => 0).players).toEqual(['x', ...stay]);
+    const seated = [...resolve(last.bracket).values()].flatMap((v) => v.match.slots).flatMap((s) => ('seat' in s ? [s.seat] : []));
+    expect(seated.sort()).toEqual([...last.players].sort());
+    expect(last).toMatchObject({ id: start.id, name: start.name, createdAt: start.createdAt });
+  });
+
+  it('starts everyone level again, without withdrawals or late arrivals', () => {
+    const late = addToLosers(start.bracket, start.players, 'late')!;
+    const t = { ...start, lateLosers: late.lateLosers, bracket: withdraw(late.bracket, 'a'), undo: { label: 'Undo', players: start.players } };
+    expect(playing(t).sort()).toEqual(['b', 'c', 'd', 'e', 'late']);
+    const edited = editPlayers(t, { add: ['x'], remove: [] });
+    expect([...edited.players].sort()).toEqual(['b', 'c', 'd', 'e', 'late', 'x']);
+    expect(edited).not.toHaveProperty('lateLosers');
+    expect(edited).not.toHaveProperty('undo');
+    expect(edited.bracket.withdrawn ?? []).toEqual([]);
+    expect(editPlayers(t, { add: ['a'], remove: [] }).players).toContain('a');
+  });
+
+  it('changes nothing when nobody comes or goes, and needs two players', () => {
+    expect(editPlayers(start, { add: ['a'], remove: ['zed'] })).toBe(start);
+    expect(() => editPlayers(start, { add: [], remove: ['a', 'b', 'c', 'd'] })).toThrow(/at least two/);
+  });
+
+  it('stops once a result is recorded', () => {
+    const ready = [...resolve(start.bracket).values()].find((v) => v.state === 'ready')!;
+    const played = { ...start, bracket: recordResult(start.bracket, ready.match.id, ready.players[0]!) };
+    expect(canEditPlayers(start)).toBe(true);
+    expect(canEditPlayers(played)).toBe(false);
+    expect(canEditPlayers({ ...start, locked: true })).toBe(false);
+    expect(() => editPlayers(played, { add: ['x'], remove: [] })).toThrow(/recorded/);
   });
 });
