@@ -1324,6 +1324,16 @@ body.big-screen .footer {
   color: var(--accent-text);
 }
 
+/* Wide enough for "Looking…", so nothing moves while a code is checked. */
+.open-league {
+  min-width: 6.5rem;
+}
+
+/* The message repeats what was typed, however long. */
+.landing .error {
+  overflow-wrap: anywhere;
+}
+
 /* The code page's list of leagues this phone has opened. */
 .recent-leagues h2 {
   margin-top: 0;

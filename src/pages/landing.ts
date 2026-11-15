@@ -19,8 +19,8 @@ export const landingPage: TopPageFactory = (backend, { missing }) => {
     'aria-label': 'League code',
     required: true,
   });
-  const error = h('p', { class: 'error', role: 'alert' }, missing ? noSuchLeague : '');
-  const button = h('button', { type: 'submit', class: 'primary' }, 'Open');
+  const error = h('p', { class: 'error', role: 'alert' }, missing ? noSuchLeague(missing) : '');
+  const button = h('button', { type: 'submit', class: 'primary open-league' }, 'Open');
 
   const submit = async (event: Event) => {
     event.preventDefault();
@@ -28,17 +28,19 @@ export const landingPage: TopPageFactory = (backend, { missing }) => {
     error.textContent = '';
     const problem = codeProblem(code);
     if (problem) {
-      error.textContent = problem;
+      error.textContent = `“${input.value.trim()}” can’t be a league code. ${problem}`;
       return;
     }
     button.disabled = true;
+    button.textContent = 'Looking…';
     try {
       if (await backend.findLeague(code)) goToLeague(code);
-      else error.textContent = noSuchLeague;
+      else error.textContent = noSuchLeague(code);
     } catch {
       error.textContent = 'Couldn’t check the code. Check the internet connection and try again.';
     } finally {
       button.disabled = false;
+      button.textContent = 'Open';
     }
   };
 
@@ -162,4 +164,5 @@ export const landingPage: TopPageFactory = (backend, { missing }) => {
   };
 };
 
-const noSuchLeague = 'There’s no league with that code. Check it with whoever runs your league.';
+/** Names the code as it was read, so trying another one visibly changes the message. */
+const noSuchLeague = (code: string) => `There’s no league called ${code}. Check the code with whoever runs your league.`;
