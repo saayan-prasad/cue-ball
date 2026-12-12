@@ -1142,6 +1142,25 @@ body.big-screen .page {
   border-top: 1px solid var(--line);
 }
 
+/* Hard to miss: restoring into a league that's in use. */
+.restore-warning {
+  padding: 0.25rem 0.9rem;
+  border: 2px solid var(--danger);
+  border-radius: var(--radius);
+}
+
+.restore-warning strong {
+  color: var(--danger);
+}
+
+.restore-warning ul {
+  padding-left: 1.1rem;
+}
+
+.restore-warning li {
+  margin-bottom: 0.4rem;
+}
+
 .restoring:empty {
   display: none;
 }

@@ -4,7 +4,7 @@ import { cleanCode } from '../backend';
 import { keptUntil } from '../deletedLeagues';
 import { canEdit } from '../account';
 import type { PageFactory } from '../app';
-import { backupFileName, makeBackup, parseBackup, restoreBackup, type Backup } from '../backup';
+import { backupFileName, makeBackup, parseBackup, restoreBackup, restoreClashes, type Backup } from '../backup';
 import { champion, resolve } from '../bracket/resolve';
 import type { Player } from '../players';
 import { everyone, namedForItsDay, type Tournament } from '../tournament';
@@ -129,6 +129,35 @@ export const homePage: PageFactory = ({ backend, store, accounts, league }) => {
     }
   };
 
+  /** The league isn't empty: says what could go wrong, and takes typing its code to go on. */
+  const warnAboutRestoring = async (backup: Backup, when: string, existing: Tournament[]): Promise<boolean> => {
+    const { replaced, doubled } = restoreClashes(backup, await store.players(), existing);
+    const some = (names: string[]) => names.slice(0, 5).join('; ') + (names.length > 5 ? `; and ${names.length - 5} more` : '');
+    const typed = await promptDialog({
+      title: '⚠️ This can go terribly wrong',
+      message: h(
+        'div',
+        { class: 'restore-warning' },
+        h('p', null, h('strong', null, `${league.code} already has ${existing.length} ${existing.length === 1 ? 'tournament' : 'tournaments'}. Restoring can’t be undone.`)),
+        h(
+          'ul',
+          null,
+          replaced.length > 0 &&
+            h('li', null, h('strong', null, `${replaced.length} will be overwritten`), `, losing anything that happened since the backup was saved (${when}): ${some(replaced.map((t) => t.name))}.`),
+          doubled.length > 0 &&
+            h('li', null, h('strong', null, `${doubled.length} ${doubled.length === 1 ? 'player' : 'players'} will be there twice`), `, with separate ratings: ${some(doubled)}.`),
+          h('li', null, `It adds or replaces ${backup.players.length} players and ${backup.tournaments.length} tournaments, which can change everyone’s ratings.`),
+        ),
+        h('p', null, 'Cancel and use Download a backup first, so you can get back to how it is now.'),
+      ),
+      label: `Type ${league.code} to restore anyway`,
+      confirm: 'Restore anyway',
+      danger: true,
+      check: (value) => (cleanCode(value) === league.code ? null : 'That isn’t this league’s code.'),
+    });
+    return typed !== null;
+  };
+
   const fileInput: HTMLInputElement = h('input', {
     type: 'file',
     accept: 'application/json,.json',
@@ -140,13 +169,15 @@ export const homePage: PageFactory = ({ backend, store, accounts, league }) => {
       try {
         const backup = parseBackup(await file.text());
         const when = new Date(backup.exportedAt).toLocaleString();
-        const ok = await confirmDialog({
-          title: 'Restore this backup?',
-          message:
-            `It has ${backup.players.length} players and ${backup.tournaments.length} tournaments, saved ${when}. ` +
-            'Anything also in the backup is replaced by the backup’s version; everything else stays.',
-          confirm: 'Restore',
-        });
+        const existing = await store.tournaments();
+        const ok =
+          existing.length > 0
+            ? await warnAboutRestoring(backup, when, existing)
+            : await confirmDialog({
+                title: 'Restore this backup?',
+                message: `It has ${backup.players.length} players and ${backup.tournaments.length} tournaments, saved ${when}.`,
+                confirm: 'Restore',
+              });
         if (!ok) return;
         await runRestore(backup);
       } catch (e) {

@@ -36,6 +36,25 @@ export function parseBackup(text: string): Backup {
   return b as Backup;
 }
 
+/** What restoring a backup into a league that already has something in it would do. */
+export function restoreClashes(
+  backup: Backup,
+  players: readonly Player[],
+  tournaments: readonly Tournament[],
+): { replaced: Tournament[]; doubled: string[] } {
+  const inBackup = new Set(backup.tournaments.map((t) => t.id));
+  const ids = new Map(players.map((p) => [p.name.toLocaleLowerCase(), p.id]));
+  const known = new Set(players.map((p) => p.id));
+  return {
+    /** Tournaments here that go back to how the backup has them. */
+    replaced: tournaments.filter((t) => inBackup.has(t.id)),
+    /** Names that would be in the league twice: here already, as another player. */
+    doubled: backup.players
+      .filter((p) => !known.has(p.id) && ids.has(p.name.toLocaleLowerCase()))
+      .map((p) => p.name),
+  };
+}
+
 /**
  * Adds everything in a backup. Players and tournaments already here with the
  * same id are replaced by the backup's version; everything else is kept.

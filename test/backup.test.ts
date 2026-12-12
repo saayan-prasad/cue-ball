@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { makeBackup, parseBackup, restoreBackup } from '../src/backup';
+import { makeBackup, parseBackup, restoreBackup, restoreClashes } from '../src/backup';
 import { createPlayer } from '../src/players';
 import { LocalStore, memoryStorage } from '../src/store/local';
 import { createTournament } from '../src/tournament';
@@ -23,6 +23,19 @@ describe('backups', () => {
     await store.savePlayer(bob);
     await restoreBackup(store, makeBackup([{ ...ann, name: 'Annie' }], []));
     expect((await store.players()).map((p) => p.name).sort()).toEqual(['Annie', 'Bob']);
+  });
+
+  it('finds what it would overwrite, and players it would double', () => {
+    const ann = createPlayer([], 'Ann');
+    const bob = createPlayer([], 'Bob');
+    const bobAgain = createPlayer([], 'bob');
+    const cat = createPlayer([], 'Cat');
+    const old = createTournament('Old', [ann.id, bob.id]);
+    const newer = createTournament('Newer', [ann.id, bob.id]);
+    const clashes = restoreClashes(makeBackup([ann, bob, cat], [old]), [ann, bobAgain], [old, newer]);
+    expect(clashes.replaced).toEqual([old]);
+    expect(clashes.doubled).toEqual(['Bob']);
+    expect(restoreClashes(makeBackup([ann], [old]), [], [])).toEqual({ replaced: [], doubled: [] });
   });
 
   it('says how far it is', async () => {

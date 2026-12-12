@@ -96,7 +96,7 @@ export function choiceDialog(options: ChoiceOptions): Promise<string | null> {
 
 interface PromptOptions {
   title: string;
-  message?: string;
+  message?: string | Node;
   label: string;
   value?: string;
   confirm?: string;
