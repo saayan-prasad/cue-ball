@@ -108,7 +108,8 @@ its last visit, which keeps leagues well within Firebase's free plan.
 All saving goes through one interface (`src/backend.ts`, with `src/store/store.ts` for a
 league's data) and logins through another (`src/account.ts`), with a browser-only version
 of each, so another backend could replace Firebase without changing the rest of the app.
-**Download a backup** of a league now and then anyway.
+**Download a backup** of a league now and then anyway. Anyone can download one, but only the
+owner is offered **Restore from a backup**, as it can replace results.
 
 ## Running it locally
 

@@ -4,7 +4,7 @@ import { cleanCode } from '../backend';
 import { keptUntil } from '../deletedLeagues';
 import { canEdit } from '../account';
 import type { PageFactory } from '../app';
-import { backupFileName, makeBackup, parseBackup, restoreBackup } from '../backup';
+import { backupFileName, makeBackup, parseBackup, restoreBackup, type Backup } from '../backup';
 import { champion, resolve } from '../bracket/resolve';
 import type { Player } from '../players';
 import { everyone, namedForItsDay, type Tournament } from '../tournament';
@@ -107,7 +107,29 @@ export const homePage: PageFactory = ({ backend, store, accounts, league }) => {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
-  const fileInput = h('input', {
+  // Only the owner can restore: a backup can replace results and add finished tournaments.
+  const restoring = h('p', { class: 'restoring', role: 'status' });
+  const restoreButton = h('button', { onclick: () => fileInput.click() }, 'Restore from a backup');
+  const runRestore = async (backup: Backup) => {
+    let at = '';
+    restoreButton.disabled = true;
+    restoreButton.textContent = 'Restoring…';
+    try {
+      await restoreBackup(store, backup, true, (done, total) => {
+        at = `${done} of ${total}`;
+        restoring.textContent = `Restoring… ${at} saved. Keep this page open.`;
+      });
+      restoring.textContent = `Done: ${backup.players.length} players and ${backup.tournaments.length} tournaments restored.`;
+      toast('Backup restored.');
+    } catch (e) {
+      restoring.textContent = `It stopped with ${at} saved. ${(e as Error).message} You can restore the same file again to finish.`;
+    } finally {
+      restoreButton.disabled = false;
+      restoreButton.textContent = 'Restore from a backup';
+    }
+  };
+
+  const fileInput: HTMLInputElement = h('input', {
     type: 'file',
     accept: 'application/json,.json',
     hidden: true,
@@ -126,8 +148,7 @@ export const homePage: PageFactory = ({ backend, store, accounts, league }) => {
           confirm: 'Restore',
         });
         if (!ok) return;
-        await restoreBackup(store, backup, accounts.current().role === 'owner');
-        toast('Backup restored.');
+        await runRestore(backup);
       } catch (e) {
         toast((e as Error).message);
       }
@@ -231,9 +252,9 @@ export const homePage: PageFactory = ({ backend, store, accounts, league }) => {
           'div',
           { class: 'row' },
           h('button', { onclick: download }, 'Download a backup'),
-          canEdit(accounts.current()) && h('button', { onclick: () => fileInput.click() }, 'Restore from a backup'),
-          fileInput,
+          accounts.current().role === 'owner' && [restoreButton, fileInput],
         ),
+        restoring,
       ),
       accounts.current().role === 'owner' &&
         h(

@@ -40,9 +40,18 @@ export function parseBackup(text: string): Backup {
  * Adds everything in a backup. Players and tournaments already here with the
  * same id are replaced by the backup's version; everything else is kept.
  * Names going back to the backup's count as name changes, except for the
- * owner (`unlimited`).
+ * owner (`unlimited`). `onProgress` hears how many are saved so far, as it
+ * can take a while online.
  */
-export async function restoreBackup(store: Store, backup: Backup, unlimited = false): Promise<void> {
+export async function restoreBackup(
+  store: Store,
+  backup: Backup,
+  unlimited = false,
+  onProgress: (done: number, total: number) => void = () => {},
+): Promise<void> {
+  const total = backup.players.length + backup.tournaments.length;
+  let done = 0;
+  onProgress(done, total);
   const here = new Set((await store.players()).map((p) => p.id));
   for (const player of backup.players) {
     if (!here.has(player.id)) await store.savePlayer(player);
@@ -52,8 +61,12 @@ export async function restoreBackup(store: Store, backup: Backup, unlimited = fa
         return { ...player, name, pastNames };
       });
     }
+    onProgress(++done, total);
   }
-  for (const tournament of backup.tournaments) await store.saveTournament(tournament);
+  for (const tournament of backup.tournaments) {
+    await store.saveTournament(tournament);
+    onProgress(++done, total);
+  }
 }
 
 export function backupFileName(now = new Date()): string {

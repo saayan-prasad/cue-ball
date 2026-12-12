@@ -25,6 +25,14 @@ describe('backups', () => {
     expect((await store.players()).map((p) => p.name).sort()).toEqual(['Annie', 'Bob']);
   });
 
+  it('says how far it is', async () => {
+    const ann = createPlayer([], 'Ann');
+    const backup = makeBackup([ann], [createTournament('Tuesday', [ann.id, 'b'])]);
+    const seen: string[] = [];
+    await restoreBackup(new LocalStore(memoryStorage()), backup, true, (done, total) => seen.push(`${done}/${total}`));
+    expect(seen).toEqual(['0/2', '1/2', '2/2']);
+  });
+
   it('rejects files that are not backups', () => {
     expect(() => parseBackup('hello')).toThrow(/isn’t a backup/);
     expect(() => parseBackup('{"app":"other"}')).toThrow(/isn’t a backup/);
