@@ -56,8 +56,10 @@ comes from, such as "Winner of match 3" or "Loser of match 6".
 
 The first time someone opens the app, it asks whether they'd like a tutorial: one for
 **following a league** (where to look) or one for **running a league** (doing it). They can say
-no, or skip at any step. **Take a tutorial** on the code page and **How does this work?** on
-every tournament page bring it back.
+no, or skip at any step. A **Website tutorial** button on the code page, the list of
+tournaments and every tournament page brings it back.
+
+Everything to tap is a button, not a blue link, so it's easy to see and hit on a phone.
 
 - **The example league** (`#/g/example`) is a made-up league where anyone can try everything,
   as if they ran it, but nothing is saved: reloading the page starts it again. It's part of

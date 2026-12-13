@@ -10,6 +10,7 @@ import type { Player } from '../players';
 import { everyone, namedForItsDay, type Tournament } from '../tournament';
 import { confirmDialog, promptDialog } from '../ui/dialog';
 import { newTournament } from './newTournament';
+import { chooseTutorial } from '../tour/choose';
 import { h, replaceChildren } from '../ui/dom';
 import { toast } from '../ui/toast';
 import { canRestore, expired, isDeleted, restore, RESTORE_WINDOW } from '../trash';
@@ -231,7 +232,7 @@ export const homePage: PageFactory = ({ backend, store, accounts, league }) => {
         venue,
         name && `at ${name}`,
         owner && h('button', { class: 'link', onclick: () => changeVenue(name) }, name ? 'Change' : 'Add where you play'),
-        h('a', { class: 'switch-league', href: '#/choose' }, 'Switch league'),
+        h('a', { class: 'button switch-league', href: '#/choose' }, 'Switch league'),
       );
     }),
     store.watchTournaments((latest) => {
@@ -251,6 +252,7 @@ export const homePage: PageFactory = ({ backend, store, accounts, league }) => {
         { class: 'row' },
         h('h1', null, 'Tournaments'),
         h('span', { class: 'spacer' }),
+        h('button', { onclick: () => chooseTutorial() }, 'Website tutorial'),
         canEdit(accounts.current()) &&
           h(
             'a',

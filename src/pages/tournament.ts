@@ -358,7 +358,7 @@ export const tournamentPage: PageFactory = ({ store, accounts, league }, { id })
 
   const render = () => {
     if (!tournament) {
-      replaceChildren(el, h('h1', null, 'Tournament not found'), h('a', { href: leagueHref(league.code) }, 'Back to the tournaments'));
+      replaceChildren(el, h('h1', null, 'Tournament not found'), h('a', { class: 'button', href: leagueHref(league.code) }, 'Back to the tournaments'));
       return;
     }
     const t = tournament;
@@ -410,7 +410,7 @@ export const tournamentPage: PageFactory = ({ store, accounts, league }, { id })
         { class: 'row' },
         h('a', { class: 'button back', href: leagueHref(league.code) }, h('span', { 'aria-hidden': 'true' }, '←'), 'All tournaments'),
         h('span', { class: 'spacer' }),
-        h('button', { class: 'link small', onclick: () => chooseTutorial() }, 'How does this work?'),
+        h('button', { onclick: () => chooseTutorial() }, 'Website tutorial'),
       ),
       h(
         'div',

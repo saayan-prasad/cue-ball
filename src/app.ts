@@ -261,7 +261,7 @@ function exampleNotice(): HTMLElement {
     'p',
     { class: 'example-notice' },
     'This is an example league with made-up players. Try anything you like: nothing is saved, and reloading the page starts it again. ',
-    h('a', { href: '#/choose' }, 'Enter your own league code'),
+    h('a', { class: 'button', href: '#/choose' }, 'Enter your own league code'),
   );
 }
 

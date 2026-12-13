@@ -37,7 +37,7 @@ export const reportsPage: TopPageFactory = (backend) => {
         { class: 'muted small' },
         new Date(r.createdAt).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }),
         r.league && ` · ${r.league}`,
-        r.page.startsWith('#/') && [' · ', h('a', { href: r.page }, 'the page')],
+        r.page.startsWith('#/') && [' · ', h('a', { class: 'button link', href: r.page }, 'Open the page')],
         r.contact && ` · from ${r.contact}`,
       ),
       h('p', { class: 'report-text' }, r.text),
