@@ -30,7 +30,8 @@ server's security rules decide who can change what.
   It opens at full size, with names big enough to read, at the first round with a game to play.
   Scrolling stops at each round, and rounds scrolled past on the left make room: the later
   rounds close up, so they aren't held apart by matches out of sight.
-- **Themes:** Grey, Warm grey, Solarized, Catppuccin, Gruvbox, Nord, Rosé Pine and Tokyo Night,
+- **Themes:** Grey, Warm grey, Solarized, Catppuccin, Gruvbox, Nord, Rosé Pine, Tokyo Night,
+  and, with more contrast, High contrast, GitHub and Dracula,
   each in light and dark or following the phone's setting, from **Change theme** at the bottom of every
   page. Solarized light until a phone picks another. Each phone remembers its own; colours are in `src/style.css`, names in `src/ui/theme.ts`.
 - **Live on every phone**, for any number of leagues, each opened by its own code.

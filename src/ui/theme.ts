@@ -13,6 +13,9 @@ export const FAMILIES = [
   { id: 'nord', name: 'Nord' },
   { id: 'rose-pine', name: 'Rosé Pine' },
   { id: 'tokyo-night', name: 'Tokyo Night' },
+  { id: 'high-contrast', name: 'High contrast' },
+  { id: 'github', name: 'GitHub' },
+  { id: 'dracula', name: 'Dracula' },
 ] as const;
 
 export type Family = (typeof FAMILIES)[number]['id'];

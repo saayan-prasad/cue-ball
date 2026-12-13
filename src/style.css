@@ -1156,6 +1156,109 @@ body.big-screen .page {
   color-scheme: dark;
 }
 
+/* High contrast: as plain as it gets, for reading in a dim pub or with weaker eyes. */
+:root[data-theme='high-contrast-light'] {
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --text: #000000;
+  --muted: #3b3b3b;
+  --line: #6b6b6b;
+  --accent: #0040b0;
+  --accent-text: #ffffff;
+  --accent-soft: #dce7ff;
+  --bar: #000000;
+  --bar-text: #ffffff;
+  --danger: #b00020;
+  --shadow: 0 0 0 1px #6b6b6b;
+  color-scheme: light;
+}
+
+:root[data-theme='high-contrast-dark'],
+:root[data-family='high-contrast'] body.big-screen {
+  --bg: #000000;
+  --surface: #0d0d0d;
+  --text: #ffffff;
+  --muted: #cfcfcf;
+  --line: #8a8a8a;
+  --accent: #ffd400;
+  --accent-text: #000000;
+  --accent-soft: #3a3000;
+  --bar: #000000;
+  --bar-text: #ffffff;
+  --bar-active: rgb(255 255 255 / 25%);
+  --danger: #ff7070;
+  --shadow: 0 0 0 1px #8a8a8a;
+  color-scheme: dark;
+}
+
+/* GitHub's own colours (Primer). */
+:root[data-theme='github-light'] {
+  --bg: #f6f8fa;
+  --surface: #ffffff;
+  --text: #1f2328;
+  --muted: #59636e;
+  --line: #d1d9e0;
+  --accent: #0969da;
+  --accent-text: #ffffff;
+  --accent-soft: #ddf4ff;
+  --bar: #1f2328;
+  --bar-text: #f6f8fa;
+  --danger: #d1242f;
+  --shadow: 0 1px 2px rgb(31 35 40 / 10%), 0 1px 6px rgb(31 35 40 / 6%);
+  color-scheme: light;
+}
+
+:root[data-theme='github-dark'],
+:root[data-family='github'] body.big-screen {
+  --bg: #0d1117;
+  --surface: #151b23;
+  --text: #f0f6fc;
+  --muted: #9198a1;
+  --line: #3d444d;
+  --accent: #4493f8;
+  --accent-text: #0d1117;
+  --accent-soft: #12233d;
+  --bar: #010409;
+  --bar-text: #f0f6fc;
+  --danger: #f85149;
+  --shadow: 0 1px 2px rgb(0 0 0 / 40%);
+  color-scheme: dark;
+}
+
+/* Dracula, and its official light version, Alucard. */
+:root[data-theme='dracula-light'] {
+  --bg: #f5f1de;
+  --surface: #fffbeb;
+  --text: #1f1f1f;
+  --muted: #5c5a50;
+  --line: #d8d2b8;
+  --accent: #644ac9;
+  --accent-text: #fffbeb;
+  --accent-soft: #e6dff5;
+  --bar: #282a36;
+  --bar-text: #f8f8f2;
+  --danger: #cb3a2a;
+  --shadow: 0 1px 2px rgb(0 0 0 / 8%), 0 1px 6px rgb(0 0 0 / 5%);
+  color-scheme: light;
+}
+
+:root[data-theme='dracula-dark'],
+:root[data-family='dracula'] body.big-screen {
+  --bg: #21222c;
+  --surface: #282a36;
+  --text: #f8f8f2;
+  --muted: #a4acd0;
+  --line: #44475a;
+  --accent: #bd93f9;
+  --accent-text: #21222c;
+  --accent-soft: #3a3350;
+  --bar: #191a21;
+  --bar-text: #f8f8f2;
+  --danger: #ff5555;
+  --shadow: 0 1px 2px rgb(0 0 0 / 40%);
+  color-scheme: dark;
+}
+
 /* Phones: less padding, smaller headings, buttons that wrap neatly. */
 @media (max-width: 600px) {
   .topbar {
