@@ -1427,6 +1427,17 @@ body.big-screen .footer {
   font-size: 0.9rem;
 }
 
+.pinch-hint {
+  display: none;
+  margin-right: auto;
+}
+
+@media (pointer: coarse) {
+  .pinch-hint {
+    display: inline;
+  }
+}
+
 .zoom-level {
   min-width: 3rem;
   text-align: center;

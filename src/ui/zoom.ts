@@ -50,6 +50,8 @@ export function bracketZoom(
   const controls = h(
     'div',
     { class: 'zoom-controls' },
+    // Nothing else says a bracket can be pinched; only shown on touch screens.
+    h('span', { class: 'pinch-hint muted small' }, 'Pinch to zoom'),
     button('−', 'Zoom out', () => set(current() / STEP)),
     shown,
     button('+', 'Zoom in', () => set(current() * STEP)),
