@@ -134,9 +134,9 @@ button.danger {
    a blue link: everything to tap looks like a button. */
 button.link,
 .button.link {
-  min-height: 2.25rem;
-  padding: 0.3rem 0.8rem;
-  font-size: 0.95rem;
+  min-height: 2rem;
+  padding: 0.2rem 0.7rem;
+  font-size: 0.9rem;
 }
 
 button:disabled {
@@ -1220,7 +1220,7 @@ body.big-screen .page {
 }
 
 .venue {
-  margin-top: -0.5rem;
+  margin-top: 0;
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;

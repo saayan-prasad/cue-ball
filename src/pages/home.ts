@@ -232,7 +232,7 @@ export const homePage: PageFactory = ({ backend, store, accounts, league }) => {
         venue,
         name && `at ${name}`,
         owner && h('button', { class: 'link', onclick: () => changeVenue(name) }, name ? 'Change' : 'Add where you play'),
-        h('a', { class: 'button switch-league', href: '#/choose' }, 'Switch league'),
+        h('a', { class: 'button link switch-league', href: '#/choose' }, 'Switch league'),
       );
     }),
     store.watchTournaments((latest) => {
@@ -252,7 +252,7 @@ export const homePage: PageFactory = ({ backend, store, accounts, league }) => {
         { class: 'row' },
         h('h1', null, 'Tournaments'),
         h('span', { class: 'spacer' }),
-        h('button', { onclick: () => chooseTutorial() }, 'Website tutorial'),
+        h('button', { class: 'link', onclick: () => chooseTutorial() }, 'Website tutorial'),
         canEdit(accounts.current()) &&
           h(
             'a',

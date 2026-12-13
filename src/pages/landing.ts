@@ -138,24 +138,24 @@ export const landingPage: TopPageFactory = (backend, { missing }) => {
       h('p', { class: 'muted' }, 'It’s on the screen where you play, or ask whoever runs your league.'),
       h('form', { class: 'row', onsubmit: submit }, input, button),
       error,
-      h('p', { class: 'muted with-button' }, 'New here? ', h('button', { onclick: () => chooseTutorial() }, 'Website tutorial')),
+      h('p', { class: 'muted with-button' }, 'New here? ', h('button', { class: 'link', onclick: () => chooseTutorial() }, 'Website tutorial')),
       h(
         'p',
         { class: 'muted with-button' },
         'Just looking? Try anything: nothing is saved. ',
-        h('a', { class: 'button', href: `#/g/${EXAMPLE_CODE}` }, 'Explore the example league'),
+        h('a', { class: 'button link', href: `#/g/${EXAMPLE_CODE}` }, 'Explore the example league'),
       ),
       h(
         'p',
         { class: 'muted with-button' },
         'Want to run a league? ',
-        h('a', { class: 'button request-league', href: '#/request' }, 'Request a league code'),
+        h('a', { class: 'button link request-league', href: '#/request' }, 'Request a league code'),
       ),
       backend.accounts.current().role === 'owner' &&
         h(
           'p',
           null,
-          h('a', { class: 'button', href: missing ? `#/new-league/${encodeURIComponent(missing)}` : '#/new-league' }, missing ? `Create a league with the code ${missing}` : 'Create a new league'),
+          h('a', { class: 'button link', href: missing ? `#/new-league/${encodeURIComponent(missing)}` : '#/new-league' }, missing ? `Create a league with the code ${missing}` : 'Create a new league'),
         ),
       deleted,
     ),

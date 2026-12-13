@@ -410,7 +410,7 @@ export const tournamentPage: PageFactory = ({ store, accounts, league }, { id })
         { class: 'row' },
         h('a', { class: 'button back', href: leagueHref(league.code) }, h('span', { 'aria-hidden': 'true' }, '←'), 'All tournaments'),
         h('span', { class: 'spacer' }),
-        h('button', { onclick: () => chooseTutorial() }, 'Website tutorial'),
+        h('button', { class: 'link', onclick: () => chooseTutorial() }, 'Website tutorial'),
       ),
       h(
         'div',

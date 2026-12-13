@@ -6,6 +6,6 @@ export const notFoundPage: TopPageFactory = () => ({
     'section',
     null,
     h('h1', null, 'Page not found'),
-    h('p', null, h('a', { class: 'button', href: '#/' }, 'Back to the start')),
+    h('p', null, h('a', { class: 'button link', href: '#/' }, 'Back to the start')),
   ),
 });
