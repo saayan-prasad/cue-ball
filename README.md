@@ -6,6 +6,11 @@ Pick who's playing, get a random draw, and tap the winner's name after each game
 **Try it:** [cueball-tuesdays.web.app](https://cueball-tuesdays.web.app). Choose
 **Explore the example league** on the first page to try everything without a code.
 
+**Why:** I've played in several casual pool leagues, and the tournament trackers they used
+were either insecure or too complicated for an organiser who isn't technical. Cue Ball keeps
+it simple: the organiser taps the winner's name and every phone updates live, while the
+server's security rules decide who can change what.
+
 - **Double elimination:** everyone gets two lives. Losers drop into the losers bracket,
   and the winner of that meets the winners-bracket champion in the grand final, with a
   reset match if the losers-bracket player wins the first one.
