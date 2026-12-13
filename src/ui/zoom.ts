@@ -8,6 +8,8 @@ const LEAST = 0.25;
 const READABLE = 0.5;
 /** How much each − or + press changes it. */
 const STEP = 1.25;
+/** How long − and + take to glide to the new zoom, in milliseconds. */
+const GLIDE = 200;
 
 /**
  * 1 is full size; 'fit' shows the whole bracket, however small; 'open' is how
@@ -52,10 +54,10 @@ export function bracketZoom(
     { class: 'zoom-controls' },
     // Nothing else says a bracket can be pinched; only shown on touch screens.
     h('span', { class: 'pinch-hint muted small' }, 'Pinch to zoom'),
-    button('−', 'Zoom out', () => set(current() / STEP)),
+    button('−', 'Zoom out', () => zoomBy(1 / STEP)),
     shown,
-    button('+', 'Zoom in', () => set(current() * STEP)),
-    button('Fit', 'Show the whole bracket', () => set('fit')),
+    button('+', 'Zoom in', () => zoomBy(STEP)),
+    button('Fit', 'Show the whole bracket', () => (finish(), set('fit'))),
   );
 
   /** The zoom that shows the whole width. */
@@ -74,55 +76,136 @@ export function bracketZoom(
     t.style.transform = `scale(${z})`;
     sheet.style.width = `${t.offsetWidth * z}px`;
     sheet.style.height = `${t.offsetHeight * z}px`;
-    shown.textContent = `${Math.round(z * 100)}%`;
+    shown.textContent = percent(z);
   };
 
-  function set(next: number | 'fit', keep?: { x: number; y: number }) {
-    const t = tree();
-    if (!t) return;
-    const before = current();
+  function set(next: number | 'fit') {
+    if (!tree()) return;
     zoom = next === 'fit' ? 'fit' : clamp(next);
-    const after = current();
-    // Keep the point at `keep` (on the screen) where it is.
-    if (keep && after !== before) {
-      const box = bracket.getBoundingClientRect();
-      const top = t.getBoundingClientRect().top;
-      const x = (bracket.scrollLeft + keep.x - box.left) / before;
-      const y = (keep.y - top) / before;
-      apply();
-      bracket.scrollLeft = x * after - (keep.x - box.left);
-      window.scrollBy(0, top + y * after - keep.y);
-    } else apply();
+    apply();
     onChange(zoom);
   }
+
+  // A zoom in progress (a pinch, a press of − or +, or Ctrl + scroll). Like
+  // map and chart zooms, it only stretches and moves a picture of the bracket,
+  // at most once a screen refresh, which phones do without redrawing anything.
+  // The real change, and a sharp redraw, happen once, when it ends.
+  let live: Stretch | undefined;
+  let frame = 0;
+  let wheelStops = 0;
+  // Where − and + are heading, so pressing twice quickly zooms twice.
+  let aiming: number | undefined;
+
+  /** Starts one, holding still the point of the bracket at `at` on the screen. */
+  const begin = (at: Point): Stretch | undefined => {
+    const t = tree();
+    if (!t) return undefined;
+    finish();
+    const box = sheet.getBoundingClientRect();
+    t.style.willChange = 'transform';
+    bracket.classList.add('zooming');
+    live = { from: current(), sheet: { x: box.left, y: box.top }, held: { x: at.x - box.left, y: at.y - box.top }, by: 1, to: at };
+    return live;
+  };
+  const draw = () => {
+    frame = 0;
+    const t = tree();
+    if (!live || !t) return;
+    const { x, y, zoom: z } = stretched(live);
+    t.style.transform = `translate(${x}px, ${y}px) scale(${z})`;
+    shown.textContent = percent(z);
+  };
+  /** Zooms the one in progress to `by` times where it started, with the held point at `to`. */
+  const stretch = (by: number, to: Point) => {
+    if (!live) return;
+    live.by = clamp(live.from * by) / live.from;
+    live.to = to;
+    if (!frame) frame = requestAnimationFrame(draw);
+  };
+  /** Ends the one in progress: the bracket really is that size now, and scrolled so nothing moves. */
+  function finish() {
+    const done = live;
+    if (!done) return;
+    live = undefined;
+    aiming = undefined;
+    cancelAnimationFrame(frame);
+    frame = 0;
+    clearTimeout(wheelStops);
+    const { x, y, zoom: z } = stretched(done);
+    zoom = z;
+    apply();
+    bracket.classList.remove('zooming');
+    bracket.scrollLeft -= x;
+    window.scrollBy(0, -y);
+    onChange(zoom);
+    // Drawn sharp again at its new size, now it's still.
+    requestAnimationFrame(() => {
+      const t = tree();
+      if (t && !live) t.style.willChange = '';
+    });
+  }
+
+  /** − and +: a short glide, about the middle of the part of the bracket that's on the screen. */
+  const zoomBy = (factor: number) => {
+    const target = clamp((aiming ?? current()) * factor);
+    const box = bracket.getBoundingClientRect();
+    const middle = {
+      x: box.left + bracket.clientWidth / 2,
+      y: (Math.max(box.top, 0) + Math.min(box.bottom, window.innerHeight)) / 2,
+    };
+    const glide = begin(middle);
+    if (!glide) return;
+    aiming = target;
+    const by = target / glide.from;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      stretch(by, middle);
+      return finish();
+    }
+    const started = performance.now();
+    const step = (now: number) => {
+      if (live !== glide) return;
+      const progress = Math.min(1, (now - started) / GLIDE);
+      const eased = 1 - (1 - progress) ** 3;
+      // Evenly in proportion, so zooming in and out feel the same.
+      glide.by = Math.exp(Math.log(by) * eased);
+      draw();
+      if (progress < 1) frame = requestAnimationFrame(step);
+      else finish();
+    };
+    frame = requestAnimationFrame(step);
+  };
 
   // Pinching: two fingers on the bracket. One finger still scrolls as usual.
   // Touch events, not pointer events: on iPhones, Safari takes two moving
   // fingers for a scroll and cancels their pointer events, so a pinch never got
   // going. Cancelling the touches themselves keeps Safari out of it.
-  let pinch: { distance: number; zoom: number } | undefined;
+  // The bracket follows the fingers: it zooms as they spread and moves as they move.
+  let pinchStart = 0;
   const points = (e: TouchEvent) => [...e.touches].map((t) => ({ x: t.clientX, y: t.clientY }));
   bracket.addEventListener(
     'touchstart',
     (e) => {
       if (e.touches.length !== 2) return;
       e.preventDefault();
-      pinch = { distance: fingerSpread(points(e)).distance, zoom: current() };
+      const { distance, middle } = fingerSpread(points(e));
+      if (begin(middle)) pinchStart = distance;
     },
     { passive: false },
   );
   bracket.addEventListener(
     'touchmove',
     (e) => {
-      if (!pinch || e.touches.length !== 2) return;
+      if (!live || !pinchStart || e.touches.length !== 2) return;
       if (e.cancelable) e.preventDefault();
       const { distance, middle } = fingerSpread(points(e));
-      if (pinch.distance > 0) set(pinch.zoom * (distance / pinch.distance), middle);
+      stretch(distance / pinchStart, middle);
     },
     { passive: false },
   );
   const lift = (e: TouchEvent) => {
-    if (e.touches.length < 2) pinch = undefined;
+    if (!pinchStart || e.touches.length >= 2) return;
+    pinchStart = 0;
+    finish();
   };
   bracket.addEventListener('touchend', lift);
   bracket.addEventListener('touchcancel', lift);
@@ -130,19 +213,24 @@ export function bracketZoom(
   for (const type of ['gesturestart', 'gesturechange']) {
     bracket.addEventListener(type, (e) => e.preventDefault(), { passive: false });
   }
-  // A trackpad pinch, or Ctrl + scroll, on a computer.
+
+  // A trackpad pinch, or Ctrl + scroll, on a computer: it ends a moment after the last one.
   bracket.addEventListener(
     'wheel',
     (e) => {
       if (!e.ctrlKey) return;
       e.preventDefault();
-      set(current() * Math.exp(-e.deltaY / 200), { x: e.clientX, y: e.clientY });
+      if (!live || pinchStart || aiming !== undefined) begin({ x: e.clientX, y: e.clientY });
+      if (!live) return;
+      stretch(live.by * Math.exp(-e.deltaY / 200), live.to);
+      clearTimeout(wheelStops);
+      wheelStops = window.setTimeout(finish, 150);
     },
     { passive: false },
   );
 
   const fit = () => {
-    if (!tree()) return;
+    if (!tree() || live) return;
     // Not on the page yet (its very first drawing): once it is.
     if (!bracket.isConnected) return void requestAnimationFrame(() => bracket.isConnected && apply());
     apply();
@@ -150,9 +238,44 @@ export function bracketZoom(
   return { controls, fit };
 }
 
+interface Point {
+  x: number;
+  y: number;
+}
+
+/** A zoom in progress, from where it started. */
+export interface Stretch {
+  /** The zoom it started at. */
+  from: number;
+  /** Where the bracket's top left corner was on the screen. */
+  sheet: Point;
+  /** The point held still, from that corner, as it was drawn then. */
+  held: Point;
+  /** How many times bigger than at the start it is now. */
+  by: number;
+  /** Where on the screen the held point is now. */
+  to: Point;
+}
+
+/**
+ * How to draw a zoom in progress: moved by `x` and `y` from where it was, at
+ * `zoom`, so that the held point is at `to`.
+ */
+export function stretched(s: Stretch): { x: number; y: number; zoom: number } {
+  return {
+    x: s.to.x - s.sheet.x - s.held.x * s.by,
+    y: s.to.y - s.sheet.y - s.held.y * s.by,
+    zoom: s.from * s.by,
+  };
+}
+
 /** How far apart two fingers are, and the point halfway between them. */
-export function fingerSpread([a, b]: { x: number; y: number }[]): { distance: number; middle: { x: number; y: number } } {
+export function fingerSpread([a, b]: Point[]): { distance: number; middle: Point } {
   return { distance: Math.hypot(a.x - b.x, a.y - b.y), middle: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } };
+}
+
+function percent(zoom: number): string {
+  return `${Math.round(zoom * 100)}%`;
 }
 
 function clamp(zoom: number): number {
