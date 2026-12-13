@@ -402,18 +402,71 @@ select {
 
 .tree .match {
   position: absolute;
-  width: 190px;
-  height: 104px;
+  width: 240px;
+  height: 134px;
 }
 
+/* Big enough to read on a phone at full size, which brackets open at. */
 .tree .match-head {
-  height: 24px;
+  height: 30px;
   min-height: 0;
+  font-size: 0.9rem;
 }
 
 .tree .slot {
-  height: 40px;
+  height: 52px;
   min-height: 0;
+  font-size: 1.25rem;
+}
+
+.tree .slot.empty {
+  font-size: 1rem;
+}
+
+.tree .match .undo {
+  font-size: 0.9rem;
+}
+
+.tree .side-title {
+  font-size: 1.4rem;
+}
+
+.tree .round-title {
+  font-size: 0.95rem;
+}
+
+/* Packing (src/ui/bracketView.ts): cards glide to their new places, and the
+   lines are drawn again when they get there. */
+.tree.packing .match,
+.tree.packing .side-title,
+.tree.packing .round-title {
+  transition: transform 220ms ease-out;
+}
+
+.tree.packing .tree-lines {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tree.packing .match,
+  .tree.packing .side-title,
+  .tree.packing .round-title {
+    transition: none;
+  }
+}
+
+/* Scrolling stops at the start of each round. */
+.round-stop {
+  position: absolute;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  scroll-snap-align: start;
+}
+
+.tree-scroll.snap-rounds {
+  scroll-snap-type: x mandatory;
+  scroll-padding-left: 0.25rem;
 }
 
 .tree .slot + .slot {
@@ -1462,9 +1515,13 @@ body.big-screen .footer {
 }
 
 /* While zooming, the stretched picture is cut off at the bracket's edges
-   instead of making it scroll; it's the right size again when the zoom ends. */
-.tree-scroll.zooming {
+   instead of making it scroll, as are rounds packed out of sight. */
+.tree-scroll {
   overflow-y: hidden;
+}
+
+.tree-scroll.zooming {
+  scroll-snap-type: none;
 }
 
 /* Share and Big screen: one group that never splits. */

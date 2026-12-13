@@ -27,7 +27,9 @@ server's security rules decide who can change what.
 - **Ratings** ([Glicko-2](http://www.glicko.net/glicko/glicko2.pdf)) from every locked tournament.
 - **Big screen** view for a TV, a **share link and QR code**, and **backups**.
 - **Zoom** a bracket on a phone: pinch it, use − and +, or **Fit** to see all of it at once.
-  It opens showing as much as fits while the names can still be read.
+  It opens at full size, with names big enough to read, at the first round with a game to play.
+  Scrolling stops at each round, and rounds scrolled past on the left make room: the later
+  rounds close up, so they aren't held apart by matches out of sight.
 - **Themes:** Grey, Warm grey, Solarized, Catppuccin, Gruvbox, Nord, Rosé Pine and Tokyo Night,
   each in light and dark or following the phone's setting, from **Change theme** at the bottom of every
   page. Solarized light until a phone picks another. Each phone remembers its own; colours are in `src/style.css`, names in `src/ui/theme.ts`.

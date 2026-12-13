@@ -4,23 +4,16 @@ import { h } from './dom';
 const MOST = 2;
 /** The least it shrinks to, even for a huge bracket. */
 const LEAST = 0.25;
-/** The smallest a bracket opens at: about three rounds across a phone, with names still readable. */
-const READABLE = 0.5;
 /** How much each − or + press changes it. */
 const STEP = 1.25;
 /** How long − and + take to glide to the new zoom, in milliseconds. */
 const GLIDE = 200;
 
-/**
- * 1 is full size; 'fit' shows the whole bracket, however small; 'open' is how
- * a bracket starts: as much of it as fits while names can still be read.
- */
-export type Zoom = number | 'fit' | 'open';
+/** Snapping one round at a time stops below this, where several rounds fit across. */
+const SNAPS_FROM = 0.75;
 
-/** The zoom a bracket opens at, given the one that would show all of it. */
-export function openingZoom(fitting: number): number {
-  return Math.min(1, Math.max(READABLE, fitting));
-}
+/** 1 is full size, which brackets open at; 'fit' shows the whole bracket, however small. */
+export type Zoom = number | 'fit';
 
 /**
  * Zooming a bracket: pinching it with two fingers (or Ctrl + scroll on a
@@ -30,14 +23,15 @@ export function openingZoom(fitting: number): number {
  * winners, at full size, and they get cut off.
  *
  * Gives the controls to put above the bracket and `fit`, which the page calls
- * right after drawing, so the bracket never flashes at the wrong size.
+ * right after drawing, so the bracket never flashes at the wrong size; `scale`,
+ * the zoom now, and `busy`, true while a zoom is in progress.
  * `zoom` is where it starts; `onChange` hears each change, so the page can keep it as results come in.
  */
 export function bracketZoom(
   bracket: HTMLElement,
   zoom: Zoom,
   onChange: (zoom: Zoom) => void,
-): { controls: HTMLElement; fit: () => void } {
+): { controls: HTMLElement; fit: () => void; scale: () => number; busy: () => boolean } {
   const tree = () => bracket.querySelector<HTMLElement>('.tree');
   // The box that takes up the scaled bracket's room on the page.
   const sheet = h('div', { class: 'tree-sheet' });
@@ -66,7 +60,7 @@ export function bracketZoom(
     if (!t) return 1;
     return clamp((bracket.clientWidth - 8) / t.offsetWidth);
   };
-  const current = () => (zoom === 'fit' ? fitting() : zoom === 'open' ? openingZoom(fitting()) : zoom);
+  const current = () => (zoom === 'fit' ? fitting() : zoom);
 
   const apply = () => {
     const t = tree();
@@ -77,6 +71,8 @@ export function bracketZoom(
     sheet.style.width = `${t.offsetWidth * z}px`;
     sheet.style.height = `${t.offsetHeight * z}px`;
     shown.textContent = percent(z);
+    // Big enough that a round is about a screen wide: scrolling stops at each one.
+    bracket.classList.toggle('snap-rounds', z >= SNAPS_FROM);
   };
 
   function set(next: number | 'fit') {
@@ -235,7 +231,7 @@ export function bracketZoom(
     if (!bracket.isConnected) return void requestAnimationFrame(() => bracket.isConnected && apply());
     apply();
   };
-  return { controls, fit };
+  return { controls, fit, scale: current, busy: () => live !== undefined };
 }
 
 interface Point {

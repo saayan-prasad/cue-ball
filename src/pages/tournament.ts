@@ -21,7 +21,7 @@ import type { Bracket } from '../bracket/types';
 import { cleanName, createPlayer, findByName, nameProblem, setHidden, sortByName, type Player, type PlayerId } from '../players';
 import { canUnlock, finish, unlock, unlockableUntil } from '../lock';
 import { canEditPlayers, editPlayers, everyone, playing, type Tournament } from '../tournament';
-import { bracketView } from '../ui/bracketView';
+import { bracketFrom, bracketView, packBracket } from '../ui/bracketView';
 import { choiceDialog, confirmDialog, nameDialog, open } from '../ui/dialog';
 import { playerPicker } from '../ui/playerPicker';
 import { h, replaceChildren } from '../ui/dom';
@@ -347,7 +347,10 @@ export const tournamentPage: PageFactory = ({ store, accounts, league }, { id })
   };
 
   // How far the bracket is zoomed, kept as the page redraws.
-  let bracketZoomed: Zoom = 'open';
+  let bracketZoomed: Zoom = 1;
+  // Where the screen's left edge is on the bracket (at full size), kept as the
+  // page redraws; it opens at the first round with a game to play.
+  let bracketAt: number | 'playing' = 'playing';
   let fitBracket = () => {};
   // Turning the phone changes how much fits.
   const onResize = () => fitBracket();
@@ -377,8 +380,28 @@ export const tournamentPage: PageFactory = ({ store, accounts, league }, { id })
       onPick: editable ? pick : undefined,
       onUndo: editable ? undo : undefined,
       canUndo: (view) => canUndo(t.bracket, view.match.id),
+      from: bracketAt,
     });
-    const zoom = bracketZoom(bracket, bracketZoomed, (zoomed) => (bracketZoomed = zoomed));
+    // Once scrolling or zooming stops, the rounds out of sight on the left are
+    // left out, and the rest pack together.
+    let settle = 0;
+    const repack = () => {
+      if (zoom.busy() || !bracket.isConnected) return;
+      bracketAt = bracket.scrollLeft / zoom.scale();
+      packBracket(bracket, bracketAt, (shift) => {
+        zoom.fit();
+        window.scrollBy(0, -shift * zoom.scale());
+      });
+    };
+    const settleSoon = () => {
+      clearTimeout(settle);
+      settle = window.setTimeout(repack, 150);
+    };
+    bracket.addEventListener('scroll', settleSoon, { passive: true });
+    const zoom = bracketZoom(bracket, bracketZoomed, (zoomed) => {
+      bracketZoomed = zoomed;
+      settleSoon();
+    });
     fitBracket = zoom.fit;
     replaceChildren(
       el,
@@ -423,6 +446,8 @@ export const tournamentPage: PageFactory = ({ store, accounts, league }, { id })
         ),
     );
     zoom.fit();
+    bracketAt = bracketFrom(bracket);
+    bracket.scrollLeft = bracketAt * zoom.scale();
   };
 
   const stops = [
