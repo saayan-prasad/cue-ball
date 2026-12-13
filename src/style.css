@@ -122,12 +122,29 @@ button.danger {
   color: var(--danger);
 }
 
-/* Text followed by its button, such as "New here? [Website tutorial]". */
-.with-button {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.4rem 0.6rem;
+/* The code page's other choices: equal buttons, stacked, each with a line on what it's for. */
+.choices {
+  display: grid;
+  gap: 0.6rem;
+  margin-top: 2rem;
+}
+
+.button.choice {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.1rem;
+  padding: 0.6rem 1rem;
+  text-align: left;
+  text-decoration: none;
+}
+
+.choice-title {
+  font-weight: 600;
+}
+
+.choice-hint {
+  color: var(--muted);
+  font-size: 0.9rem;
 }
 
 /* A smaller button, for choices less important than those around it. Not
@@ -1245,10 +1262,6 @@ body.big-screen .page {
   margin-top: 0.75rem;
 }
 
-.switch-league {
-  margin-left: auto;
-}
-
 .landing {
   max-width: 28rem;
   margin: 3rem auto 0;
@@ -1301,6 +1314,8 @@ body.big-screen .footer {
 }
 
 .example-notice {
+  display: grid;
+  gap: 0.5rem;
   padding: 0.6rem 0.9rem;
   border-radius: var(--radius);
   background: var(--accent-soft);

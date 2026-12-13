@@ -138,29 +138,31 @@ export const landingPage: TopPageFactory = (backend, { missing }) => {
       h('p', { class: 'muted' }, 'It’s on the screen where you play, or ask whoever runs your league.'),
       h('form', { class: 'row', onsubmit: submit }, input, button),
       error,
-      h('p', { class: 'muted with-button' }, 'New here? ', h('button', { class: 'link', onclick: () => chooseTutorial() }, 'Website tutorial')),
+      // Everything else, as a stack of equal buttons, each saying what it's for.
       h(
-        'p',
-        { class: 'muted with-button' },
-        'Just looking? Try anything: nothing is saved. ',
-        h('a', { class: 'button link', href: `#/g/${EXAMPLE_CODE}` }, 'Explore the example league'),
+        'div',
+        { class: 'choices' },
+        choice(h('button', { onclick: () => chooseTutorial() }), 'Website tutorial', 'New here? A quick tour of how it works.'),
+        choice(h('a', { href: `#/g/${EXAMPLE_CODE}` }), 'Explore the example league', 'Just looking? Try anything: nothing is saved.'),
+        choice(h('a', { class: 'request-league', href: '#/request' }), 'Request a league code', 'Want to run a league of your own?'),
+        backend.accounts.current().role === 'owner' &&
+          choice(
+            h('a', { href: missing ? `#/new-league/${encodeURIComponent(missing)}` : '#/new-league' }),
+            missing ? `Create a league with the code ${missing}` : 'Create a new league',
+            'Only you see this.',
+          ),
       ),
-      h(
-        'p',
-        { class: 'muted with-button' },
-        'Want to run a league? ',
-        h('a', { class: 'button link request-league', href: '#/request' }, 'Request a league code'),
-      ),
-      backend.accounts.current().role === 'owner' &&
-        h(
-          'p',
-          null,
-          h('a', { class: 'button link', href: missing ? `#/new-league/${encodeURIComponent(missing)}` : '#/new-league' }, missing ? `Create a league with the code ${missing}` : 'Create a new league'),
-        ),
       deleted,
     ),
   };
 };
+
+/** One of the code page's other choices: what it is, and under it, what it's for. */
+function choice(el: HTMLElement, title: string, hint: string): HTMLElement {
+  el.classList.add('button', 'choice');
+  el.append(h('span', { class: 'choice-title' }, title), h('span', { class: 'choice-hint' }, hint));
+  return el;
+}
 
 /** Names the code as it was read, so trying another one visibly changes the message. */
 const noSuchLeague = (code: string) => `There’s no league called ${code}. Check the code with whoever runs your league.`;

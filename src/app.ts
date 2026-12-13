@@ -260,8 +260,13 @@ function exampleNotice(): HTMLElement {
   return h(
     'p',
     { class: 'example-notice' },
-    'This is an example league with made-up players. Try anything you like: nothing is saved, and reloading the page starts it again. ',
-    h('a', { class: 'button link', href: '#/choose' }, 'Enter your own league code'),
+    h('span', null, 'This is an example league with made-up players. Try anything you like: nothing is saved, and reloading the page starts it again.'),
+    h(
+      'span',
+      { class: 'row' },
+      h('a', { class: 'button link', href: '#/choose' }, 'Enter your own league code'),
+      h('a', { class: 'button link', href: '#/request' }, 'Request a league code'),
+    ),
   );
 }
 
