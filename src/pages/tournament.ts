@@ -393,14 +393,15 @@ export const tournamentPage: PageFactory = ({ store, accounts, league }, { id })
         window.scrollBy(0, -shift * zoom.scale());
       });
     };
-    const settleSoon = () => {
+    // A little longer after a zoom, so a second quick press of − or + comes first.
+    const settleSoon = (wait = 150) => {
       clearTimeout(settle);
-      settle = window.setTimeout(repack, 150);
+      settle = window.setTimeout(repack, wait);
     };
-    bracket.addEventListener('scroll', settleSoon, { passive: true });
+    bracket.addEventListener('scroll', () => settleSoon(), { passive: true });
     const zoom = bracketZoom(bracket, bracketZoomed, (zoomed) => {
       bracketZoomed = zoomed;
-      settleSoon();
+      settleSoon(400);
     });
     fitBracket = zoom.fit;
     replaceChildren(
@@ -430,8 +431,8 @@ export const tournamentPage: PageFactory = ({ store, accounts, league }, { id })
       final && lockPanel(t),
       !final && editable && h('p', { class: 'muted' }, "When a game finishes, tap the winner's name."),
       !final && editable && tools(t),
-      zoom.controls,
-      bracket,
+      // The zoom buttons stay at the top of the screen while the bracket is on it.
+      h('div', { class: 'bracket-area' }, zoom.controls, bracket),
       // Tucked away, so it takes a deliberate tap to even see it.
       editable &&
         h(

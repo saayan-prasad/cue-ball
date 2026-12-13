@@ -2,6 +2,8 @@
 :root {
   /* Nothing may make the page wider than the screen (see .nav). */
   overflow-x: clip;
+  /* Two quick taps on a button are two taps, never the phone zooming the page. */
+  touch-action: manipulation;
   --radius: 10px;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   line-height: 1.4;
@@ -1586,6 +1588,13 @@ body.big-screen .footer {
   align-items: center;
   gap: 0.3rem;
   margin-bottom: 0.25rem;
+  /* Pinned to the top of the screen while the bracket is on it, like a map's
+     zoom buttons: they never move out from under a thumb. */
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  padding: 0.35rem 0;
+  background: var(--bg);
 }
 
 .zoom-controls .zoom-button {

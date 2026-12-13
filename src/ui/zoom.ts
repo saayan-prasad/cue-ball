@@ -141,13 +141,19 @@ export function bracketZoom(
     });
   }
 
-  /** − and +: a short glide, about the middle of the part of the bracket that's on the screen. */
+  /**
+   * − and +: a short glide, about the middle of what's on the screen. While
+   * the top of the bracket is on the screen, it zooms from there, so nothing
+   * above it moves, the buttons included: a second quick press lands on the
+   * same button.
+   */
   const zoomBy = (factor: number) => {
     const target = clamp((aiming ?? current()) * factor);
     const box = bracket.getBoundingClientRect();
+    const top = sheet.getBoundingClientRect().top;
     const middle = {
       x: box.left + bracket.clientWidth / 2,
-      y: (Math.max(box.top, 0) + Math.min(box.bottom, window.innerHeight)) / 2,
+      y: top >= controls.getBoundingClientRect().bottom ? top : (Math.max(box.top, 0) + Math.min(box.bottom, window.innerHeight)) / 2,
     };
     const glide = begin(middle);
     if (!glide) return;
