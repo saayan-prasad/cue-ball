@@ -1444,7 +1444,8 @@ body.big-screen .footer {
   transform-origin: top left;
 }
 
-/* Two fingers zoom the bracket, not the page; one finger still scrolls. */
+/* Two fingers zoom the bracket, not the page; one finger still scrolls.
+   iPhones need the touch handlers in src/ui/zoom.ts as well. */
 .tree-scroll {
   touch-action: pan-x pan-y;
 }

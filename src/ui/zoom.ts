@@ -95,30 +95,39 @@ export function bracketZoom(
   }
 
   // Pinching: two fingers on the bracket. One finger still scrolls as usual.
-  const fingers = new Map<number, { x: number; y: number }>();
+  // Touch events, not pointer events: on iPhones, Safari takes two moving
+  // fingers for a scroll and cancels their pointer events, so a pinch never got
+  // going. Cancelling the touches themselves keeps Safari out of it.
   let pinch: { distance: number; zoom: number } | undefined;
-  const spread = () => {
-    const [a, b] = [...fingers.values()];
-    return { distance: Math.hypot(a.x - b.x, a.y - b.y), middle: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } };
+  const points = (e: TouchEvent) => [...e.touches].map((t) => ({ x: t.clientX, y: t.clientY }));
+  bracket.addEventListener(
+    'touchstart',
+    (e) => {
+      if (e.touches.length !== 2) return;
+      e.preventDefault();
+      pinch = { distance: fingerSpread(points(e)).distance, zoom: current() };
+    },
+    { passive: false },
+  );
+  bracket.addEventListener(
+    'touchmove',
+    (e) => {
+      if (!pinch || e.touches.length !== 2) return;
+      if (e.cancelable) e.preventDefault();
+      const { distance, middle } = fingerSpread(points(e));
+      if (pinch.distance > 0) set(pinch.zoom * (distance / pinch.distance), middle);
+    },
+    { passive: false },
+  );
+  const lift = (e: TouchEvent) => {
+    if (e.touches.length < 2) pinch = undefined;
   };
-  bracket.addEventListener('pointerdown', (e) => {
-    if (e.pointerType !== 'touch') return;
-    fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (fingers.size === 2) pinch = { distance: spread().distance, zoom: current() };
-  });
-  bracket.addEventListener('pointermove', (e) => {
-    if (!fingers.has(e.pointerId)) return;
-    fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (!pinch || fingers.size !== 2) return;
-    const { distance, middle } = spread();
-    if (pinch.distance > 0) set(pinch.zoom * (distance / pinch.distance), middle);
-  });
-  const lift = (e: PointerEvent) => {
-    fingers.delete(e.pointerId);
-    if (fingers.size < 2) pinch = undefined;
-  };
-  bracket.addEventListener('pointerup', lift);
-  bracket.addEventListener('pointercancel', lift);
+  bracket.addEventListener('touchend', lift);
+  bracket.addEventListener('touchcancel', lift);
+  // Safari's own pinch events: stop them zooming the whole page instead.
+  for (const type of ['gesturestart', 'gesturechange']) {
+    bracket.addEventListener(type, (e) => e.preventDefault(), { passive: false });
+  }
   // A trackpad pinch, or Ctrl + scroll, on a computer.
   bracket.addEventListener(
     'wheel',
@@ -137,6 +146,11 @@ export function bracketZoom(
     apply();
   };
   return { controls, fit };
+}
+
+/** How far apart two fingers are, and the point halfway between them. */
+export function fingerSpread([a, b]: { x: number; y: number }[]): { distance: number; middle: { x: number; y: number } } {
+  return { distance: Math.hypot(a.x - b.x, a.y - b.y), middle: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } };
 }
 
 function clamp(zoom: number): number {
