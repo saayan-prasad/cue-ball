@@ -26,11 +26,11 @@ export interface ThemeChoice {
 }
 
 /** What a phone gets until someone picks a theme on it. */
-const DEFAULT: ThemeChoice = { family: 'solarized', mode: 'light' };
+const DEFAULT: ThemeChoice = { family: 'dracula', mode: 'automatic' };
 export const MODES: Mode[] = ['light', 'dark', 'automatic'];
 const darkQuery = () => matchMedia('(prefers-color-scheme: dark)');
 
-/** The theme picked on this phone, or Solarized light. */
+/** The theme picked on this phone, or Dracula, light or dark as the phone is set. */
 export function themeChoice(): ThemeChoice {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Partial<ThemeChoice> | null;

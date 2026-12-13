@@ -865,8 +865,9 @@ body.big-screen .page {
  * Themes, picked with the Theme button at the bottom of the page: a set of
  * colours, in light or dark. The app puts the one in use in data-theme on
  * <html>, and the set in data-family, which also gives the big screen its
- * dark version. The app always sets them (Solarized light until a phone picks
- * another, see src/ui/theme.ts); Grey below is only for before it starts.
+ * dark version. The app always sets them (Dracula, light or dark as the phone
+ * is set, until a phone picks another, see src/ui/theme.ts); Grey below is
+ * only for before it starts.
  */
 :root,
 :root[data-theme='grey-light'] {

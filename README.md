@@ -33,7 +33,7 @@ server's security rules decide who can change what.
 - **Themes:** Grey, Warm grey, Solarized, Catppuccin, Gruvbox, Nord, Rosé Pine, Tokyo Night,
   and, with more contrast, High contrast, GitHub and Dracula,
   each in light and dark or following the phone's setting, from **Change theme** at the bottom of every
-  page. Solarized light until a phone picks another. Each phone remembers its own; colours are in `src/style.css`, names in `src/ui/theme.ts`.
+  page. Dracula, light or dark as the phone is set, until a phone picks another. Each phone remembers its own; colours are in `src/style.css`, names in `src/ui/theme.ts`.
 - **Live on every phone**, for any number of leagues, each opened by its own code.
 - **Report a problem** from any page, read only by the owner.
 - **Tutorials** for following a league and for running one, and an **example league** where
