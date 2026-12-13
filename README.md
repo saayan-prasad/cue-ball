@@ -3,6 +3,9 @@
 A tracker for double-elimination pool tournaments, made for a weekly league night.
 Pick who's playing, get a random draw, and tap the winner's name after each game.
 
+**Try it:** [cueball-tuesdays.web.app](https://cueball-tuesdays.web.app). Choose
+**Explore the example league** on the first page to try everything without a code.
+
 - **Double elimination:** everyone gets two lives. Losers drop into the losers bracket,
   and the winner of that meets the winners-bracket champion in the grand final, with a
   reset match if the losers-bracket player wins the first one.
