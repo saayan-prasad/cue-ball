@@ -21,10 +21,10 @@ import type { Bracket } from '../bracket/types';
 import { cleanName, createPlayer, findByName, nameProblem, setHidden, sortByName, type Player, type PlayerId } from '../players';
 import { canUnlock, finish, unlock, unlockableUntil } from '../lock';
 import { canEditPlayers, editPlayers, everyone, playing, type Tournament } from '../tournament';
-import { bracketFrom, bracketView, packBracket } from '../ui/bracketView';
+import { bracketFrom, bracketView, packBracket, updateBracket, type BracketViewOptions } from '../ui/bracketView';
 import { choiceDialog, confirmDialog, nameDialog, open } from '../ui/dialog';
 import { playerPicker } from '../ui/playerPicker';
-import { h, replaceChildren } from '../ui/dom';
+import { h, patchChildren, replaceChildren } from '../ui/dom';
 import { qrCode, shareLink } from '../ui/share';
 import { toast } from '../ui/toast';
 import { canRestore, isDeleted, moveToTrash, restore } from '../trash';
@@ -355,33 +355,14 @@ export const tournamentPage: PageFactory = ({ store, accounts, league }, { id })
   // Turning the phone changes how much fits.
   const onResize = () => fitBracket();
   window.addEventListener('resize', onResize);
+  // The bracket with its zoom buttons, kept from one drawing to the next so
+  // new results only change the matches they're in.
+  let shown: { area: HTMLElement; bracket: HTMLElement } | undefined;
+  let moreOptions: HTMLElement | undefined;
 
-  const render = () => {
-    if (!tournament) {
-      replaceChildren(el, h('h1', null, 'Tournament not found'), h('a', { class: 'button', href: leagueHref(league.code) }, 'Back to the tournaments'));
-      return;
-    }
-    const t = tournament;
-    if (isDeleted(t)) {
-      replaceChildren(
-        el,
-        h('a', { class: 'button back', href: leagueHref(league.code) }, h('span', { 'aria-hidden': 'true' }, '←'), 'All tournaments'),
-        h('h1', null, t.name),
-        h('p', null, 'This tournament has been deleted.'),
-        canRestore(t) && canEdit(account) && h('button', { class: 'primary', onclick: undelete }, 'Bring it back'),
-      );
-      return;
-    }
-    const names = new Map(players.map((p) => [p.id, p.name]));
-    const final = standings(resolve(t.bracket));
-    const editable = canEdit(account) && !t.locked;
-    const bracket = bracketView(t, {
-      names,
-      onPick: editable ? pick : undefined,
-      onUndo: editable ? undo : undefined,
-      canUndo: (view) => canUndo(t.bracket, view.match.id),
-      from: bracketAt,
-    });
+  /** Draws the bracket afresh; `place` scrolls it to where it was, once it's on the page. */
+  const drawBracket = (t: Tournament, options: BracketViewOptions) => {
+    const bracket = bracketView(t, { ...options, from: bracketAt });
     // Once scrolling or zooming stops, the rounds out of sight on the left are
     // left out, and the rest pack together.
     let settle = 0;
@@ -404,7 +385,56 @@ export const tournamentPage: PageFactory = ({ store, accounts, league }, { id })
       settleSoon(400);
     });
     fitBracket = zoom.fit;
-    replaceChildren(
+    // The zoom buttons stay at the top of the screen while the bracket is on it.
+    const area = h('div', { class: 'bracket-area' }, zoom.controls, bracket);
+    const place = () => {
+      zoom.fit();
+      bracketAt = bracketFrom(bracket);
+      bracket.scrollLeft = bracketAt * zoom.scale();
+    };
+    return { area, bracket, place };
+  };
+
+  const render = () => {
+    if (!tournament) {
+      shown = undefined;
+      replaceChildren(el, h('h1', null, 'Tournament not found'), h('a', { class: 'button', href: leagueHref(league.code) }, 'Back to the tournaments'));
+      return;
+    }
+    const t = tournament;
+    if (isDeleted(t)) {
+      shown = undefined;
+      replaceChildren(
+        el,
+        h('a', { class: 'button back', href: leagueHref(league.code) }, h('span', { 'aria-hidden': 'true' }, '←'), 'All tournaments'),
+        h('h1', null, t.name),
+        h('p', null, 'This tournament has been deleted.'),
+        canRestore(t) && canEdit(account) && h('button', { class: 'primary', onclick: undelete }, 'Bring it back'),
+      );
+      return;
+    }
+    const names = new Map(players.map((p) => [p.id, p.name]));
+    const final = standings(resolve(t.bracket));
+    const editable = canEdit(account) && !t.locked;
+    const options: BracketViewOptions = {
+      names,
+      onPick: editable ? pick : undefined,
+      onUndo: editable ? undo : undefined,
+      canUndo: (view) => canUndo(t.bracket, view.match.id),
+    };
+    // New results change just their matches; a bracket of a new shape is drawn again.
+    const kept = shown?.area.parentNode === el && updateBracket(shown.bracket, t, options);
+    const fresh = kept ? undefined : drawBracket(t, options);
+    if (fresh) shown = fresh;
+    // Tucked away, so it takes a deliberate tap to even see it.
+    moreOptions ??= h(
+      'details',
+      { class: 'more-options' },
+      h('summary', null, 'More options'),
+      h('div', { class: 'danger-zone' }, h('button', { class: 'danger', onclick: remove }, 'Delete this tournament')),
+    );
+    // Only the parts that changed are swapped, so the page doesn't move.
+    patchChildren(
       el,
       h(
         'div',
@@ -431,24 +461,10 @@ export const tournamentPage: PageFactory = ({ store, accounts, league }, { id })
       final && lockPanel(t),
       !final && editable && h('p', { class: 'muted' }, "When a game finishes, tap the winner's name."),
       !final && editable && tools(t),
-      // The zoom buttons stay at the top of the screen while the bracket is on it.
-      h('div', { class: 'bracket-area' }, zoom.controls, bracket),
-      // Tucked away, so it takes a deliberate tap to even see it.
-      editable &&
-        h(
-          'details',
-          { class: 'more-options' },
-          h('summary', null, 'More options'),
-          h(
-            'div',
-            { class: 'danger-zone' },
-            h('button', { class: 'danger', onclick: remove }, 'Delete this tournament'),
-          ),
-        ),
+      shown!.area,
+      editable && moreOptions,
     );
-    zoom.fit();
-    bracketAt = bracketFrom(bracket);
-    bracket.scrollLeft = bracketAt * zoom.scale();
+    fresh?.place();
   };
 
   const stops = [

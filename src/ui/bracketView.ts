@@ -27,7 +27,7 @@ export interface BracketViewOptions {
  * final to the right of both, level between the two bracket finals.
  */
 export function bracketView(tournament: Tournament, options: BracketViewOptions): HTMLElement {
-  const views = resolve(tournament.bracket);
+  let views = resolve(tournament.bracket);
   options = { ...options, numbers: new Map(tournament.bracket.matches.map((m) => [m.id, m.number])) };
 
   let from = 0;
@@ -77,8 +77,24 @@ export function bracketView(tournament: Tournament, options: BracketViewOptions)
   // places (a cheap transform), and are really moved there when they arrive.
   let landing: (() => void) | undefined;
   let timer = 0;
-  packers.set(bracket, {
+  drawn.set(bracket, {
     from: () => from,
+    update(next, nextOptions) {
+      const nextViews = resolve(next.bracket);
+      if (structure(nextViews) !== structure(views)) return false;
+      views = nextViews;
+      options = { ...nextOptions, numbers: new Map(next.bracket.matches.map((m) => [m.id, m.number])) };
+      for (const [id, card] of cards) {
+        const fresh = matchCard(views.get(id)!, options);
+        // Where it's drawn (and any glide under way) carries over.
+        const style = card.getAttribute('style');
+        if (style !== null) fresh.setAttribute('style', style);
+        if (fresh.isEqualNode(card)) continue;
+        card.replaceWith(fresh);
+        cards.set(id, fresh);
+      }
+      return true;
+    },
     pack(next, done) {
       landing?.();
       const target = layout(views, next);
@@ -113,15 +129,42 @@ export function bracketView(tournament: Tournament, options: BracketViewOptions)
 
 /** Packs a bracket drawn by bracketView for the screen's left edge at `from` (at full size). */
 export function packBracket(bracket: HTMLElement, from: number, done: (shift: number) => void): void {
-  packers.get(bracket)?.pack(from, done);
+  drawn.get(bracket)?.pack(from, done);
 }
 
 /** Where a bracket is packed from now. */
 export function bracketFrom(bracket: HTMLElement): number {
-  return packers.get(bracket)?.from() ?? 0;
+  return drawn.get(bracket)?.from() ?? 0;
 }
 
-const packers = new WeakMap<HTMLElement, { from: () => number; pack: (from: number, done: (shift: number) => void) => void }>();
+/**
+ * Shows new results in a bracket drawn by bracketView, like Bracketry's
+ * applyMatchesUpdates: only the matches that changed are redrawn, where they
+ * are, so the page, the zoom and the scroll all stay put. Gives false, having
+ * changed nothing, when the bracket's shape changed (a late player, say) and it
+ * has to be drawn again.
+ */
+export function updateBracket(bracket: HTMLElement, tournament: Tournament, options: BracketViewOptions): boolean {
+  return drawn.get(bracket)?.update(tournament, options) ?? false;
+}
+
+const drawn = new WeakMap<
+  HTMLElement,
+  {
+    from: () => number;
+    pack: (from: number, done: (shift: number) => void) => void;
+    update: (tournament: Tournament, options: BracketViewOptions) => boolean;
+  }
+>();
+
+/** What the layout depends on: which matches are shown, where, and what feeds them. */
+function structure(views: Views): string {
+  return JSON.stringify(
+    [...views.values()]
+      .filter(isShown)
+      .map(({ match }) => [match.id, match.side, match.round, match.number, match.slots.map((s) => ('winnerOf' in s ? `w${s.winnerOf}` : 'loserOf' in s ? `l${s.loserOf}` : ''))]),
+  );
+}
 
 /** The match on the screen nearest its middle, among those still drawn where they'll be. */
 function nearestMiddle(bracket: HTMLElement, cards: Map<MatchId, HTMLElement>, target: Shape): MatchId | undefined {
