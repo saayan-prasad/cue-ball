@@ -1687,20 +1687,56 @@ body.big-screen .footer {
   font-size: 1rem;
 }
 
+/* A scoresheet: players on the left, a column per round on the right. Both
+   sides use the same row heights, so each row of shots lines up with its player. */
+.killer-board {
+  --killer-row: 3.25rem;
+  --killer-head: 1.6rem;
+  --killer-cell: 2.4rem;
+  --killer-gap: 0.5rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 0.4rem;
+  margin: 0.75rem 0;
+}
+
+.killer-players,
+.killer-grid {
+  display: grid;
+  grid-template-rows: var(--killer-head);
+  grid-auto-rows: var(--killer-row);
+  row-gap: var(--killer-gap);
+}
+
 .killer-players {
   list-style: none;
-  margin: 0.75rem 0;
+  margin: 0;
   padding: 0;
-  display: grid;
-  gap: 0.5rem;
+}
+
+.killer-grid {
+  column-gap: 0.25rem;
+}
+
+.killer-head {
+  align-self: end;
+  color: var(--accent);
+  font-weight: 700;
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+.killer-players .killer-head {
+  text-align: left;
+  padding-left: 0.9rem;
 }
 
 .killer-player {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 0.25rem 0.75rem;
-  padding: 0.6rem 0.9rem;
+  gap: 0.75rem;
+  min-width: 0;
+  padding: 0 0.9rem;
   border-radius: var(--radius);
   background: var(--surface);
   border: 1px solid var(--line);
@@ -1718,6 +1754,7 @@ body.big-screen .footer {
 
 .killer-player.turn {
   border-color: var(--accent);
+  background: var(--accent-soft);
   box-shadow: 0 0 0 2px var(--accent), 0 4px 14px rgb(0 0 0 / 12%);
   font-weight: 700;
 }
@@ -1737,34 +1774,47 @@ body.big-screen .footer {
   white-space: nowrap;
 }
 
-/* Each shot they've taken, oldest first, on a line of its own. */
-.killer-player .shots {
-  flex-basis: 100%;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem;
-  font-size: 0.85rem;
+/* At most about four rounds wide on a phone; earlier ones are a sideways scroll away. */
+.killer-rounds {
+  max-width: min(45vw, 40rem);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
 }
 
+.killer-cell {
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+/* A shot's mark in a circle: keep in the theme's colour, lose red, gain green. */
 .shot {
   display: inline-grid;
   place-items: center;
-  width: 1.4rem;
-  height: 1.4rem;
+  flex: none;
+  width: 1.5em;
+  height: 1.5em;
   border-radius: 50%;
-  border: 1px solid var(--line);
-  color: var(--muted);
-  font-weight: 700;
+  background: var(--accent);
+  color: var(--accent-text);
+  font-weight: 800;
+  line-height: 1;
 }
 
 .shot-lose {
-  color: var(--danger);
-  border-color: var(--danger);
+  background: var(--danger);
+  color: #fff;
 }
 
 .shot-gain {
-  color: var(--accent);
-  border-color: var(--accent);
+  background: #2e9e4f;
+  color: #fff;
+}
+
+.killer-cell .shot {
+  font-size: 1.05rem;
 }
 
 /* Kept at the bottom of the screen, under the thumb. */
@@ -1842,10 +1892,15 @@ body.big-screen .footer {
   font-weight: 600;
 }
 
-/* Killer on the big screen: two columns of players when there's room. */
-.display-killer .killer-players {
-  grid-template-columns: repeat(auto-fill, minmax(22rem, 1fr));
-  font-size: 1.3rem;
+/* Killer on the big screen: bigger, with room for more rounds. */
+.display-killer .killer-board {
+  --killer-row: 3.75rem;
+  --killer-cell: 2.8rem;
+  font-size: 1.2rem;
+}
+
+.display-killer .killer-rounds {
+  max-width: 60vw;
 }
 
 .display .killer-turn {

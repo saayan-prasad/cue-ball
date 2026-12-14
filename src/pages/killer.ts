@@ -4,7 +4,7 @@ import { killerStandings, killerState, shoot, undoShot, type Shot } from '../kil
 import type { Player, PlayerId } from '../players';
 import { isKiller, type KillerTournament } from '../tournament';
 import { h, patchChildren, replaceChildren } from '../ui/dom';
-import { killerList } from '../ui/killerView';
+import { killerList, shotIcon } from '../ui/killerView';
 import { toast } from '../ui/toast';
 import { standingsCard, tournamentParts } from './tournamentParts';
 
@@ -52,9 +52,8 @@ export const killerPage: PageFactory = (ctx, { id }) => {
     const final = killerStandings(state);
     const names = new Map(players.map((p) => [p.id, p.name]));
     const editable = canEdit(account) && !t.locked;
-    // The mark and the word stay on one line together.
-    const button = (shot: Shot, mark: string, label: string) =>
-      h('button', { class: `killer-${shot}`, onclick: () => record(shot) }, h('span', { 'aria-hidden': 'true' }, mark), label);
+    // The shot's coloured mark and the word stay on one line together.
+    const button = (shot: Shot, label: string) => h('button', { class: `killer-${shot}`, onclick: () => record(shot) }, shotIcon(shot), label);
     patchChildren(
       el,
       parts.header(t),
@@ -68,7 +67,7 @@ export const killerPage: PageFactory = (ctx, { id }) => {
           'div',
           { class: 'killer-actions' },
           h('button', { onclick: undo, disabled: t.shots.length === 0 }, h('span', { 'aria-hidden': 'true' }, '↶'), 'Undo'),
-          !final && [button('keep', '✓', 'Keep'), button('lose', '−', 'Lose'), button('gain', '+', 'Gain')],
+          !final && [button('keep', 'Keep'), button('lose', 'Lose'), button('gain', 'Gain')],
         ),
       editable && parts.moreOptions,
     );
