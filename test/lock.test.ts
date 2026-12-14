@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { canUnlock, finish, isFinished, unlock, UNLOCK_WINDOW } from '../src/lock';
-import { createTournament, type Tournament } from '../src/tournament';
+import { canUnlock, finish, isFinished, markEnd, unlock, UNLOCK_WINDOW } from '../src/lock';
+import { createTournament, type BracketTournament } from '../src/tournament';
 import { playOut } from './helpers';
 
 const league = { role: 'keyholder' as const };
 const owner = { role: 'owner' as const };
 const viewer = { role: 'viewer' as const };
 
-function finished(): Tournament {
+function finished(): BracketTournament {
   const t = createTournament('Tuesday', ['p1', 'p2', 'p3', 'p4']);
   return { ...t, bracket: playOut(t.bracket) };
 }
@@ -38,5 +38,19 @@ describe('locking', () => {
 
   it('cannot be unlocked when it isn’t locked', () => {
     expect(canUnlock(finished(), owner)).toBe(false);
+  });
+
+  it('marks when the winner was decided, keeps it, and takes it away if that is undone', () => {
+    const playing = createTournament('x', ['a', 'b', 'c', 'd']);
+    expect(markEnd(playing, 5)).toBe(playing);
+    expect(markEnd(playing, 5)).not.toHaveProperty('endedAt');
+    const ended = markEnd(finished(), 100);
+    expect(ended.endedAt).toBe(100);
+    // Later changes, such as locking it, keep the moment it ended.
+    expect(markEnd(finish(ended, 200), 300).endedAt).toBe(100);
+    // Undoing the last result: no winner, so no end; deciding it again ends it then.
+    const undone = markEnd({ ...ended, bracket: playing.bracket }, 400);
+    expect(undone).not.toHaveProperty('endedAt');
+    expect(markEnd({ ...undone, bracket: ended.bracket }, 500).endedAt).toBe(500);
   });
 });

@@ -23,6 +23,7 @@ import { choiceDialog, confirmDialog, nameDialog, open } from '../ui/dialog';
 import { playerPicker } from '../ui/playerPicker';
 import { h, patchChildren, replaceChildren } from '../ui/dom';
 import { toast } from '../ui/toast';
+import { markEnd } from '../lock';
 import { standingsCard, tournamentParts } from './tournamentParts';
 
 export const bracketPage: PageFactory = (ctx, { id }) => {
@@ -42,7 +43,7 @@ export const bracketPage: PageFactory = (ctx, { id }) => {
     try {
       await store.updateTournament(id, (latest) => {
         if (latest.locked) throw new Error('This tournament is finished and locked.');
-        return isKiller(latest) ? latest : update(latest);
+        return isKiller(latest) ? latest : markEnd(update(latest));
       });
     } catch (e) {
       toast((e as Error).message);

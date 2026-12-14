@@ -8,7 +8,14 @@ import type { PlayerId } from './players';
 interface TournamentBase {
   id: string;
   name: string;
+  /** When it was started (Start tournament pressed), by the phone's clock. */
   createdAt: number;
+  /**
+   * When its winner was decided, by the phone's clock; none while it's being
+   * played, and gone again if that last result is undone (see markEnd). Not
+   * shown: with the start, it tells apart tournaments that look alike.
+   */
+  endedAt?: number;
   /** Finished tournaments are locked: nothing can change, and they count for ratings. */
   locked?: boolean;
   /** When it was first finished; the unlock window runs from here. */

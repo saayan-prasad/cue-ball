@@ -11,6 +11,18 @@ export function isFinished(tournament: Tournament): boolean {
   return champion(resolve(tournament.bracket)) !== undefined;
 }
 
+/**
+ * Keeps `endedAt` right after a change: set when the winner has just been
+ * decided, kept while there still is one, and taken away once there isn't
+ * (the last result was undone).
+ */
+export function markEnd<T extends Tournament>(tournament: T, now = Date.now()): T {
+  if (isFinished(tournament)) return tournament.endedAt === undefined ? { ...tournament, endedAt: now } : tournament;
+  if (tournament.endedAt === undefined) return tournament;
+  const { endedAt: _, ...rest } = tournament;
+  return rest as T;
+}
+
 /** Locks a tournament that has a winner. Ratings only count locked tournaments. */
 export function finish<T extends Tournament>(tournament: T, now = Date.now()): T {
   if (!isFinished(tournament)) throw new Error('The tournament isn’t over yet.');

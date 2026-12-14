@@ -2,6 +2,7 @@ import { canEdit } from '../account';
 import type { PageFactory } from '../app';
 import { killerStandings, killerState, shoot, undoShot, type Shot } from '../killer';
 import type { Player, PlayerId } from '../players';
+import { markEnd } from '../lock';
 import { isKiller, type KillerTournament } from '../tournament';
 import { h, patchChildren, replaceChildren } from '../ui/dom';
 import { killerList, shotIcon } from '../ui/killerView';
@@ -23,7 +24,7 @@ export const killerPage: PageFactory = (ctx, { id }) => {
     try {
       await store.updateTournament(id, (latest) => {
         if (latest.locked) throw new Error('This tournament is finished and locked.');
-        return isKiller(latest) ? update(latest) : latest;
+        return isKiller(latest) ? markEnd(update(latest)) : latest;
       });
       return true;
     } catch (e) {

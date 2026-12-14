@@ -1,7 +1,7 @@
 import { addToLosers, addToWinners } from '../bracket/late';
 import { recordResult, resolve, stillIn, withdraw } from '../bracket/resolve';
 import { EXAMPLE_CODE } from '../example';
-import { finish } from '../lock';
+import { finish, markEnd } from '../lock';
 import { leagueHref } from '../paths';
 import { createPlayer, createPlayers, findByName } from '../players';
 import { createTournament, defaultName, everyone, isKiller, type BracketTournament } from '../tournament';
@@ -30,7 +30,7 @@ export function runTutorial(): void {
   // Do it for me changes the example league directly rather than pressing
   // the buttons, so no dialogs flash up and get answered by themselves.
   const changeIt = async (update: (t: BracketTournament) => BracketTournament) => {
-    if (tid) await store.updateTournament(tid, (t) => (isKiller(t) ? t : update(t)));
+    if (tid) await store.updateTournament(tid, (t) => (isKiller(t) ? t : markEnd(update(t))));
   };
   /** Every game still to play, decided at random. */
   const playRest = (t: BracketTournament): BracketTournament => {
