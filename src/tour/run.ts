@@ -4,7 +4,7 @@ import { EXAMPLE_CODE } from '../example';
 import { finish } from '../lock';
 import { leagueHref } from '../paths';
 import { createPlayer, createPlayers, findByName } from '../players';
-import { createTournament, defaultName, everyone, type Tournament } from '../tournament';
+import { createTournament, defaultName, everyone, isKiller, type BracketTournament } from '../tournament';
 import { exampleStore } from './example';
 import { buttonLabelled, runTour, type Step } from './tour';
 
@@ -22,14 +22,18 @@ export function runTutorial(): void {
   // The tournament the person starts, and counts noted when a step begins.
   let tid = '';
   let before = 0;
-  const current = async (): Promise<Tournament | undefined> => (tid ? store.tournament(tid) : undefined);
+  // The tutorial's tournament is a double elimination one.
+  const current = async (): Promise<BracketTournament | undefined> => {
+    const t = tid ? await store.tournament(tid) : undefined;
+    return t && !isKiller(t) ? t : undefined;
+  };
   // Do it for me changes the example league directly rather than pressing
   // the buttons, so no dialogs flash up and get answered by themselves.
-  const changeIt = async (update: (t: Tournament) => Tournament) => {
-    if (tid) await store.updateTournament(tid, update);
+  const changeIt = async (update: (t: BracketTournament) => BracketTournament) => {
+    if (tid) await store.updateTournament(tid, (t) => (isKiller(t) ? t : update(t)));
   };
   /** Every game still to play, decided at random. */
-  const playRest = (t: Tournament): Tournament => {
+  const playRest = (t: BracketTournament): BracketTournament => {
     let bracket = t.bracket;
     for (let i = 0; i < 200; i++) {
       const next = [...resolve(bracket).values()].find((v) => v.state === 'ready');
@@ -39,7 +43,7 @@ export function runTutorial(): void {
     }
     return { ...t, bracket };
   };
-  const firstReady = (t: Tournament) => [...resolve(t.bracket).values()].find((v) => v.state === 'ready');
+  const firstReady = (t: BracketTournament) => [...resolve(t.bracket).values()].find((v) => v.state === 'ready');
 
   const steps: Step[] = [
     {

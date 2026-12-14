@@ -3,7 +3,7 @@ import type { PageFactory } from '../app';
 import { resolve } from '../bracket/resolve';
 import { ordinal, podium, standings } from '../bracket/standings';
 import type { Player } from '../players';
-import type { Tournament } from '../tournament';
+import { isKiller, type BracketTournament } from '../tournament';
 import { bracketView } from '../ui/bracketView';
 import { qrCode, shareLink } from '../ui/share';
 import { h, replaceChildren } from '../ui/dom';
@@ -14,7 +14,7 @@ import { h, replaceChildren } from '../ui/dom';
  */
 export const displayPage: PageFactory = ({ store, league }, { id }) => {
   const el = h('section', { class: 'display' });
-  let tournament: Tournament | undefined;
+  let tournament: BracketTournament | undefined;
   let players: Player[] = [];
 
   const fit = () => {
@@ -62,7 +62,7 @@ export const displayPage: PageFactory = ({ store, league }, { id }) => {
   window.addEventListener('resize', fit);
   const stops = [
     store.watchPlayers((latest) => ((players = latest), render())),
-    store.watchTournament(id, (latest) => ((tournament = latest), render())),
+    store.watchTournament(id, (latest) => ((tournament = latest && !isKiller(latest) ? latest : undefined), render())),
   ];
   return {
     el,

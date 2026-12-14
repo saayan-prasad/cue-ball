@@ -9,7 +9,7 @@ import { isConsistent, recordResult, resolve, stillIn, withdraw } from '../src/b
 import type { ExampleData } from '../src/example';
 import { finish } from '../src/lock';
 import type { Player } from '../src/players';
-import { everyone, shuffled, type Tournament } from '../src/tournament';
+import { everyone, shuffled, type BracketTournament, type Tournament } from '../src/tournament';
 import { layoutTree } from '../src/ui/treeLayout';
 import type { MatchView } from '../src/bracket/resolve';
 
@@ -38,7 +38,7 @@ it('makes the example league', () => {
     const last = w === WEEKS - 1;
     const tonight = shuffled(NAMES, random).slice(0, 8 + Math.floor(random() * 5)).map(id);
     const spare = NAMES.map(id).filter((p) => !tonight.includes(p));
-    let t: Tournament = {
+    let t: BracketTournament = {
       id: `example-${w + 1}`,
       name: new Date(start).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }),
       createdAt: start,

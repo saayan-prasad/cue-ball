@@ -1,16 +1,18 @@
 import type { Account } from './account';
 import { champion, resolve } from './bracket/resolve';
-import type { Tournament } from './tournament';
+import { killerState } from './killer';
+import { isKiller, type Tournament } from './tournament';
 
 /** How long after finishing a tournament the league can still unlock it. */
 export const UNLOCK_WINDOW = 24 * 60 * 60 * 1000;
 
 export function isFinished(tournament: Tournament): boolean {
+  if (isKiller(tournament)) return killerState(tournament).winner !== undefined;
   return champion(resolve(tournament.bracket)) !== undefined;
 }
 
 /** Locks a tournament that has a winner. Ratings only count locked tournaments. */
-export function finish(tournament: Tournament, now = Date.now()): Tournament {
+export function finish<T extends Tournament>(tournament: T, now = Date.now()): T {
   if (!isFinished(tournament)) throw new Error('The tournament isn’t over yet.');
   // The unlock window runs from the first time it was finished.
   return { ...tournament, locked: true, finishedAt: tournament.finishedAt ?? now };
@@ -27,7 +29,7 @@ export function canUnlock(tournament: Tournament, account: Account, now = Date.n
   return account.role === 'keyholder' && now < (unlockableUntil(tournament) ?? 0);
 }
 
-export function unlock(tournament: Tournament, account: Account, now = Date.now()): Tournament {
+export function unlock<T extends Tournament>(tournament: T, account: Account, now = Date.now()): T {
   if (!canUnlock(tournament, account, now)) throw new Error('It’s too late to unlock this tournament.');
   return { ...tournament, locked: false };
 }

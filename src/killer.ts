@@ -1,5 +1,6 @@
 import type { Standing } from './bracket/standings';
 import type { PlayerId } from './players';
+import type { KillerTournament } from './tournament';
 
 // Killer: everyone takes turns at the table in the same order, each starting
 // with a few lives. A shot keeps a life, loses one or gains one (there is no
@@ -67,6 +68,11 @@ export function play(order: readonly PlayerId[], lives: number, shots: readonly 
     at = next;
   }
   return { lives: left, turn: winner === undefined ? order[at] : undefined, round, turns, out, winner };
+}
+
+/** Where a Killer tournament stands. */
+export function killerState(t: KillerTournament): KillerState {
+  return play(t.players, t.lives, t.shots);
 }
 
 /**

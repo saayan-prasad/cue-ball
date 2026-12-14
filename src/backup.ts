@@ -29,7 +29,9 @@ export function parseBackup(text: string): Backup {
   if (b.version !== 1) throw new Error('That backup is from a newer version of the app.');
   const playerOk = (p: Player) => typeof p?.id === 'string' && typeof p?.name === 'string';
   const tournamentOk = (t: Tournament) =>
-    typeof t?.id === 'string' && Array.isArray(t?.players) && Array.isArray(t?.bracket?.matches);
+    typeof t?.id === 'string' &&
+    Array.isArray(t?.players) &&
+    (t.kind === 'killer' ? typeof t.lives === 'number' && Array.isArray(t.shots) : Array.isArray(t?.bracket?.matches));
   if (!b.players.every(playerOk) || !b.tournaments.every(tournamentOk)) {
     throw new Error('That backup is damaged.');
   }

@@ -1,7 +1,7 @@
 import { resolve, type MatchView, type Views } from '../bracket/resolve';
 import type { MatchId, Side } from '../bracket/types';
 import type { PlayerId } from '../players';
-import type { Tournament } from '../tournament';
+import type { BracketTournament } from '../tournament';
 import { h } from './dom';
 import { packFrom } from './treeLayout';
 
@@ -26,7 +26,7 @@ export interface BracketViewOptions {
  * Draws the winners bracket with the losers bracket under it, and the grand
  * final to the right of both, level between the two bracket finals.
  */
-export function bracketView(tournament: Tournament, options: BracketViewOptions): HTMLElement {
+export function bracketView(tournament: BracketTournament, options: BracketViewOptions): HTMLElement {
   let views = resolve(tournament.bracket);
   options = { ...options, numbers: new Map(tournament.bracket.matches.map((m) => [m.id, m.number])) };
 
@@ -144,7 +144,7 @@ export function bracketFrom(bracket: HTMLElement): number {
  * changed nothing, when the bracket's shape changed (a late player, say) and it
  * has to be drawn again.
  */
-export function updateBracket(bracket: HTMLElement, tournament: Tournament, options: BracketViewOptions): boolean {
+export function updateBracket(bracket: HTMLElement, tournament: BracketTournament, options: BracketViewOptions): boolean {
   return drawn.get(bracket)?.update(tournament, options) ?? false;
 }
 
@@ -153,7 +153,7 @@ const drawn = new WeakMap<
   {
     from: () => number;
     pack: (from: number, done: (shift: number) => void) => void;
-    update: (tournament: Tournament, options: BracketViewOptions) => boolean;
+    update: (tournament: BracketTournament, options: BracketViewOptions) => boolean;
   }
 >();
 

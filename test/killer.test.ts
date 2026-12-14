@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { finishingOrder, killerStandings, play, type Shot } from '../src/killer';
+import { finish, isFinished } from '../src/lock';
+import type { KillerTournament } from '../src/tournament';
 
 const three = ['a', 'b', 'c'];
 
@@ -75,5 +77,14 @@ describe('killer', () => {
       expect(finishingOrder(state)!.slice().sort()).toEqual(players.slice().sort());
       expect(state.lives.get(state.winner)!).toBeGreaterThan(0);
     }
+  });
+
+  it('can be finished and locked once someone has won', () => {
+    const game: KillerTournament = { kind: 'killer', id: 'k', name: 'Killer', createdAt: 0, players: three, lives: 1, shots: ['lose', 'keep'] };
+    expect(isFinished(game)).toBe(false);
+    expect(() => finish(game)).toThrow();
+    const over = { ...game, shots: [...game.shots, 'lose' as const] };
+    expect(isFinished(over)).toBe(true);
+    expect(finish(over, 5)).toMatchObject({ locked: true, finishedAt: 5, kind: 'killer' });
   });
 });

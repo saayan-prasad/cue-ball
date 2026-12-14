@@ -1,25 +1,53 @@
 import { buildBracket } from './bracket/build';
 import type { Bracket, LateLoser } from './bracket/types';
 import { newId } from './ids';
+import type { Shot } from './killer';
 import type { PlayerId } from './players';
 
-export interface Tournament {
+/** What every kind of tournament has. */
+interface TournamentBase {
   id: string;
   name: string;
   createdAt: number;
-  /** The draw: everyone in the winners bracket, in order, late arrivals included. */
-  players: PlayerId[];
-  /** Late arrivals who went straight into the losers bracket. */
-  lateLosers?: LateLoser[];
-  bracket: Bracket;
   /** Finished tournaments are locked: nothing can change, and they count for ratings. */
   locked?: boolean;
   /** When it was first finished; the unlock window runs from here. */
   finishedAt?: number;
   /** Set when deleted; it can be brought back for a while (see trash.ts). */
   deletedAt?: number;
+}
+
+/**
+ * Double elimination, with a winners and a losers bracket. These were saved
+ * before there was any other kind, so they have no `kind`.
+ */
+export interface BracketTournament extends TournamentBase {
+  kind?: undefined;
+  /** The draw: everyone in the winners bracket, in order, late arrivals included. */
+  players: PlayerId[];
+  /** Late arrivals who went straight into the losers bracket. */
+  lateLosers?: LateLoser[];
+  bracket: Bracket;
   /** The draw before the last late arrival, so it can be undone. */
   undo?: { label: string; players: PlayerId[]; lateLosers?: LateLoser[] };
+}
+
+/** Killer (see killer.ts): everyone takes turns with a few lives, and the last one left wins. */
+export interface KillerTournament extends TournamentBase {
+  kind: 'killer';
+  /** Everyone playing, in the order they shoot. */
+  players: PlayerId[];
+  /** How many lives each player started with. */
+  lives: number;
+  /** Every shot taken so far; the rest is worked out from these. */
+  shots: Shot[];
+}
+
+export type Tournament = BracketTournament | KillerTournament;
+
+/** Which kind a tournament is. */
+export function isKiller(t: Tournament): t is KillerTournament {
+  return t.kind === 'killer';
 }
 
 /** A name like "Tuesday, December 10, 2026", the year included so every year's are told apart. */
@@ -68,7 +96,7 @@ export function createTournament(
   players: readonly PlayerId[],
   random = Math.random,
   now = Date.now(),
-): Tournament {
+): BracketTournament {
   const draw = shuffled(players, random);
   return {
     id: newId(),
@@ -80,12 +108,12 @@ export function createTournament(
 }
 
 /** Who can still be swapped in or out: the list is open until the first game is recorded. */
-export function canEditPlayers(tournament: Tournament): boolean {
+export function canEditPlayers(tournament: BracketTournament): boolean {
   return !tournament.locked && tournament.bracket.results.length === 0;
 }
 
 /** Everyone who hasn't withdrawn. */
-export function playing(tournament: Tournament): PlayerId[] {
+export function playing(tournament: BracketTournament): PlayerId[] {
   const withdrawn = new Set(tournament.bracket.withdrawn ?? []);
   return everyone(tournament).filter((p) => !withdrawn.has(p));
 }
@@ -96,10 +124,10 @@ export function playing(tournament: Tournament): PlayerId[] {
  * fair as drawing again. Everyone starts in the winners bracket.
  */
 export function editPlayers(
-  tournament: Tournament,
+  tournament: BracketTournament,
   { add, remove }: { add: readonly PlayerId[]; remove: readonly PlayerId[] },
   random = Math.random,
-): Tournament {
+): BracketTournament {
   if (!canEditPlayers(tournament)) throw new Error('A game has been recorded, so the players can’t be edited any more. Add a late player or withdraw someone instead.');
   const before = playing(tournament);
   const draw = before.filter((p) => !remove.includes(p));
@@ -113,5 +141,6 @@ export function editPlayers(
 
 /** Everyone in the tournament, including late arrivals in the losers bracket. */
 export function everyone(tournament: Tournament): PlayerId[] {
+  if (isKiller(tournament)) return tournament.players;
   return [...tournament.players, ...(tournament.lateLosers ?? []).map((l) => l.player)];
 }

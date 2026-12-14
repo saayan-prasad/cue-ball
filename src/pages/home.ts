@@ -7,7 +7,8 @@ import type { PageFactory } from '../app';
 import { backupFileName, makeBackup, parseBackup, restoreBackup, restoreClashes, type Backup } from '../backup';
 import { champion, resolve } from '../bracket/resolve';
 import type { Player } from '../players';
-import { everyone, namedForItsDay, type Tournament } from '../tournament';
+import { killerState } from '../killer';
+import { everyone, isKiller, namedForItsDay, type Tournament } from '../tournament';
 import { confirmDialog, promptDialog } from '../ui/dialog';
 import { newTournament } from './newTournament';
 import { chooseTutorial } from '../tour/choose';
@@ -22,7 +23,7 @@ export const homePage: PageFactory = ({ backend, store, accounts, league }) => {
   let players: Player[] = [];
 
   const item = (t: Tournament) => {
-    const winner = champion(resolve(t.bracket));
+    const winner = isKiller(t) ? killerState(t).winner : champion(resolve(t.bracket));
     const winnerName = winner && players.find((p) => p.id === winner)?.name;
     // The name already says the day, so then the time it started tells same-day ones apart.
     const started = new Date(t.createdAt);

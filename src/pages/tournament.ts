@@ -20,7 +20,7 @@ import { ordinal, podium, standings } from '../bracket/standings';
 import type { Bracket } from '../bracket/types';
 import { cleanName, createPlayer, findByName, nameProblem, setHidden, sortByName, type Player, type PlayerId } from '../players';
 import { canUnlock, finish, unlock, unlockableUntil } from '../lock';
-import { canEditPlayers, editPlayers, everyone, playing, type Tournament } from '../tournament';
+import { canEditPlayers, editPlayers, everyone, isKiller, playing, type BracketTournament } from '../tournament';
 import { bracketFrom, bracketView, packBracket, updateBracket, type BracketViewOptions } from '../ui/bracketView';
 import { choiceDialog, confirmDialog, nameDialog, open } from '../ui/dialog';
 import { playerPicker } from '../ui/playerPicker';
@@ -31,18 +31,18 @@ import { canRestore, isDeleted, moveToTrash, restore } from '../trash';
 
 export const tournamentPage: PageFactory = ({ store, accounts, league }, { id }) => {
   const el = h('section');
-  let tournament: Tournament | undefined;
+  let tournament: BracketTournament | undefined;
   let players: Player[] = [];
   let account = accounts.current();
 
   const name = (id: PlayerId | undefined) => players.find((p) => p.id === id)?.name ?? '?';
 
   /** Applies a change to the latest saved tournament; shows any problem. */
-  const change = async (update: (t: Tournament) => Tournament) => {
+  const change = async (update: (t: BracketTournament) => BracketTournament) => {
     try {
       await store.updateTournament(id, (latest) => {
         if (latest.locked) throw new Error('This tournament is finished and locked.');
-        return update(latest);
+        return isKiller(latest) ? latest : update(latest);
       });
     } catch (e) {
       toast((e as Error).message);
@@ -226,7 +226,7 @@ export const tournamentPage: PageFactory = ({ store, accounts, league }, { id })
     if (ok) await change((latest) => ({ ...latest, bracket: returnPlayer(latest.bracket, player) }));
   };
 
-  const tools = (t: Tournament) => {
+  const tools = (t: BracketTournament) => {
     const canUndo = t.undo !== undefined && rebuild(t.bracket, t.undo.players, t.undo.lateLosers) !== undefined;
     return h(
       'div',
@@ -266,7 +266,7 @@ export const tournamentPage: PageFactory = ({ store, accounts, league }, { id })
     }
   };
 
-  const lockPanel = (t: Tournament) => {
+  const lockPanel = (t: BracketTournament) => {
     if (!t.locked) {
       if (!canEdit(account)) return null;
       return h(
@@ -361,7 +361,7 @@ export const tournamentPage: PageFactory = ({ store, accounts, league }, { id })
   let moreOptions: HTMLElement | undefined;
 
   /** Draws the bracket afresh; `place` scrolls it to where it was, once it's on the page. */
-  const drawBracket = (t: Tournament, options: BracketViewOptions) => {
+  const drawBracket = (t: BracketTournament, options: BracketViewOptions) => {
     const bracket = bracketView(t, { ...options, from: bracketAt });
     // Once scrolling or zooming stops, the rounds out of sight on the left are
     // left out, and the rest pack together.
@@ -470,7 +470,7 @@ export const tournamentPage: PageFactory = ({ store, accounts, league }, { id })
   const stops = [
     accounts.watch((latest) => ((account = latest), render())),
     store.watchPlayers((latest) => ((players = latest), render())),
-    store.watchTournament(id, (latest) => ((tournament = latest), render())),
+    store.watchTournament(id, (latest) => ((tournament = latest && !isKiller(latest) ? latest : undefined), render())),
   ];
   return {
     el,

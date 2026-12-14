@@ -3,13 +3,14 @@ import { isConsistent } from '../src/bracket/resolve';
 import { EXAMPLE_CODE, ExampleStore, withExample } from '../src/example';
 import { isFinished } from '../src/lock';
 import { memoryStorage } from '../src/store/local';
+import { isKiller } from '../src/tournament';
 import { LocalBackend } from '../src/store/localBackend';
 
 describe('the example league', () => {
   it('has finished, locked tournaments and one still being played', async () => {
     const all = await new ExampleStore().tournaments();
     expect(all.length).toBeGreaterThan(5);
-    for (const t of all) expect(isConsistent(t.bracket)).toBe(true);
+    for (const t of all) if (!isKiller(t)) expect(isConsistent(t.bracket)).toBe(true);
     const locked = all.filter((t) => t.locked);
     expect(locked.every(isFinished)).toBe(true);
     expect(all.filter((t) => !t.locked)).toHaveLength(1);
