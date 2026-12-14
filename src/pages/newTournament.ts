@@ -97,13 +97,15 @@ const startTournamentPage: PageFactory = ({ store, league }) => {
         : 'The draw is random. Late arrivals can still be added after it starts.';
   };
   const start = h('button', { class: 'primary', type: 'submit' }, 'Start tournament');
+  // Another under the list, so it's in reach once everyone is ticked.
+  const startBelow = h('button', { class: 'primary start-below', type: 'submit' }, 'Start tournament');
   const nameError = h('p', { class: 'error', role: 'alert' });
   nameInput.addEventListener('input', () => (nameError.textContent = ''));
 
   const picker = playerPicker({
     chosen,
     save: (player) => store.savePlayer(player),
-    onChange: () => (start.disabled = chosen.size < 2),
+    onChange: () => (start.disabled = startBelow.disabled = chosen.size < 2),
   });
 
   let starting = false;
@@ -172,6 +174,7 @@ const startTournamentPage: PageFactory = ({ store, league }) => {
       livesField,
       ...picker.el,
       how,
+      startBelow,
     ),
     dispose: stop,
   };

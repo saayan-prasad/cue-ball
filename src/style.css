@@ -319,6 +319,11 @@ select {
   max-width: 24rem;
 }
 
+.new-tournament .start-below {
+  margin-top: 0.5rem;
+  min-width: 12rem;
+}
+
 .new-tournament .who,
 .edit-players .who {
   margin-top: 1.25rem;
