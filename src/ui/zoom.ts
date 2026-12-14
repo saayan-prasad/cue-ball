@@ -39,6 +39,13 @@ export function bracketZoom(
   if (drawn) {
     drawn.replaceWith(sheet);
     sheet.append(drawn);
+    // Its room is taken from the start, before anything is measured: a sheet
+    // with no height would make the page briefly shorter, and the browser
+    // would pull the page up. For 'fit' it's a guess, put right on fitting.
+    const { width, height } = fullSize(drawn);
+    const z = zoom === 'fit' ? 1 : zoom;
+    sheet.style.width = `${width * z}px`;
+    sheet.style.height = `${height * z}px`;
   }
   const shown = h('span', { class: 'zoom-level muted small' });
   const button = (label: string, title: string, onclick: () => void) =>
@@ -58,7 +65,7 @@ export function bracketZoom(
   const fitting = () => {
     const t = tree();
     if (!t) return 1;
-    return clamp((bracket.clientWidth - 8) / t.offsetWidth);
+    return clamp((bracket.clientWidth - 8) / fullSize(t).width);
   };
   const current = () => (zoom === 'fit' ? fitting() : zoom);
 
@@ -66,10 +73,10 @@ export function bracketZoom(
     const t = tree();
     if (!t) return;
     const z = current();
-    // offsetWidth and offsetHeight are its full size, whatever it's scaled to.
+    const { width, height } = fullSize(t);
     t.style.transform = `scale(${z})`;
-    sheet.style.width = `${t.offsetWidth * z}px`;
-    sheet.style.height = `${t.offsetHeight * z}px`;
+    sheet.style.width = `${width * z}px`;
+    sheet.style.height = `${height * z}px`;
     shown.textContent = percent(z);
     // Big enough that a round is about a screen wide: scrolling stops at each one.
     bracket.classList.toggle('snap-rounds', z >= SNAPS_FROM);
@@ -278,6 +285,17 @@ export function fingerSpread([a, b]: Point[]): { distance: number; middle: Point
 
 function percent(zoom: number): string {
   return `${Math.round(zoom * 100)}%`;
+}
+
+/**
+ * The bracket's size before it's scaled, from the size its layout gave it, so
+ * finding it doesn't make the browser lay out the page.
+ */
+function fullSize(tree: HTMLElement): { width: number; height: number } {
+  return {
+    width: parseFloat(tree.style.width) || tree.offsetWidth,
+    height: parseFloat(tree.style.height) || tree.offsetHeight,
+  };
 }
 
 function clamp(zoom: number): number {
