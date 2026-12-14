@@ -1,0 +1,79 @@
+import { describe, expect, it } from 'vitest';
+import { finishingOrder, killerStandings, play, type Shot } from '../src/killer';
+
+const three = ['a', 'b', 'c'];
+
+describe('killer', () => {
+  it('starts with everyone on full lives and the first player to shoot', () => {
+    const state = play(three, 3, []);
+    expect([...state.lives.values()]).toEqual([3, 3, 3]);
+    expect(state.turn).toBe('a');
+    expect(state.round).toBe(1);
+    expect(state.winner).toBeUndefined();
+  });
+
+  it('keeps, loses and gains lives, with no most', () => {
+    const state = play(three, 3, ['gain', 'lose', 'keep', 'gain']);
+    expect(Object.fromEntries(state.lives)).toEqual({ a: 5, b: 2, c: 3 });
+    expect(state.turn).toBe('b');
+  });
+
+  it('goes round in the same order, a new round each time it comes back to the top', () => {
+    const state = play(three, 3, ['keep', 'keep', 'keep', 'keep']);
+    expect(state.turns.map((t) => [t.player, t.round])).toEqual([
+      ['a', 1],
+      ['b', 1],
+      ['c', 1],
+      ['a', 2],
+    ]);
+    expect(state.round).toBe(2);
+  });
+
+  it('skips players who are out', () => {
+    // b loses their only life in the first round.
+    const state = play(three, 1, ['keep', 'lose', 'keep', 'keep']);
+    expect(state.out).toEqual(['b']);
+    expect(state.turns.map((t) => t.player)).toEqual(['a', 'b', 'c', 'a']);
+    expect(state.turn).toBe('c');
+  });
+
+  it('ends when one player is left, and ignores anything after', () => {
+    const shots: Shot[] = ['lose', 'keep', 'lose', 'keep', 'keep'];
+    const state = play(three, 1, shots);
+    expect(state.winner).toBe('b');
+    expect(state.turn).toBeUndefined();
+    expect(state.turns).toHaveLength(3);
+    expect(state.out).toEqual(['a', 'c']);
+  });
+
+  it('places the winner first, then the others from the last out', () => {
+    const state = play(three, 1, ['lose', 'keep', 'lose']);
+    expect(killerStandings(state)).toEqual([
+      { place: 1, players: ['b'] },
+      { place: 2, players: ['c'] },
+      { place: 3, players: ['a'] },
+    ]);
+    expect(finishingOrder(state)).toEqual(['b', 'c', 'a']);
+  });
+
+  it('has no places until someone has won', () => {
+    expect(killerStandings(play(three, 3, ['lose']))).toBeUndefined();
+  });
+
+  it('always ends with everyone placed once, however the shots go', () => {
+    const shots: Shot[] = ['keep', 'lose', 'gain'];
+    let seed = 7;
+    const random = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    for (let game = 0; game < 50; game++) {
+      const players = Array.from({ length: 2 + (game % 9) }, (_, i) => `p${i}`);
+      const taken: Shot[] = [];
+      let state = play(players, 3, taken);
+      while (state.winner === undefined) {
+        taken.push(shots[Math.floor(random() * 3)]);
+        state = play(players, 3, taken);
+      }
+      expect(finishingOrder(state)!.slice().sort()).toEqual(players.slice().sort());
+      expect(state.lives.get(state.winner)!).toBeGreaterThan(0);
+    }
+  });
+});
