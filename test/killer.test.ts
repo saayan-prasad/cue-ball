@@ -63,19 +63,20 @@ describe('killer', () => {
   });
 
   it('always ends with everyone placed once, however the shots go', () => {
-    const shots: Shot[] = ['keep', 'lose', 'gain'];
     let seed = 7;
     const random = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    // Lives are lost more often than gained, so every game ends well within
+    // its shots; each is played through once (what comes after the end is ignored).
+    const shot = (): Shot => {
+      const r = random();
+      return r < 0.5 ? 'lose' : r < 0.8 ? 'keep' : 'gain';
+    };
     for (let game = 0; game < 50; game++) {
       const players = Array.from({ length: 2 + (game % 9) }, (_, i) => `p${i}`);
-      const taken: Shot[] = [];
-      let state = play(players, 3, taken);
-      while (state.winner === undefined) {
-        taken.push(shots[Math.floor(random() * 3)]);
-        state = play(players, 3, taken);
-      }
+      const state = play(players, 3, Array.from({ length: 2000 }, shot));
+      expect(state.winner).toBeDefined();
       expect(finishingOrder(state)!.slice().sort()).toEqual(players.slice().sort());
-      expect(state.lives.get(state.winner)!).toBeGreaterThan(0);
+      expect(state.lives.get(state.winner!)!).toBeGreaterThan(0);
     }
   });
 
