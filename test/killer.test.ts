@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { finishingOrder, killerStandings, play, type Shot } from '../src/killer';
+import { createKiller, finishingOrder, killerStandings, play, shoot, undoShot, type Shot } from '../src/killer';
 import { finish, isFinished } from '../src/lock';
 import type { KillerTournament } from '../src/tournament';
 
@@ -86,5 +86,25 @@ describe('killer', () => {
     const over = { ...game, shots: [...game.shots, 'lose' as const] };
     expect(isFinished(over)).toBe(true);
     expect(finish(over, 5)).toMatchObject({ locked: true, finishedAt: 5, kind: 'killer' });
+  });
+
+  it('records shots in turn, refusing one made on an old copy', () => {
+    let game = createKiller('Tuesday killer', three, 2, 0);
+    expect(game).toMatchObject({ kind: 'killer', lives: 2, shots: [], players: three });
+    game = shoot(game, 'lose', 0);
+    game = shoot(game, 'gain', 1);
+    expect(game.shots).toEqual(['lose', 'gain']);
+    // A second phone that only saw one shot would put this on the wrong player.
+    expect(() => shoot(game, 'keep', 1)).toThrow(/Someone else/);
+    expect(undoShot(game, 2).shots).toEqual(['lose']);
+    expect(() => undoShot(game, 1)).toThrow();
+  });
+
+  it('refuses shots once the game is over, and games no one can play', () => {
+    let game = createKiller('x', ['a', 'b'], 1, 0);
+    game = shoot(game, 'lose', 0);
+    expect(() => shoot(game, 'keep', 1)).toThrow(/over/);
+    expect(() => createKiller('x', ['a'])).toThrow();
+    expect(() => createKiller('x', ['a', 'b'], 0)).toThrow();
   });
 });

@@ -12,7 +12,7 @@ import { notFoundPage } from './pages/notFound';
 import { playersPage } from './pages/players';
 import { reportsPage } from './pages/reports';
 import { requestLeaguePage } from './pages/requestLeague';
-import { tournamentPage } from './pages/tournament';
+import { tournamentPage } from './pages/tournamentKind';
 import { forgetLeague, lastLeague, leagueHref, rememberLeague } from './paths';
 import { isLeagueRoute, parseRoute, type LeagueRouteName, type Route, type TopRouteName } from './router';
 import type { Store } from './store/store';

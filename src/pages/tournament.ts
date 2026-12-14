@@ -25,7 +25,7 @@ import { h, patchChildren, replaceChildren } from '../ui/dom';
 import { toast } from '../ui/toast';
 import { standingsCard, tournamentParts } from './tournamentParts';
 
-export const tournamentPage: PageFactory = (ctx, { id }) => {
+export const bracketPage: PageFactory = (ctx, { id }) => {
   const { store, accounts } = ctx;
   const el = h('section');
   let tournament: BracketTournament | undefined;

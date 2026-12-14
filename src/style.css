@@ -1664,3 +1664,127 @@ body.big-screen .footer {
     white-space: nowrap;
   }
 }
+
+/* Killer: whose turn it is, everyone's lives, and big buttons for the shot. */
+.killer-turn {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  margin: 0.5rem 0;
+  padding: 0.6rem 1rem;
+  border-radius: var(--radius);
+  background: var(--accent);
+  color: var(--accent-text);
+  font-size: 1.4rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.killer-turn .muted {
+  color: inherit;
+  opacity: 0.8;
+  font-weight: 400;
+  font-size: 1rem;
+}
+
+.killer-players {
+  list-style: none;
+  margin: 0.75rem 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.killer-player {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  padding: 0.6rem 0.9rem;
+  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+  font-size: 1.25rem;
+}
+
+.killer-player .name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.killer-player.turn {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent), 0 4px 14px rgb(0 0 0 / 12%);
+  font-weight: 700;
+}
+
+.killer-player.out {
+  opacity: 0.6;
+  box-shadow: none;
+}
+
+.killer-player.out .name {
+  text-decoration: line-through;
+}
+
+.lives {
+  color: var(--danger);
+  letter-spacing: 0.1em;
+  white-space: nowrap;
+}
+
+/* Each shot they've taken, oldest first, on a line of its own. */
+.killer-player .shots {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  font-size: 0.85rem;
+}
+
+.shot {
+  display: inline-grid;
+  place-items: center;
+  width: 1.4rem;
+  height: 1.4rem;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.shot-lose {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+
+.shot-gain {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+/* Kept at the bottom of the screen, under the thumb. */
+.killer-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.4rem;
+  padding: 0.5rem 0;
+  background: var(--bg);
+}
+
+.killer-actions button {
+  min-height: 3.25rem;
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.killer-actions .killer-lose {
+  color: var(--danger);
+}

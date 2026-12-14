@@ -1,6 +1,7 @@
 import type { Standing } from './bracket/standings';
+import { newId } from './ids';
 import type { PlayerId } from './players';
-import type { KillerTournament } from './tournament';
+import { defaultName, type KillerTournament } from './tournament';
 
 // Killer: everyone takes turns at the table in the same order, each starting
 // with a few lives. A shot keeps a life, loses one or gains one (there is no
@@ -68,6 +69,38 @@ export function play(order: readonly PlayerId[], lives: number, shots: readonly 
     at = next;
   }
   return { lives: left, turn: winner === undefined ? order[at] : undefined, round, turns, out, winner };
+}
+
+/** Starts a game with the players shooting in the order given. */
+export function createKiller(name: string, players: readonly PlayerId[], lives = START_LIVES, now = Date.now()): KillerTournament {
+  if (players.length < 2) throw new Error('A game needs at least two players.');
+  if (!Number.isInteger(lives) || lives < 1) throw new Error('Everyone needs at least one life.');
+  return {
+    kind: 'killer',
+    id: newId(),
+    name: name.trim() || defaultName(new Date(now)),
+    createdAt: now,
+    players: [...players],
+    lives,
+    shots: [],
+  };
+}
+
+/**
+ * Records the shot of whoever's turn it is. `seen` is how many shots the
+ * phone recording it had seen: if someone else recorded one meanwhile, it
+ * would land on the wrong player, so it's refused.
+ */
+export function shoot(t: KillerTournament, shot: Shot, seen: number): KillerTournament {
+  if (t.shots.length !== seen) throw new Error('Someone else just recorded a shot. Check whose turn it is and try again.');
+  if (killerState(t).winner !== undefined) throw new Error('The game is over.');
+  return { ...t, shots: [...t.shots, shot] };
+}
+
+/** Takes back the last shot, if it's still the last one the phone saw. */
+export function undoShot(t: KillerTournament, seen: number): KillerTournament {
+  if (t.shots.length !== seen) throw new Error('Someone else just recorded a shot. Check and try again.');
+  return { ...t, shots: t.shots.slice(0, -1) };
 }
 
 /** Where a Killer tournament stands. */
