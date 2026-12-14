@@ -1,6 +1,4 @@
 import { bracketZoom, type Zoom } from '../ui/zoom';
-import { chooseTutorial } from '../tour/choose';
-import { goToLeague, leagueHref } from '../paths';
 import { canEdit } from '../account';
 import type { PageFactory } from '../app';
 import {
@@ -16,24 +14,26 @@ import {
 } from '../bracket/resolve';
 import { addToLosers, addToWinners } from '../bracket/late';
 import { rebuild } from '../bracket/rebuild';
-import { ordinal, podium, standings } from '../bracket/standings';
+import { standings } from '../bracket/standings';
 import type { Bracket } from '../bracket/types';
 import { cleanName, createPlayer, findByName, nameProblem, setHidden, sortByName, type Player, type PlayerId } from '../players';
-import { canUnlock, finish, unlock, unlockableUntil } from '../lock';
 import { canEditPlayers, editPlayers, everyone, isKiller, playing, type BracketTournament } from '../tournament';
 import { bracketFrom, bracketView, packBracket, updateBracket, type BracketViewOptions } from '../ui/bracketView';
 import { choiceDialog, confirmDialog, nameDialog, open } from '../ui/dialog';
 import { playerPicker } from '../ui/playerPicker';
 import { h, patchChildren, replaceChildren } from '../ui/dom';
-import { qrCode, shareLink } from '../ui/share';
 import { toast } from '../ui/toast';
-import { canRestore, isDeleted, moveToTrash, restore } from '../trash';
+import { standingsCard, tournamentParts } from './tournamentParts';
 
-export const tournamentPage: PageFactory = ({ store, accounts, league }, { id }) => {
+export const tournamentPage: PageFactory = (ctx, { id }) => {
+  const { store, accounts } = ctx;
   const el = h('section');
   let tournament: BracketTournament | undefined;
   let players: Player[] = [];
   let account = accounts.current();
+
+  // What every kind of tournament's page has.
+  const parts = tournamentParts(ctx, id, () => account);
 
   const name = (id: PlayerId | undefined) => players.find((p) => p.id === id)?.name ?? '?';
 
@@ -241,111 +241,6 @@ export const tournamentPage: PageFactory = ({ store, accounts, league }, { id })
     );
   };
 
-  const finishIt = async () => {
-    const ok = await confirmDialog({
-      title: 'Finish and lock the tournament?',
-      message:
-        'Nothing can be changed once it’s locked, and the results count towards ratings. ' +
-        'If something is wrong, it can be unlocked again for the next 24 hours.',
-      confirm: 'Finish and lock',
-    });
-    if (ok) await change((latest) => finish(latest));
-  };
-
-  const unlockIt = async () => {
-    const ok = await confirmDialog({
-      title: 'Unlock the tournament?',
-      message: 'Results can be changed again. Its games stop counting towards ratings until it’s locked again.',
-      confirm: 'Unlock',
-    });
-    if (!ok) return;
-    try {
-      await store.updateTournament(id, (latest) => unlock(latest, account));
-    } catch (e) {
-      toast((e as Error).message);
-    }
-  };
-
-  const lockPanel = (t: BracketTournament) => {
-    if (!t.locked) {
-      if (!canEdit(account)) return null;
-      return h(
-        'div',
-        { class: 'row tools' },
-        h('button', { class: 'primary', onclick: finishIt }, 'Finish and lock'),
-        h('span', { class: 'muted' }, 'Lock it when everyone agrees the results are right.'),
-      );
-    }
-    if (!canUnlock(t, account)) {
-      return canEdit(account) ? h('p', { class: 'muted small' }, 'Spotted a mistake? The app’s owner can unlock it.') : null;
-    }
-    const until = unlockableUntil(t);
-    const note =
-      account.role === 'owner'
-        ? 'As the owner you can unlock it at any time.'
-        : `It can be unlocked until ${new Date(until!).toLocaleString(undefined, { weekday: 'long', hour: 'numeric', minute: '2-digit' })}.`;
-    return h('div', { class: 'row tools' }, h('button', { onclick: unlockIt }, 'Unlock'), h('span', { class: 'muted' }, note));
-  };
-
-  const share = async () => {
-    const link = shareLink(league.code, id);
-    const copy = h('button', {
-      type: 'button',
-      onclick: async () => {
-        try {
-          await navigator.clipboard.writeText(link);
-          copy.textContent = 'Copied';
-        } catch {
-          toast('Couldn’t copy. Select the link and copy it instead.');
-        }
-      },
-    }, 'Copy link');
-    await confirmDialog({
-      title: 'Share this tournament',
-      message: h(
-        'div',
-        { class: 'share' },
-        qrCode(link),
-        h('p', null, 'Scan the code, or send the link:'),
-        h('div', { class: 'row' }, h('input', { type: 'text', value: link, readonly: true, class: 'share-link', onfocus: (e: Event) => (e.target as HTMLInputElement).select() }), copy),
-        !store.online &&
-          h(
-            'p',
-            { class: 'muted small' },
-            'For now everything is saved on this device only, so the link only works here. ',
-            'Once the app has an online backend, anyone who opens it will see the bracket update live.',
-          ),
-      ),
-      confirm: 'Done',
-      cancel: false,
-    });
-  };
-
-  const remove = async () => {
-    const ok = await confirmDialog({
-      title: 'Delete this tournament?',
-      message: 'You can bring it back from the tournaments page for the next 2 days.',
-      confirm: 'Delete',
-      danger: true,
-    });
-    if (!ok) return;
-    try {
-      await store.updateTournament(id, (latest) => moveToTrash(latest));
-      goToLeague(league.code);
-      toast('Tournament deleted. It can be brought back for 2 days.');
-    } catch (e) {
-      toast((e as Error).message);
-    }
-  };
-
-  const undelete = async () => {
-    try {
-      await store.updateTournament(id, (latest) => restore(latest));
-    } catch (e) {
-      toast((e as Error).message);
-    }
-  };
-
   // How far the bracket is zoomed, kept as the page redraws.
   let bracketZoomed: Zoom = 1;
   // Where the screen's left edge is on the bracket (at full size), kept as the
@@ -358,7 +253,6 @@ export const tournamentPage: PageFactory = ({ store, accounts, league }, { id })
   // The bracket with its zoom buttons, kept from one drawing to the next so
   // new results only change the matches they're in.
   let shown: { area: HTMLElement; bracket: HTMLElement } | undefined;
-  let moreOptions: HTMLElement | undefined;
 
   /** Draws the bracket afresh; `place` scrolls it to where it was, once it's on the page. */
   const drawBracket = (t: BracketTournament, options: BracketViewOptions) => {
@@ -396,23 +290,13 @@ export const tournamentPage: PageFactory = ({ store, accounts, league }, { id })
   };
 
   const render = () => {
-    if (!tournament) {
+    const missing = parts.gone(tournament);
+    if (missing) {
       shown = undefined;
-      replaceChildren(el, h('h1', null, 'Tournament not found'), h('a', { class: 'button', href: leagueHref(league.code) }, 'Back to the tournaments'));
+      replaceChildren(el, missing);
       return;
     }
-    const t = tournament;
-    if (isDeleted(t)) {
-      shown = undefined;
-      replaceChildren(
-        el,
-        h('a', { class: 'button back', href: leagueHref(league.code) }, h('span', { 'aria-hidden': 'true' }, '←'), 'All tournaments'),
-        h('h1', null, t.name),
-        h('p', null, 'This tournament has been deleted.'),
-        canRestore(t) && canEdit(account) && h('button', { class: 'primary', onclick: undelete }, 'Bring it back'),
-      );
-      return;
-    }
+    const t = tournament!;
     const names = new Map(players.map((p) => [p.id, p.name]));
     const final = standings(resolve(t.bracket));
     const editable = canEdit(account) && !t.locked;
@@ -426,43 +310,16 @@ export const tournamentPage: PageFactory = ({ store, accounts, league }, { id })
     const kept = shown?.area.parentNode === el && updateBracket(shown.bracket, t, options);
     const fresh = kept ? undefined : drawBracket(t, options);
     if (fresh) shown = fresh;
-    // Tucked away, so it takes a deliberate tap to even see it.
-    moreOptions ??= h(
-      'details',
-      { class: 'more-options' },
-      h('summary', null, 'More options'),
-      h('div', { class: 'danger-zone' }, h('button', { class: 'danger', onclick: remove }, 'Delete this tournament')),
-    );
     // Only the parts that changed are swapped, so the page doesn't move.
     patchChildren(
       el,
-      h(
-        'div',
-        { class: 'row' },
-        h('a', { class: 'button back', href: leagueHref(league.code) }, h('span', { 'aria-hidden': 'true' }, '←'), 'All tournaments'),
-        h('span', { class: 'spacer' }),
-        h('button', { class: 'link', onclick: () => chooseTutorial() }, 'Website tutorial'),
-      ),
-      h(
-        'div',
-        { class: 'row' },
-        h('h1', null, t.name),
-        t.locked && h('span', { class: 'badge' }, '🔒 Locked'),
-        h('span', { class: 'spacer' }),
-        // Kept together, so on a phone they wrap onto a line of their own.
-        h(
-          'div',
-          { class: 'tournament-actions' },
-          h('button', { onclick: share }, 'Share'),
-          h('a', { class: 'button', href: leagueHref(league.code, `t/${t.id}/display`) }, 'Big screen'),
-        ),
-      ),
+      parts.header(t),
       final && standingsCard(final, names),
-      final && lockPanel(t),
+      final && parts.lockPanel(t),
       !final && editable && h('p', { class: 'muted' }, "When a game finishes, tap the winner's name."),
       !final && editable && tools(t),
       shown!.area,
-      editable && moreOptions,
+      editable && parts.moreOptions,
     );
     fresh?.place();
   };
@@ -480,24 +337,3 @@ export const tournamentPage: PageFactory = ({ store, accounts, league }, { id })
     },
   };
 };
-
-function standingsCard(list: { place: number; players: PlayerId[] }[], names: Map<PlayerId, string>): HTMLElement {
-  const [winner] = list;
-  return h(
-    'section',
-    { class: 'card standings' },
-    h('p', { class: 'champion' }, `🏆 ${winner.players.map((p) => names.get(p) ?? '?').join(', ')} won!`),
-    h(
-      'ol',
-      null,
-      podium(list).map((s) =>
-        h(
-          'li',
-          null,
-          h('span', { class: 'place' }, s.players.length > 1 ? `=${ordinal(s.place)}` : ordinal(s.place)),
-          h('span', null, s.players.map((p) => names.get(p) ?? '?').join(', ')),
-        ),
-      ),
-    ),
-  );
-}
