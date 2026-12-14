@@ -1653,6 +1653,16 @@ body.big-screen .footer {
   scroll-snap-type: none;
 }
 
+/* The space below a tournament's name and its buttons belongs to the whole
+   row: on a phone the buttons wrap under the name, and still get it. */
+.title-row {
+  margin-bottom: 1rem;
+}
+
+.title-row h1 {
+  margin: 0;
+}
+
 /* Share and Big screen: one group that never splits. */
 .tournament-actions {
   display: flex;

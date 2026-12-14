@@ -154,7 +154,7 @@ export function tournamentParts({ store, league }: AppContext, id: string, accou
     ),
     h(
       'div',
-      { class: 'row' },
+      { class: 'row title-row' },
       h('h1', null, t.name),
       t.locked && h('span', { class: 'badge' }, '🔒 Locked'),
       h('span', { class: 'spacer' }),
