@@ -3,7 +3,7 @@ import { canEdit } from '../account';
 import type { PageFactory } from '../app';
 import { setHidden, type Player, type PlayerId } from '../players';
 import { createKiller, START_LIVES } from '../killer';
-import { createTournament, defaultName, everyone, nameTaken, shuffled, startedToday } from '../tournament';
+import { createTournament, defaultName, everyone, killerName, nameTaken, shuffled, startedToday } from '../tournament';
 import { choiceDialog } from '../ui/dialog';
 import type { Store } from '../store/store';
 import { h } from '../ui/dom';
@@ -60,9 +60,6 @@ export async function newTournament(store: Store, code: string): Promise<void> {
   askedBeforeOpening = true;
   goToLeague(code, 'new');
 }
-
-/** Tonight's Killer game's name, so it differs from tonight's tournament's. */
-const killerName = () => `${defaultName()} · Killer`;
 
 const startTournamentPage: PageFactory = ({ store, league }) => {
   let players: Player[] = [];

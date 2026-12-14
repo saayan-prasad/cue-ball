@@ -1,7 +1,7 @@
 # Cue Ball
 
-A tracker for double-elimination pool tournaments, made for a weekly league night.
-Pick who's playing, get a random draw, and tap the winner's name after each game.
+A tracker for double-elimination pool tournaments and games of Killer, made for a weekly
+league night. Pick who's playing, get a random draw, and tap the winner's name after each game.
 
 **Try it:** [cueball-tuesdays.web.app](https://cueball-tuesdays.web.app). Choose
 **Explore the example league** on the first page to try everything without a code.
@@ -14,6 +14,9 @@ server's security rules decide who can change what.
 - **Double elimination:** everyone gets two lives. Losers drop into the losers bracket,
   and the winner of that meets the winners-bracket champion in the grand final, with a
   reset match if the losers-bracket player wins the first one.
+- **Killer:** everyone takes turns in the same order, starting with 3 lives (or as many as
+  chosen). After each shot, tap **Keep**, **Lose** or **Gain**: there's no most, and anyone
+  who loses their last life is out. The last player left wins. **Undo** takes back the last shot.
 - **No padding with byes:** each round pairs up as many players as possible. With an odd
   number, one player waits and plays first in the next round, so nobody waits twice in a row.
 - **Late arrivals:** add someone after the start. They go into the winners bracket if the
@@ -24,7 +27,9 @@ server's security rules decide who can change what.
 - **Withdrawals:** a player who leaves early forfeits their remaining games.
 - **Finish and lock:** a finished tournament is locked, so nobody changes it by accident. It
   can be unlocked for 24 hours to fix a mistake; after that only the owner can unlock it.
-- **Ratings** ([Glicko-2](http://www.glicko.net/glicko/glicko2.pdf)) from every locked tournament.
+- **Ratings** from every locked tournament, separately for each kind:
+  [Glicko-2](http://www.glicko.net/glicko/glicko2.pdf) for double elimination, and
+  [Weng-Lin](https://jmlr.org/papers/v12/weng11a.html) for Killer.
 - **Big screen** view for a TV, a **share link and QR code**, and **backups**.
 - **Zoom** a bracket on a phone: pinch it, use − and +, or **Fit** to see all of it at once.
   It opens at full size, with names big enough to read, at the first round with a game to play.
@@ -44,7 +49,8 @@ server's security rules decide who can change what.
 
 1. **Players:** add everyone who comes along. Type several names at once with commas:
    `Ann, Bob, Cat`. Hide people who stop coming; their results are kept.
-2. **New tournament:** tick who's playing tonight and press **Start tournament**.
+2. **New tournament:** choose **Double elimination** or **Killer** (and how many lives), tick
+   who's playing tonight and press **Start tournament**.
 3. **After each game:** tap the winner's name and confirm. Tapped the wrong one?
    Press **Undo** on that match.
 4. **When it's over:** check the standings and press **Finish and lock**. Ratings update
@@ -213,3 +219,11 @@ each time, so the system can be changed (`ratingSystem` in `src/ratings/index.ts
 everything recalculated. Each tournament is one Glicko-2 rating period, and its length is
 scaled by how many games it had (20 games count as one full period), so missing a small
 night counts for less than missing a big one. A rating is marked "new" until 10 games.
+
+Killer has its own ratings (`killerRatingSystem`), because being good at one doesn't make
+someone good at the other; the Players page switches between the two. A game of Killer ends
+in a finishing order rather than wins and losses, so it's rated with the Weng-Lin system's
+Plackett-Luce model (the one OpenSkill uses), made for games where everyone plays at once:
+each game is rated once, as a whole. Splitting it into a win over everyone who went out
+earlier would count one 8-player game as 28 results and swing ratings far too much. Killer
+ratings start at 1500 too, and are marked "new" until 5 games.

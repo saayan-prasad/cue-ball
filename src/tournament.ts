@@ -75,9 +75,15 @@ export function nameTaken(name: string, tournaments: { name: string; deletedAt?:
   return tournaments.some((t) => t.deletedAt === undefined && t.name.trim().toLocaleLowerCase() === wanted);
 }
 
+/** A game of Killer's name, so it isn't the same as that night's tournament's. */
+export function killerName(date = new Date()): string {
+  return `${defaultName(date)} · Killer`;
+}
+
 /** Still called by the day it was started on, so its date needn't be shown again. */
 export function namedForItsDay(t: { name: string; createdAt: number }): boolean {
-  return t.name === defaultName(new Date(t.createdAt));
+  const day = new Date(t.createdAt);
+  return t.name === defaultName(day) || t.name === killerName(day);
 }
 
 /** Fisher-Yates shuffle into a new array. */

@@ -37,6 +37,7 @@ export const homePage: PageFactory = ({ backend, store, accounts, league }) => {
         'a',
         { class: 'card tournament-link', href: leagueHref(league.code, `t/${t.id}`) },
         h('strong', null, t.name),
+        isKiller(t) && !t.name.includes('Killer') && h('span', { class: 'badge' }, 'Killer'),
         h('span', { class: 'muted' }, `${date} · ${everyone(t).length} players`),
         h('span', { class: 'spacer' }),
         winnerName ? h('span', null, `🏆 ${winnerName}`) : null,

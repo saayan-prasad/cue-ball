@@ -1,12 +1,13 @@
 // Makes src/example/league.json, the example league anyone can look around:
-// made-up players and ten weeks of tournaments, played with the app's own
-// bracket code. Run with `npm run make:example`; the same file comes out every time.
+// made-up players, ten weeks of tournaments and a few games of Killer, played
+// with the app's own code. Run with `npm run make:example`; the same file comes out every time.
 import { writeFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { buildBracket } from '../src/bracket/build';
 import { addToLosers, addToWinners } from '../src/bracket/late';
 import { isConsistent, recordResult, resolve, stillIn, withdraw } from '../src/bracket/resolve';
 import type { ExampleData } from '../src/example';
+import { createKiller, killerState, shoot } from '../src/killer';
 import { finish } from '../src/lock';
 import type { Player } from '../src/players';
 import { everyone, shuffled, type BracketTournament, type Tournament } from '../src/tournament';
@@ -80,10 +81,24 @@ it('makes the example league', () => {
     tournaments.push(t);
   }
 
+  // Some weeks, a game of Killer after the tournament. Better players pot more.
+  for (const w of [3, 6, 8]) {
+    const start = LAST - (WEEKS - 1 - w) * WEEK + 3 * 60 * MINUTE;
+    const tonight = shuffled(NAMES, random).slice(0, 6 + Math.floor(random() * 4)).map(id);
+    const day = new Date(start).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+    let game = { ...createKiller(`${day} · Killer`, tonight, 3, start), id: `example-killer-${w + 1}` };
+    for (let state = killerState(game); state.winner === undefined; state = killerState(game)) {
+      const pots = random() < 1 / (1 + 2 ** (-(skill.get(state.turn!)! + 60) / 100));
+      const shot = !pots ? 'lose' : random() < 0.15 ? 'gain' : 'keep';
+      game = shoot(game, shot, game.shots.length);
+    }
+    tournaments.push(finish(game, start + 40 * MINUTE));
+  }
+
   const players: Player[] = NAMES.map((n) => ({ id: id(n), name: n, hidden: false, createdAt: firstSeen.get(id(n)) ?? LAST }));
   const data: ExampleData = { venue: 'The Corner Bar (an example)', players, tournaments };
   writeFileSync('src/example/league.json', JSON.stringify(data) + '\n');
-  expect(tournaments.filter((t) => t.locked)).toHaveLength(WEEKS - 1);
+  expect(tournaments.filter((t) => t.locked)).toHaveLength(WEEKS - 1 + 3);
 });
 
 /** The winners bracket's game drawn in the top-left corner (as bracketView lays it out). */

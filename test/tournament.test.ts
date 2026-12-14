@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { recordResult, resolve, withdraw } from '../src/bracket/resolve';
 import { addToLosers } from '../src/bracket/late';
-import { canEditPlayers, createTournament, defaultName, editPlayers, namedForItsDay, playing, nameTaken, shuffled, startedToday } from '../src/tournament';
+import { canEditPlayers, createTournament, defaultName, editPlayers, killerName, namedForItsDay, playing, nameTaken, shuffled, startedToday } from '../src/tournament';
 
 describe('tournament', () => {
   it('shuffles without losing anyone', () => {
@@ -26,6 +26,7 @@ describe('defaultName', () => {
     const day = new Date(2026, 11, 11, 20, 14);
     expect(defaultName(day)).toContain('2026');
     expect(namedForItsDay({ name: defaultName(day), createdAt: day.getTime() })).toBe(true);
+    expect(namedForItsDay({ name: killerName(day), createdAt: day.getTime() })).toBe(true);
     expect(namedForItsDay({ name: 'Christmas special', createdAt: day.getTime() })).toBe(false);
     expect(namedForItsDay({ name: defaultName(day), createdAt: new Date(2027, 11, 11).getTime() })).toBe(false);
   });
