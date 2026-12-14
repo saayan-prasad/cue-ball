@@ -1788,3 +1788,32 @@ body.big-screen .footer {
 .killer-actions .killer-lose {
   color: var(--danger);
 }
+
+/* New tournament: which kind, side by side, the chosen one marked. */
+.kinds {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: 0.5rem;
+  margin-top: 1rem;
+  max-width: 40rem;
+}
+
+.kinds .choice[aria-pressed='true'] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.kinds .choice[aria-pressed='true'] .choice-title::before {
+  content: '✓ ';
+  color: var(--accent);
+}
+
+.lives-field {
+  display: block;
+  margin-top: 0.75rem;
+  max-width: 8rem;
+}
+
+.lives-field[hidden] {
+  display: none;
+}

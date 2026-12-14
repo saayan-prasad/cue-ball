@@ -2,7 +2,8 @@ import { goToLeague, leagueHref } from '../paths';
 import { canEdit } from '../account';
 import type { PageFactory } from '../app';
 import { setHidden, type Player, type PlayerId } from '../players';
-import { createTournament, defaultName, everyone, nameTaken, startedToday } from '../tournament';
+import { createKiller, START_LIVES } from '../killer';
+import { createTournament, defaultName, everyone, nameTaken, shuffled, startedToday } from '../tournament';
 import { choiceDialog } from '../ui/dialog';
 import type { Store } from '../store/store';
 import { h } from '../ui/dom';
@@ -60,11 +61,44 @@ export async function newTournament(store: Store, code: string): Promise<void> {
   goToLeague(code, 'new');
 }
 
+/** Tonight's Killer game's name, so it differs from tonight's tournament's. */
+const killerName = () => `${defaultName()} · Killer`;
+
 const startTournamentPage: PageFactory = ({ store, league }) => {
   let players: Player[] = [];
   const chosen = new Set<PlayerId>();
 
   const nameInput = h('input', { type: 'text', value: defaultName(), 'aria-label': 'Tournament name' });
+  // Double elimination, or Killer with a number of lives.
+  let kind: 'bracket' | 'killer' = 'bracket';
+  const livesInput = h('input', { type: 'number', min: 1, max: 20, value: String(START_LIVES), inputmode: 'numeric', 'aria-label': 'Lives each' });
+  const livesField = h('label', { class: 'field lives-field', hidden: true }, h('span', null, 'Lives each'), livesInput);
+  const how = h('p', { class: 'muted' });
+  const kindButton = (value: typeof kind, title: string, hint: string) =>
+    h(
+      'button',
+      { type: 'button', class: 'button choice', 'data-kind': value, onclick: () => setKind(value) },
+      h('span', { class: 'choice-title' }, title),
+      h('span', { class: 'choice-hint' }, hint),
+    );
+  const kinds = h(
+    'div',
+    { class: 'kinds', role: 'group', 'aria-label': 'Kind of tournament' },
+    kindButton('bracket', 'Double elimination', 'Brackets: lose twice and you’re out'),
+    kindButton('killer', 'Killer', 'Everyone takes turns with a few lives; last one left wins'),
+  );
+  const setKind = (next: typeof kind) => {
+    // A name still the one it was given follows the kind, so tonight's two needn't share one.
+    const named = nameInput.value === defaultName() || nameInput.value === killerName();
+    kind = next;
+    if (named) nameInput.value = kind === 'killer' ? killerName() : defaultName();
+    for (const b of kinds.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.kind === kind));
+    livesField.hidden = kind !== 'killer';
+    how.textContent =
+      kind === 'killer'
+        ? 'The order everyone shoots in is random.'
+        : 'The draw is random. Late arrivals can still be added after it starts.';
+  };
   const start = h('button', { class: 'primary', type: 'submit' }, 'Start tournament');
   const nameError = h('p', { class: 'error', role: 'alert' });
   nameInput.addEventListener('input', () => (nameError.textContent = ''));
@@ -116,10 +150,13 @@ const startTournamentPage: PageFactory = ({ store, league }) => {
     for (const player of players) {
       if (player.hidden && chosen.has(player.id)) await store.updatePlayer(player.id, (latest) => setHidden(latest, false));
     }
-    const tournament = createTournament(name, [...chosen]);
+    const lives = Math.max(1, Math.round(Number(livesInput.value)) || START_LIVES);
+    const tournament = kind === 'killer' ? createKiller(name, shuffled([...chosen]), lives) : createTournament(name, [...chosen]);
     await store.saveTournament(tournament);
     goToLeague(league.code, `t/${tournament.id}`);
   };
+
+  setKind('bracket');
 
   const stop = store.watchPlayers((latest) => {
     players = latest;
@@ -134,8 +171,10 @@ const startTournamentPage: PageFactory = ({ store, league }) => {
       // The name and Start side by side, so Start is in sight without scrolling.
       h('div', { class: 'new-tournament-head' }, h('label', { class: 'field' }, h('span', null, 'Name'), nameInput), start),
       nameError,
+      kinds,
+      livesField,
       ...picker.el,
-      h('p', { class: 'muted' }, 'The draw is random. Late arrivals can still be added after it starts.'),
+      how,
     ),
     dispose: stop,
   };
