@@ -8,7 +8,7 @@ import { addToLosers, addToWinners } from '../src/bracket/late';
 import { isConsistent, recordResult, resolve, stillIn, withdraw } from '../src/bracket/resolve';
 import type { ExampleData } from '../src/example';
 import { createKiller, killerState, shoot } from '../src/killer';
-import { finish } from '../src/lock';
+import { finish, markEnd } from '../src/lock';
 import type { Player } from '../src/players';
 import { everyone, shuffled, type BracketTournament, type Tournament } from '../src/tournament';
 import { layoutTree } from '../src/ui/treeLayout';
@@ -76,23 +76,27 @@ it('makes the example league', () => {
       t = { ...t, bracket: recordResult(t.bracket, match.match.id, beats(a, b) ? a : b, clock) };
     }
     expect(isConsistent(t.bracket)).toBe(true);
+    // Ended with its last game; the live one hasn't.
+    t = markEnd(t, clock);
     if (!last) t = finish(t, clock + 5 * MINUTE);
     for (const p of everyone(t)) if (!firstSeen.has(p)) firstSeen.set(p, start);
     tournaments.push(t);
   }
 
   // Some weeks, a game of Killer after the tournament. Better players pot more.
+  // The names keep the day the night started on, even if it's past midnight.
   for (const w of [3, 6, 8]) {
-    const start = LAST - (WEEKS - 1 - w) * WEEK + 3 * 60 * MINUTE;
+    // Ten minutes after that night's tournament ended.
+    const start = tournaments[w].endedAt! + 10 * MINUTE;
     const tonight = shuffled(NAMES, random).slice(0, 6 + Math.floor(random() * 4)).map(id);
-    const day = new Date(start).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+    const day = new Date(tournaments[w].createdAt).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
     let game = { ...createKiller(`${day} · Killer`, tonight, 3, start), id: `example-killer-${w + 1}` };
     for (let state = killerState(game); state.winner === undefined; state = killerState(game)) {
       const pots = random() < 1 / (1 + 2 ** (-(skill.get(state.turn!)! + 60) / 100));
       const shot = !pots ? 'lose' : random() < 0.15 ? 'gain' : 'keep';
       game = shoot(game, shot, game.shots.length);
     }
-    tournaments.push(finish(game, start + 40 * MINUTE));
+    tournaments.push(finish(markEnd(game, start + 35 * MINUTE), start + 40 * MINUTE));
   }
 
   const players: Player[] = NAMES.map((n) => ({ id: id(n), name: n, hidden: false, createdAt: firstSeen.get(id(n)) ?? LAST }));
