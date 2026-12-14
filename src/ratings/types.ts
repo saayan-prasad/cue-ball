@@ -12,6 +12,14 @@ export interface Period {
   games: Game[];
 }
 
+/** One game where everyone played everyone at once, such as Killer. */
+export interface RankedPeriod {
+  id: string;
+  at: number;
+  /** Everyone in the order they finished, the winner first. */
+  order: PlayerId[];
+}
+
 export interface Rating {
   /** Around 1500 for an average player. */
   rating: number;
@@ -30,4 +38,10 @@ export interface Rating {
 export interface RatingSystem {
   name: string;
   compute(periods: readonly Period[]): Map<PlayerId, Rating>;
+}
+
+/** Like RatingSystem, for games that end in a finishing order rather than wins and losses. */
+export interface RankingSystem {
+  name: string;
+  compute(periods: readonly RankedPeriod[]): Map<PlayerId, Rating>;
 }
