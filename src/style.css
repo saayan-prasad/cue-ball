@@ -1817,3 +1817,16 @@ body.big-screen .footer {
 .lives-field[hidden] {
   display: none;
 }
+
+/* Players: which kind of game's ratings are shown. */
+.rating-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.rating-kinds button[aria-pressed='true'] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+  font-weight: 600;
+}

@@ -1,6 +1,6 @@
 import { canEdit } from '../account';
 import type { PageFactory } from '../app';
-import { computeRatings, ratingSystem } from '../ratings';
+import { computeKillerRatings, computeRatings, killerRatingSystem, ratingSystem } from '../ratings';
 import type { Rating } from '../ratings/types';
 import { createPlayers, earlierNames, renamePlayer, setHidden, sortByName, type Player } from '../players';
 import { h, replaceChildren } from '../ui/dom';
@@ -11,7 +11,11 @@ export const playersPage: PageFactory = ({ store, accounts }) => {
   const editing = canEdit(accounts.current());
   let players: Player[] = [];
   let showHidden = false;
-  let ratings = new Map<string, Rating>();
+  // Each kind of game has its own ratings; one is shown at a time.
+  let bracketRatings = new Map<string, Rating>();
+  let killerRatings = new Map<string, Rating>();
+  let kind: 'bracket' | 'killer' = 'bracket';
+  let ratings = bracketRatings;
   let byRating = false;
 
   const input = h('input', { type: 'text', placeholder: 'Name, or several: Ann, Bob, Cat', autocomplete: 'off', 'aria-label': 'New player name' });
@@ -119,9 +123,32 @@ export const playersPage: PageFactory = ({ store, accounts }) => {
     },
   }, 'Sort by rating');
 
-  const stopTournaments = store.watchTournaments((tournaments) => {
-    ratings = computeRatings(tournaments);
+  const about = h('p', { class: 'muted small' });
+  const showKind = (next: typeof kind) => {
+    kind = next;
+    ratings = kind === 'killer' ? killerRatings : bracketRatings;
+    for (const b of kinds.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.kind === kind));
+    about.textContent =
+      kind === 'killer'
+        ? `Killer ratings use ${killerRatingSystem.name}, by the order everyone finished in, and only count finished (locked) games. ` +
+          'Everyone starts at 1500. A rating marked “new” is based on fewer than 5 games.'
+        : `Double elimination ratings use ${ratingSystem.name} and only count finished (locked) tournaments. ` +
+          'Everyone starts at 1500. A rating marked “new” is based on fewer than 10 games.';
     render();
+  };
+  const kindButton = (value: typeof kind, label: string) =>
+    h('button', { class: 'link', 'data-kind': value, onclick: () => showKind(value) }, label);
+  const kinds = h(
+    'div',
+    { class: 'rating-kinds', role: 'group', 'aria-label': 'Ratings for' },
+    kindButton('bracket', 'Double elimination'),
+    kindButton('killer', 'Killer'),
+  );
+
+  const stopTournaments = store.watchTournaments((tournaments) => {
+    bracketRatings = computeRatings(tournaments);
+    killerRatings = computeKillerRatings(tournaments);
+    showKind(kind);
   });
 
   const stop = store.watchPlayers((latest) => {
@@ -141,14 +168,9 @@ export const playersPage: PageFactory = ({ store, accounts }) => {
       ),
       editing && h('form', { class: 'row add-player', onsubmit: add }, input, h('button', { class: 'primary' }, 'Add player')),
       error,
-      h('div', { class: 'row' }, h('span', { class: 'spacer' }), sortToggle),
+      h('div', { class: 'row' }, kinds, h('span', { class: 'spacer' }), sortToggle),
       list,
-      h(
-        'p',
-        { class: 'muted small' },
-        `Ratings use ${ratingSystem.name} and only count finished (locked) tournaments. `,
-        'Everyone starts at 1500. A rating marked “new” is based on fewer than 10 games.',
-      ),
+      about,
     ),
     dispose: () => {
       stop();
