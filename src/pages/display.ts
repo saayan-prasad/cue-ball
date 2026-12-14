@@ -3,18 +3,20 @@ import type { PageFactory } from '../app';
 import { resolve } from '../bracket/resolve';
 import { ordinal, podium, standings } from '../bracket/standings';
 import type { Player } from '../players';
-import { isKiller, type BracketTournament } from '../tournament';
+import { killerStandings, killerState } from '../killer';
+import { isKiller, type Tournament } from '../tournament';
 import { bracketView } from '../ui/bracketView';
 import { qrCode, shareLink } from '../ui/share';
 import { h, replaceChildren } from '../ui/dom';
+import { killerList } from '../ui/killerView';
 
 /**
  * A read-only view for a TV or projector: the bracket scaled to fill the
- * screen, updating as results come in.
+ * screen, or everyone's lives in a game of Killer, updating as results come in.
  */
 export const displayPage: PageFactory = ({ store, league }, { id }) => {
   const el = h('section', { class: 'display' });
-  let tournament: BracketTournament | undefined;
+  let tournament: Tournament | undefined;
   let players: Player[] = [];
 
   const fit = () => {
@@ -34,14 +36,16 @@ export const displayPage: PageFactory = ({ store, league }, { id }) => {
       replaceChildren(el, h('h1', null, 'Tournament not found'));
       return;
     }
+    const t = tournament;
     const names = new Map(players.map((p) => [p.id, p.name]));
-    const final = standings(resolve(tournament.bracket));
+    const state = isKiller(t) ? killerState(t) : undefined;
+    const final = isKiller(t) ? killerStandings(state!) : standings(resolve(t.bracket));
     replaceChildren(
       el,
       h(
         'header',
         { class: 'display-head' },
-        h('h1', null, tournament.name),
+        h('h1', null, t.name),
         final && h('p', { class: 'champion' }, `🏆 ${final[0].players.map((p) => names.get(p)).join(', ')} won!`),
         h('span', { class: 'spacer' }),
         // Only worth scanning when other phones can see the same data.
@@ -54,7 +58,12 @@ export const displayPage: PageFactory = ({ store, league }, { id }) => {
           { class: 'display-standings' },
           podium(final).slice(1).map((s) => h('li', null, `${ordinal(s.place)} ${s.players.map((p) => names.get(p)).join(', ')}`)),
         ),
-      h('div', { class: 'display-bracket' }, bracketView(tournament, { names })),
+      isKiller(t)
+        ? [
+            !final && h('p', { class: 'killer-turn' }, `Turn: ${names.get(state!.turn!) ?? '?'}`),
+            h('div', { class: 'display-killer' }, killerList(t, state!, names)),
+          ]
+        : h('div', { class: 'display-bracket' }, bracketView(t, { names })),
     );
     requestAnimationFrame(fit);
   };
@@ -62,7 +71,7 @@ export const displayPage: PageFactory = ({ store, league }, { id }) => {
   window.addEventListener('resize', fit);
   const stops = [
     store.watchPlayers((latest) => ((players = latest), render())),
-    store.watchTournament(id, (latest) => ((tournament = latest && !isKiller(latest) ? latest : undefined), render())),
+    store.watchTournament(id, (latest) => ((tournament = latest), render())),
   ];
   return {
     el,

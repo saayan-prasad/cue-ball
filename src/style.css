@@ -1830,3 +1830,14 @@ body.big-screen .footer {
   box-shadow: 0 0 0 1px var(--accent);
   font-weight: 600;
 }
+
+/* Killer on the big screen: two columns of players when there's room. */
+.display-killer .killer-players {
+  grid-template-columns: repeat(auto-fill, minmax(22rem, 1fr));
+  font-size: 1.3rem;
+}
+
+.display .killer-turn {
+  position: static;
+  font-size: 2rem;
+}
