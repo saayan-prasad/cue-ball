@@ -179,5 +179,4 @@ ratings start at 1500 too, and are marked "new" until 5 games.
 
 ## Copyright
 
-Copyright © Saayan Prasad. All rights reserved. The code is public to read, but it isn't
-licensed for anyone to copy, change or run as their own site.
+Copyright © Saayan Prasad. All rights reserved.
