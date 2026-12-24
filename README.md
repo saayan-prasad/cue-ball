@@ -161,32 +161,6 @@ npm run test:emulator
 
 GitHub runs both on every push (`.github/workflows/ci.yml`).
 
-## Firebase setup (once)
-
-1. Create a project at [console.firebase.google.com](https://console.firebase.google.com)
-   on the free Spark plan, and register a web app. Put its settings in `FIREBASE` in
-   `src/config.ts`, and the project id in `.firebaserc`.
-2. **Authentication > Sign-in method:** turn on **Email/Password**. Then, under
-   **Settings > User actions**, untick **Enable create (sign-up)**, so nobody can make
-   their own account.
-3. **Authentication > Users:** add the owner, with a real email so **Forgot password?**
-   works. Put the owner's **User UID** in `OWNER_UID` in `src/config.ts` and in
-   `firestore.rules`.
-4. **Firestore Database:** create one (Standard edition, production mode), in a location
-   near where the games are played.
-5. Deploy (below), sign in as the owner and create the first league.
-
-### Giving a league a league key
-
-1. **Authentication > Users > Add user:** an email that is only a name, never used for
-   mail, such as `tuesday-league@cueball-tuesdays.web.app`, and the league key as its password
-   (6 characters or more).
-2. **Firestore Database > Data > groups > the league's code:** add a field `keyEmail`
-   (string) with that email.
-
-That league's sign-in page then asks for its key. To turn the key off, delete the field. To
-reset a forgotten key, delete the user and add it again with the same email.
-
 ## Deploying
 
 Log in once with the Google account that owns the Firebase project:
@@ -202,15 +176,6 @@ npm run deploy
 ```
 
 It runs the tests, builds the site and publishes it together with the security rules.
-The site appears at `https://<project-id>.web.app`. To use your own domain, add it under
-**Hosting** in the Firebase console.
-
-## Renaming
-
-The name shown in the app is set in one place: `APP_NAME` in `src/config.ts`. Also change
-the `<title>` in `index.html`, the `name` in `package.json` and the heading of this README.
-The storage key prefix in `src/store/local.ts`, league codes and the `app` field in backups
-(`src/backup.ts`) must stay `cue-ball`, or saved data and old backups won't be found.
 
 ## Ratings
 
