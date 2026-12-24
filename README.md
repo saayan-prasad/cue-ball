@@ -192,3 +192,8 @@ Plackett-Luce model (the one OpenSkill uses), made for games where everyone play
 each game is rated once, as a whole. Splitting it into a win over everyone who went out
 earlier would count one 8-player game as 28 results and swing ratings far too much. Killer
 ratings start at 1500 too, and are marked "new" until 5 games.
+
+## Copyright
+
+Copyright © Saayan Prasad. All rights reserved. The code is public to read, but it isn't
+licensed for anyone to copy, change or run as their own site.
