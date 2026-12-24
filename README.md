@@ -15,8 +15,8 @@ server's security rules decide who can change what.
   and the winner of that meets the winners-bracket champion in the grand final, with a
   reset match if the losers-bracket player wins the first one.
 - **Killer:** everyone takes turns in the same order, starting with 3 lives (or as many as
-  chosen). After each shot, tap **Keep**, **Lose** or **Gain**: there's no most, and anyone
-  who loses their last life is out. The last player left wins. **Undo** takes back the last shot.
+  chosen). After each shot, tap **Keep**, **Lose** or **Gain**. There's no limit to how many
+  lives someone can gain, and anyone who loses their last life is out. The last player left wins. **Undo** takes back the last shot.
 - **No padding with byes:** each round pairs up as many players as possible. With an odd
   number, one player waits and plays first in the next round, so nobody waits twice in a row.
 - **Late arrivals:** add someone after the start. They go into the winners bracket if the
