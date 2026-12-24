@@ -161,22 +161,6 @@ npm run test:emulator
 
 GitHub runs both on every push (`.github/workflows/ci.yml`).
 
-## Deploying
-
-Log in once with the Google account that owns the Firebase project:
-
-```
-npx firebase login
-```
-
-Then, whenever there's something new to publish:
-
-```
-npm run deploy
-```
-
-It runs the tests, builds the site and publishes it together with the security rules.
-
 ## Ratings
 
 Ratings are never stored. They are worked out from the results of every locked tournament
