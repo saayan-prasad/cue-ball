@@ -812,6 +812,11 @@ body.big-screen .page {
   font-size: 1.6rem;
 }
 
+.display-theme {
+  color: var(--muted);
+  white-space: nowrap;
+}
+
 .display-close {
   color: var(--muted);
   text-decoration: none;

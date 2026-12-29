@@ -9,6 +9,7 @@ import { bracketView } from '../ui/bracketView';
 import { qrCode, shareLink } from '../ui/share';
 import { h, replaceChildren } from '../ui/dom';
 import { killerList } from '../ui/killerView';
+import { chooseTheme } from '../ui/theme';
 
 /**
  * A read-only view for a TV or projector: the bracket scaled to fill the
@@ -55,6 +56,8 @@ export const displayPage: PageFactory = ({ store, league }, { id }) => {
         h('span', { class: 'spacer' }),
         // Only worth scanning when other phones can see the same data.
         store.online && h('div', { class: 'display-qr' }, qrCode(shareLink(league.code, id)), h('span', null, 'Follow on your phone')),
+        // The footer, where Change theme usually is, isn't shown here.
+        h('button', { class: 'link display-theme', onclick: () => chooseTheme() }, 'Change theme'),
         h('a', { class: 'display-close', href: leagueHref(league.code, `t/${id}`), title: 'Leave the big screen (Esc)' }, '✕'),
       ),
       final &&
