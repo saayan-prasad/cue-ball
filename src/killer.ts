@@ -92,13 +92,15 @@ export function createKiller(name: string, players: readonly PlayerId[], lives =
  * would land on the wrong player, so it's refused.
  */
 export function shoot(t: KillerTournament, shot: Shot, seen: number): KillerTournament {
-  if (t.shots.length !== seen) throw new Error('Someone else just recorded a shot. Check whose turn it is and try again.');
+  if (t.shots.length > seen) throw new Error('Someone else just recorded a shot. Check whose turn it is and try again.');
+  if (t.shots.length < seen) throw new Error('A shot was just taken back on another phone. Check whose turn it is and try again.');
   if (killerState(t).winner !== undefined) throw new Error('The game is over.');
   return { ...t, shots: [...t.shots, shot] };
 }
 
 /** Takes back the last shot, if it's still the last one the phone saw. */
 export function undoShot(t: KillerTournament, seen: number): KillerTournament {
+  if (t.shots.length < seen) throw new Error('That shot was already taken back on another phone.');
   if (t.shots.length !== seen) throw new Error('Someone else just recorded a shot. Check and try again.');
   return { ...t, shots: t.shots.slice(0, -1) };
 }

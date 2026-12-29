@@ -119,6 +119,25 @@ export function recordResult(bracket: Bracket, matchId: MatchId, winner: PlayerI
 }
 
 /**
+ * Why a result tapped on this phone can't be recorded any more, because
+ * another phone got there first, in words; undefined if it can be. `name`
+ * gives a player's name.
+ */
+export function recordClash(bracket: Bracket, matchId: MatchId, winner: PlayerId, name: (id: PlayerId | undefined) => string): string | undefined {
+  const view = resolve(bracket).get(matchId);
+  if (!view || view.state === 'ready') return undefined;
+  if (view.state === 'done' && view.winner === winner) return `${name(winner)}’s win was already recorded on another phone.`;
+  if (view.state === 'done') return `This game was already recorded on another phone: ${name(view.winner)} won. If that’s wrong, undo it first.`;
+  if (view.state === 'waiting') return 'This game can’t be played yet: a result before it was undone on another phone.';
+  return undefined;
+}
+
+/** Why a result can't be undone because another phone already undid it, in words; undefined if not. */
+export function undoClash(bracket: Bracket, matchId: MatchId): string | undefined {
+  return bracket.results.some((r) => r.match === matchId) ? undefined : 'This result was already undone on another phone.';
+}
+
+/**
  * True if every recorded result still belongs to its match: the same two
  * players are in it. Changes to the bracket are only allowed if this holds.
  */

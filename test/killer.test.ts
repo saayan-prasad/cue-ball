@@ -98,7 +98,11 @@ describe('killer', () => {
     // A second phone that only saw one shot would put this on the wrong player.
     expect(() => shoot(game, 'keep', 1)).toThrow(/Someone else/);
     expect(undoShot(game, 2).shots).toEqual(['lose']);
-    expect(() => undoShot(game, 1)).toThrow();
+    expect(() => undoShot(game, 1)).toThrow(/Someone else/);
+    // Another phone took back the last shot first.
+    const undone = undoShot(game, 2);
+    expect(() => undoShot(undone, 2)).toThrow('That shot was already taken back on another phone.');
+    expect(() => shoot(undone, 'keep', 2)).toThrow(/taken back on another phone/);
   });
 
   it('refuses shots once the game is over, and games no one can play', () => {

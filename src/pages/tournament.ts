@@ -4,10 +4,12 @@ import type { PageFactory } from '../app';
 import {
   canReturn,
   canUndo,
+  recordClash,
   recordResult,
   resolve,
   returnPlayer,
   stillIn,
+  undoClash,
   undoResult,
   withdraw,
   type MatchView,
@@ -58,7 +60,13 @@ export const bracketPage: PageFactory = (ctx, { id }) => {
       message: `${name(winner)} beat ${name(loser)}.`,
       confirm: `Yes, ${name(winner)} won`,
     });
-    if (ok) await change((t) => ({ ...t, bracket: recordResult(t.bracket, view.match.id, winner) }));
+    if (!ok) return;
+    await change((t) => {
+      // Another phone may have recorded or undone something while the question was open.
+      const clash = recordClash(t.bracket, view.match.id, winner, name);
+      if (clash) throw new Error(clash);
+      return { ...t, bracket: recordResult(t.bracket, view.match.id, winner) };
+    });
   };
 
   const undo = async (view: MatchView) => {
@@ -68,7 +76,12 @@ export const bracketPage: PageFactory = (ctx, { id }) => {
       confirm: 'Undo',
       danger: true,
     });
-    if (ok) await change((t) => ({ ...t, bracket: undoResult(t.bracket, view.match.id) }));
+    if (!ok) return;
+    await change((t) => {
+      const clash = undoClash(t.bracket, view.match.id);
+      if (clash) throw new Error(clash);
+      return { ...t, bracket: undoResult(t.bracket, view.match.id) };
+    });
   };
 
   const undoChange = async () => {
@@ -81,8 +94,9 @@ export const bracketPage: PageFactory = (ctx, { id }) => {
     if (!ok) return;
     await change((latest) => {
       const before = latest.undo;
-      const bracket = before && rebuild(latest.bracket, before.players, before.lateLosers);
-      if (!before || !bracket) throw new Error('Games played since then depend on it, so it can’t be undone.');
+      if (!before) throw new Error('That was already undone on another phone.');
+      const bracket = rebuild(latest.bracket, before.players, before.lateLosers);
+      if (!bracket) throw new Error('Games played since then depend on it, so it can’t be undone.');
       return { ...latest, players: before.players, lateLosers: before.lateLosers, bracket, undo: undefined };
     });
   };
