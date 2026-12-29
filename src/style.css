@@ -765,25 +765,7 @@ select {
   margin-top: 0.75rem;
 }
 
-/* Big screen: dark, no top bar, the bracket scaled to fit. */
-/* The big screen is always dark, for a TV in a dim room. */
-body.big-screen {
-  --bg: #2a2b2f;
-  --surface: #33343a;
-  --text: #cfcfd3;
-  --muted: #96979d;
-  --line: #43444b;
-  --accent: #a7a8af;
-  --accent-text: #232428;
-  --accent-soft: #3d3e45;
-  --bar: #222327;
-  --bar-text: #cfcfd3;
-  --danger: #e8918a;
-  --shadow: 0 1px 2px rgb(0 0 0 / 35%);
-  color-scheme: dark;
-  background: var(--bg);
-}
-
+/* Big screen: no top bar, the bracket scaled to fit, in the theme picked on the TV. */
 body.big-screen .topbar {
   display: none;
 }
@@ -871,10 +853,9 @@ body.big-screen .page {
 /*
  * Themes, picked with the Theme button at the bottom of the page: a set of
  * colours, in light or dark. The app puts the one in use in data-theme on
- * <html>, and the set in data-family, which also gives the big screen its
- * dark version. The app always sets them (Dracula, light or dark as the phone
- * is set, until a phone picks another, see src/ui/theme.ts); Grey below is
- * only for before it starts.
+ * <html>, the big screen included. It always sets it (Dracula, light or dark
+ * as the phone is set, until a phone picks another, see src/ui/theme.ts);
+ * Grey below is only for before it starts.
  */
 :root,
 :root[data-theme='grey-light'] {
@@ -911,8 +892,7 @@ body.big-screen .page {
   }
 }
 
-:root[data-theme='grey-dark'],
-:root[data-family='grey'] body.big-screen {
+:root[data-theme='grey-dark'] {
   --bg: #2a2b2f;
   --surface: #33343a;
   --text: #cfcfd3;
@@ -944,8 +924,7 @@ body.big-screen .page {
   color-scheme: light;
 }
 
-:root[data-theme='warm-dark'],
-:root[data-family='warm'] body.big-screen {
+:root[data-theme='warm-dark'] {
   --bg: #2d2a26;
   --surface: #36322d;
   --text: #d3ccc0;
@@ -977,8 +956,7 @@ body.big-screen .page {
   color-scheme: light;
 }
 
-:root[data-theme='solarized-dark'],
-:root[data-family='solarized'] body.big-screen {
+:root[data-theme='solarized-dark'] {
   --bg: #002b36;
   --surface: #073642;
   --text: #93a1a1;
@@ -1011,8 +989,7 @@ body.big-screen .page {
   color-scheme: light;
 }
 
-:root[data-theme='catppuccin-dark'],
-:root[data-family='catppuccin'] body.big-screen {
+:root[data-theme='catppuccin-dark'] {
   --bg: #181825;
   --surface: #1e1e2e;
   --text: #cdd6f4;
@@ -1045,8 +1022,7 @@ body.big-screen .page {
   color-scheme: light;
 }
 
-:root[data-theme='gruvbox-dark'],
-:root[data-family='gruvbox'] body.big-screen {
+:root[data-theme='gruvbox-dark'] {
   --bg: #282828;
   --surface: #32302f;
   --text: #ebdbb2;
@@ -1079,8 +1055,7 @@ body.big-screen .page {
   color-scheme: light;
 }
 
-:root[data-theme='nord-dark'],
-:root[data-family='nord'] body.big-screen {
+:root[data-theme='nord-dark'] {
   --bg: #2e3440;
   --surface: #3b4252;
   --text: #d8dee9;
@@ -1113,8 +1088,7 @@ body.big-screen .page {
   color-scheme: light;
 }
 
-:root[data-theme='rose-pine-dark'],
-:root[data-family='rose-pine'] body.big-screen {
+:root[data-theme='rose-pine-dark'] {
   --bg: #232136;
   --surface: #2a273f;
   --text: #e0def4;
@@ -1147,8 +1121,7 @@ body.big-screen .page {
   color-scheme: light;
 }
 
-:root[data-theme='tokyo-night-dark'],
-:root[data-family='tokyo-night'] body.big-screen {
+:root[data-theme='tokyo-night-dark'] {
   --bg: #1a1b26;
   --surface: #24283b;
   --text: #c0caf5;
@@ -1181,8 +1154,7 @@ body.big-screen .page {
   color-scheme: light;
 }
 
-:root[data-theme='high-contrast-dark'],
-:root[data-family='high-contrast'] body.big-screen {
+:root[data-theme='high-contrast-dark'] {
   --bg: #000000;
   --surface: #0d0d0d;
   --text: #ffffff;
@@ -1216,8 +1188,7 @@ body.big-screen .page {
   color-scheme: light;
 }
 
-:root[data-theme='github-dark'],
-:root[data-family='github'] body.big-screen {
+:root[data-theme='github-dark'] {
   --bg: #0d1117;
   --surface: #151b23;
   --text: #f0f6fc;
@@ -1250,8 +1221,7 @@ body.big-screen .page {
   color-scheme: light;
 }
 
-:root[data-theme='dracula-dark'],
-:root[data-family='dracula'] body.big-screen {
+:root[data-theme='dracula-dark'] {
   --bg: #21222c;
   --surface: #282a36;
   --text: #f8f8f2;

@@ -45,7 +45,6 @@ export function themeChoice(): ThemeChoice {
 /** Shows the theme in use, and follows the phone's light or dark setting when it changes. */
 export function applyTheme(choice = themeChoice()): void {
   const dark = choice.mode === 'dark' || (choice.mode === 'automatic' && darkQuery().matches);
-  document.documentElement.dataset.family = choice.family;
   document.documentElement.dataset.theme = `${choice.family}-${dark ? 'dark' : 'light'}`;
 }
 
