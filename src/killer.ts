@@ -12,6 +12,16 @@ export type Shot = 'keep' | 'lose' | 'gain';
 
 /** Lives each player starts with, unless the game says otherwise. */
 export const START_LIVES = 3;
+/** The most lives a game can start with. */
+export const MOST_LIVES = 20;
+
+/** Why a number typed for lives each can't be used, or null. */
+export function livesProblem(text: string): string | null {
+  const lives = Number(text.trim());
+  return text.trim() && Number.isInteger(lives) && lives >= 1 && lives <= MOST_LIVES
+    ? null
+    : `Lives each must be a whole number from 1 to ${MOST_LIVES}.`;
+}
 
 export interface Turn {
   player: PlayerId;

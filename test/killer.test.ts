@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createKiller, finishingOrder, killerStandings, play, shoot, undoShot, type Shot } from '../src/killer';
+import { createKiller, finishingOrder, killerStandings, livesProblem, play, shoot, undoShot, type Shot } from '../src/killer';
 import { finish, isFinished } from '../src/lock';
 import type { KillerTournament } from '../src/tournament';
 
@@ -111,5 +111,12 @@ describe('killer', () => {
     expect(() => shoot(game, 'keep', 1)).toThrow(/over/);
     expect(() => createKiller('x', ['a'])).toThrow();
     expect(() => createKiller('x', ['a', 'b'], 0)).toThrow();
+  });
+});
+
+describe('lives each, as typed on New tournament', () => {
+  it('must be a whole number from 1 to 20', () => {
+    for (const ok of ['1', '3', ' 20 ']) expect(livesProblem(ok)).toBeNull();
+    for (const bad of ['0', '21', '-3', '2.5', '', ' ', 'e']) expect(livesProblem(bad), bad).toBe('Lives each must be a whole number from 1 to 20.');
   });
 });

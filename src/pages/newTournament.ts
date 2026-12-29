@@ -2,7 +2,7 @@ import { goToLeague, leagueHref } from '../paths';
 import { canEdit } from '../account';
 import type { PageFactory } from '../app';
 import { PICK_TWO, setHidden, type Player, type PlayerId } from '../players';
-import { createKiller, START_LIVES } from '../killer';
+import { createKiller, livesProblem, MOST_LIVES, START_LIVES } from '../killer';
 import { createTournament, defaultName, everyone, killerName, nameTaken, shuffled, startedToday } from '../tournament';
 import { choiceDialog } from '../ui/dialog';
 import type { Store } from '../store/store';
@@ -91,8 +91,11 @@ const startTournamentPage: PageFactory = ({ store, league }) => {
   const nameInput = h('input', { type: 'text', value: draft?.name ?? defaultName(), 'aria-label': 'Tournament name' });
   // Double elimination, or Killer with a number of lives.
   let kind: 'bracket' | 'killer' = 'bracket';
-  const livesInput = h('input', { type: 'number', min: 1, max: 20, value: String(START_LIVES), inputmode: 'numeric', 'aria-label': 'Lives each' });
+  const livesInput = h('input', { type: 'number', min: 1, max: MOST_LIVES, value: String(START_LIVES), inputmode: 'numeric', 'aria-label': 'Lives each' });
   const livesField = h('label', { class: 'field lives-field', hidden: true }, h('span', null, 'Lives each'), livesInput);
+  // Said on the page: the browser's own bubble is easy to miss, and Start then seemed to do nothing.
+  const livesError = h('p', { class: 'error', role: 'alert' });
+  livesInput.addEventListener('input', () => (livesError.textContent = ''));
   const how = h('p', { class: 'muted' });
   const kindButton = (value: typeof kind, title: string, hint: string) =>
     h(
@@ -120,6 +123,7 @@ const startTournamentPage: PageFactory = ({ store, league }) => {
     if (named) nameInput.value = kind === 'killer' ? killerName() : defaultName();
     for (const b of kinds.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.kind === kind));
     livesField.hidden = kind !== 'killer';
+    livesError.textContent = '';
     remember();
     how.textContent =
       kind === 'killer'
@@ -148,10 +152,13 @@ const startTournamentPage: PageFactory = ({ store, league }) => {
   const submit = async (event: SubmitEvent) => {
     event.preventDefault();
     if (starting) return;
-    if (chosen.size < 2) {
-      whoError.textContent = whoErrorBelow.textContent = PICK_TWO;
-      return;
+    const tooFewLives = kind === 'killer' ? livesProblem(livesInput.value) : null;
+    if (tooFewLives) {
+      livesError.textContent = tooFewLives;
+      livesInput.focus();
     }
+    if (chosen.size < 2) whoError.textContent = whoErrorBelow.textContent = PICK_TWO;
+    if (tooFewLives || chosen.size < 2) return;
     starting = true;
     try {
       await startIt();
@@ -189,7 +196,7 @@ const startTournamentPage: PageFactory = ({ store, league }) => {
     for (const player of players) {
       if (player.hidden && chosen.has(player.id)) await store.updatePlayer(player.id, (latest) => setHidden(latest, false));
     }
-    const lives = Math.max(1, Math.round(Number(livesInput.value)) || START_LIVES);
+    const lives = Number(livesInput.value);
     const tournament = kind === 'killer' ? createKiller(name, shuffled([...chosen]), lives) : createTournament(name, [...chosen]);
     await store.saveTournament(tournament);
     forgetDraft(league.code);
@@ -211,7 +218,8 @@ const startTournamentPage: PageFactory = ({ store, league }) => {
   return {
     el: h(
       'form',
-      { class: 'new-tournament', onsubmit: submit },
+      // Checked here, saying why, not by the browser.
+      { class: 'new-tournament', onsubmit: submit, novalidate: true },
       h('h1', null, 'New tournament'),
       // The name and Start side by side, so Start is in sight without scrolling.
       h('div', { class: 'new-tournament-head' }, h('label', { class: 'field' }, h('span', null, 'Name'), nameInput), start),
@@ -219,6 +227,7 @@ const startTournamentPage: PageFactory = ({ store, league }) => {
       whoError,
       kinds,
       livesField,
+      livesError,
       ...picker.el,
       how,
       whoErrorBelow,
