@@ -13,7 +13,10 @@ export async function askLookalike(typed: string, like: Player, players: () => r
   const left = () => location.hash !== page;
   const answer = await choiceDialog({
     title: `${like.name} is already a player. Same person?`,
-    message: `“${cleanName(typed)}” only differs from ${like.name} by ${howItDiffers(typed, like.name)}.`,
+    message:
+      cleanName(typed) === like.name
+        ? `There’s already a player called ${like.name}.`
+        : `“${cleanName(typed)}” only differs from ${like.name} by ${howItDiffers(typed, like.name)}.`,
     choices: [
       { value: 'same', label: `Yes, ${like.name}` },
       { value: 'other', label: 'No, someone else' },

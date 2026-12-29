@@ -2,7 +2,7 @@ import { canEdit } from '../account';
 import type { PageFactory } from '../app';
 import { computeKillerRatings, computeRatings, killerRatingSystem, ratingSystem } from '../ratings';
 import type { Rating } from '../ratings/types';
-import { addedMessage, createPlayers, earlierNames, inLeague, keptIds, listNames, lookalike, renamePlayer, secondTap, setHidden, sortByName, type Player } from '../players';
+import { addedMessage, createPlayers, earlierNames, inLeague, keptIds, keptPlayer, listNames, lookalike, namedAs, renamePlayer, secondTap, setHidden, sortByName, type Player } from '../players';
 import { h, replaceChildren } from '../ui/dom';
 import { choiceDialog, confirmDialog, promptDialog } from '../ui/dialog';
 import { joinedInto, joinPlayers, separatePlayer } from '../join';
@@ -76,6 +76,8 @@ export const playersPage: PageFactory = ({ store, accounts }) => {
     if (name !== null) await giveName(player, name);
   };
 
+  const others = (player: Player) => players.filter((p) => p.id !== player.id);
+
   const rename = async (player: Player) => {
     const name = await promptDialog({
       title: `Rename ${player.name}`,
@@ -83,8 +85,9 @@ export const playersPage: PageFactory = ({ store, accounts }) => {
       value: player.name,
       confirm: 'Rename',
       check: (value) => {
-        // "CÉLINE" when there's a Céline is asked about next, not refused.
-        if (lookalike(players, value, player.id)) return null;
+        // Another player's name, or one like it ("CÉLINE" when there's a
+        // Céline), is asked about next, not refused: they may be one person.
+        if (lookalike(players, value, player.id) || namedAs(others(player), value)) return null;
         try {
           renamePlayer(players, player, value, { unlimited: unlimited() });
           return null;
@@ -94,11 +97,12 @@ export const playersPage: PageFactory = ({ store, accounts }) => {
       },
     });
     if (name === null) return;
-    const like = lookalike(players, name, player.id);
-    if (!like) return giveName(player, name);
-    // "Celine" or "CÉLINE" when there's a Céline: they may be the same person.
-    const answer = await askLookalike(name, like, () => players.filter((p) => p.id !== player.id));
-    if (answer.kind === 'same') toast(`${player.name} keeps their name: two players can’t be joined into one. Hide ${player.name} if they’re the same person as ${like.name}.`);
+    const like = namedAs(others(player), name) ?? lookalike(players, name, player.id);
+    // Not another player, or a name of someone already joined into them (refused there).
+    if (!like || keptPlayer(players, like).id === player.id) return giveName(player, name);
+    // Céline's name, or "CÉLINE" when there's a Céline: they may be the same person.
+    const answer = await askLookalike(name, like, () => others(player));
+    if (answer.kind === 'same') await join(player, keptPlayer(players, like));
     else if (answer.kind === 'new') await giveName(player, answer.name);
   };
 
