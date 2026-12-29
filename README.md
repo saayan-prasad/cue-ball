@@ -57,7 +57,9 @@ server's security rules decide who can change what.
    semicolons: `Ann, Bob; Cat`. Hide people who stop coming; their results are kept.
    Typing a name that only differs from a player's by accents, or by capitals when it has
    accents ("Celine" or "CÉLINE" when there's a Céline), asks whether it's them; if not,
-   add a surname or an initial ("Celine M.").
+   add a surname or an initial ("Celine M."). Someone added twice anyway? **Join…** on the
+   Players page makes the two one player, with all their games, unless they played in the
+   same tournament; **Separate** undoes it.
 2. **New tournament:** choose **Double elimination** or **Killer** (and how many lives), tick
    who's playing tonight and press **Start tournament**. What's been chosen is kept, in that
    browser tab, if you look at another page before starting.
@@ -98,7 +100,7 @@ phone sees the bracket update live.
   last league it opened, and the code page lists the leagues it has opened before (✕ takes one
   off); **Switch league** and **Cue Ball** at the top lead there. Nobody can list the leagues.
 - **Anyone** with a league's code or link can run it, without signing in: record and undo
-  results, add, rename and withdraw players, start tournaments, and finish and lock them.
+  results, add, rename, join and withdraw players, start tournaments, and finish and lock them.
   Only the owner can unlock a finished tournament. A player's name can change three times in
   any two weeks (the owner isn't limited), and **Earlier names** on the Players page brings
   an old one back for two weeks after it was changed. Players can be hidden but not deleted.
