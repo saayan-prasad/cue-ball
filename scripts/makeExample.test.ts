@@ -1,5 +1,5 @@
 // Makes src/example/league.json, the example league anyone can look around:
-// made-up players, ten weeks of tournaments and a few games of Killer, played
+// made-up players, ten weeks of tournaments and games of Killer between them, played
 // with the app's own code. Run with `npm run make:example`; the same file comes out every time.
 import { writeFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
@@ -10,7 +10,7 @@ import type { ExampleData } from '../src/example';
 import { createKiller, killerState, shoot } from '../src/killer';
 import { finish, markEnd } from '../src/lock';
 import type { Player } from '../src/players';
-import { everyone, shuffled, type BracketTournament, type Tournament } from '../src/tournament';
+import { everyone, shuffled, type BracketTournament, type KillerTournament, type Tournament } from '../src/tournament';
 import { layoutTree } from '../src/ui/treeLayout';
 import type { MatchView } from '../src/bracket/resolve';
 
@@ -79,30 +79,69 @@ it('makes the example league', () => {
     // Ended with its last game; the live one hasn't.
     t = markEnd(t, clock);
     if (!last) t = finish(t, clock + 5 * MINUTE);
-    for (const p of everyone(t)) if (!firstSeen.has(p)) firstSeen.set(p, start);
     tournaments.push(t);
   }
 
-  // Some weeks, a game of Killer after the tournament. Better players pot more.
-  // The names keep the day the night started on, even if it's past midnight.
-  for (const w of [3, 6, 8]) {
-    // Ten minutes after that night's tournament ended.
-    const start = tournaments[w].endedAt! + 10 * MINUTE;
-    const tonight = shuffled(NAMES, random).slice(0, 6 + Math.floor(random() * 4)).map(id);
-    const day = new Date(tournaments[w].createdAt).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
-    let game = { ...createKiller(`${day} · Killer`, tonight, 3, start), id: `example-killer-${w + 1}` };
-    for (let state = killerState(game); state.winner === undefined; state = killerState(game)) {
+  // Games of Killer, spread through the weeks: most Tuesdays one after the
+  // tournament, some nights one before it or two in a row, and a couple of
+  // Thursdays with only Killer. The last Tuesday has one still being played.
+  // Better players pot more. Names keep the day the night started on.
+  const dayOf = (at: number) => new Date(at).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+  type Game = { week: number; when: 'before' | 'after' | 'again' | 'thursday' | 'live'; lives: number };
+  const games: Game[] = [
+    { week: 0, when: 'after', lives: 3 },
+    { week: 1, when: 'before', lives: 3 },
+    { week: 2, when: 'after', lives: 3 },
+    { week: 2, when: 'again', lives: 2 },
+    { week: 3, when: 'after', lives: 3 },
+    { week: 3, when: 'thursday', lives: 4 },
+    { week: 4, when: 'before', lives: 3 },
+    { week: 5, when: 'after', lives: 3 },
+    { week: 6, when: 'after', lives: 3 },
+    { week: 6, when: 'again', lives: 5 },
+    { week: 7, when: 'thursday', lives: 3 },
+    { week: 8, when: 'after', lives: 4 },
+    { week: 8, when: 'again', lives: 3 },
+    { week: 9, when: 'before', lives: 3 },
+    { week: 9, when: 'live', lives: 3 },
+  ];
+  const SHOT = 25 * 1000; // about how long a shot takes
+  let previousEnd = 0;
+  const killers: KillerTournament[] = [];
+  games.forEach(({ week, when, lives }, n) => {
+    const night = tournaments[week];
+    const thursday = night.createdAt + 2 * 24 * 60 * MINUTE + 30 * MINUTE;
+    const from = when === 'thursday' ? NAMES.map(id) : everyone(night);
+    const tonight = shuffled(from, random).slice(0, 5 + Math.floor(random() * 6));
+    let game = { ...createKiller('', tonight, lives, 0), id: `example-killer-${n + 1}` };
+    // The live one stops part-way, with a few players out.
+    const stopAt = when === 'live' ? 18 : Infinity;
+    for (let state = killerState(game); state.winner === undefined && game.shots.length < stopAt; state = killerState(game)) {
       const pots = random() < 1 / (1 + 2 ** (-(skill.get(state.turn!)! + 60) / 100));
       const shot = !pots ? 'lose' : random() < 0.15 ? 'gain' : 'keep';
       game = shoot(game, shot, game.shots.length);
     }
-    tournaments.push(finish(markEnd(game, start + 35 * MINUTE), start + 40 * MINUTE));
-  }
+    const length = game.shots.length * SHOT;
+    const start =
+      when === 'before' ? night.createdAt - 5 * MINUTE - length
+      : when === 'after' ? night.endedAt! + 10 * MINUTE
+      : when === 'again' ? previousEnd + 5 * MINUTE
+      : when === 'thursday' ? thursday
+      : night.createdAt + 30 * MINUTE;
+    const name = `${dayOf(when === 'thursday' ? thursday : night.createdAt)} · Killer${when === 'again' || when === 'live' ? ' 2' : ''}`;
+    game = { ...game, name, createdAt: start };
+    previousEnd = start + length;
+    killers.push(when === 'live' ? game : finish(markEnd(game, previousEnd), previousEnd + 5 * MINUTE));
+  });
+  expect(killerState(killers.at(-1)!).winner).toBeUndefined();
+  tournaments.push(...killers);
+  tournaments.sort((a, b) => a.createdAt - b.createdAt);
+  for (const t of tournaments) for (const p of everyone(t)) firstSeen.set(p, Math.min(firstSeen.get(p) ?? Infinity, t.createdAt));
 
   const players: Player[] = NAMES.map((n) => ({ id: id(n), name: n, hidden: false, createdAt: firstSeen.get(id(n)) ?? LAST }));
   const data: ExampleData = { venue: 'The Corner Bar (an example)', players, tournaments };
   writeFileSync('src/example/league.json', JSON.stringify(data) + '\n');
-  expect(tournaments.filter((t) => t.locked)).toHaveLength(WEEKS - 1 + 3);
+  expect(tournaments.filter((t) => t.locked)).toHaveLength(WEEKS - 1 + 14);
 });
 
 /** The winners bracket's game drawn in the top-left corner (as bracketView lays it out). */

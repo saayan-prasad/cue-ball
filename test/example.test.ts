@@ -7,13 +7,15 @@ import { isKiller } from '../src/tournament';
 import { LocalBackend } from '../src/store/localBackend';
 
 describe('the example league', () => {
-  it('has finished, locked tournaments and one still being played', async () => {
+  it('has finished, locked tournaments, and one tournament and one Killer game still being played', async () => {
     const all = await new ExampleStore().tournaments();
     expect(all.length).toBeGreaterThan(5);
     for (const t of all) if (!isKiller(t)) expect(isConsistent(t.bracket)).toBe(true);
     const locked = all.filter((t) => t.locked);
     expect(locked.every(isFinished)).toBe(true);
-    expect(all.filter((t) => !t.locked)).toHaveLength(1);
+    const open = all.filter((t) => !t.locked);
+    expect(open.filter(isKiller)).toHaveLength(1);
+    expect(open.filter((t) => !isKiller(t))).toHaveLength(1);
   });
 
   it('lets anyone try anything, keeping nothing', async () => {
