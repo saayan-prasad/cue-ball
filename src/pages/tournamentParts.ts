@@ -152,7 +152,15 @@ export function tournamentParts({ store, league }: AppContext, id: string, accou
 
   /** Instead of the page, for a tournament that isn't there or was deleted; null when it's fine. */
   const gone = (t: Tournament | undefined): HTMLElement[] | null => {
-    if (!t) return [h('h1', null, 'Tournament not found'), h('a', { class: 'button', href: leagueHref(league.code) }, 'Back to the tournaments')];
+    if (!t)
+      return [
+        h('h1', null, 'Tournament not found'),
+        // One started in the example league is gone once the page reloads.
+        ...(league.example
+          ? [h('p', null, 'The example league starts again from scratch whenever the page is reloaded, so tournaments started in it don’t last.')]
+          : []),
+        h('a', { class: 'button', href: leagueHref(league.code) }, 'Back to the tournaments'),
+      ];
     if (!isDeleted(t)) return null;
     return [
       h('a', { class: 'button back', href: leagueHref(league.code) }, h('span', { 'aria-hidden': 'true' }, '←'), 'All tournaments'),

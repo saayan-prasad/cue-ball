@@ -33,7 +33,12 @@ export const displayPage: PageFactory = ({ store, league }, { id }) => {
 
   const render = () => {
     if (!tournament) {
-      replaceChildren(el, h('h1', null, 'Tournament not found'));
+      replaceChildren(
+        el,
+        h('h1', null, 'Tournament not found'),
+        league.example && h('p', null, 'The example league starts again from scratch whenever the page is reloaded, so tournaments started in it don’t last.'),
+        h('a', { class: 'button', href: leagueHref(league.code) }, 'Back to the tournaments'),
+      );
       return;
     }
     const t = tournament;
