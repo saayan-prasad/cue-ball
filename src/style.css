@@ -56,16 +56,16 @@ h2 {
 }
 
 /*
- * On a narrow screen the links scroll sideways inside the bar: a bar wider
- * than the screen would make the whole page wider, and phones then show
- * things pinned to the bottom (such as a tutorial's card) partly off screen.
+ * On a narrow screen the links that don't fit go onto a second row, beside
+ * the name: a bar wider than the screen would make the whole page wider (and
+ * phones then show things pinned to the bottom, such as a tutorial's card,
+ * partly off screen), and links scrolled out of sight are easy to miss.
  */
 .nav {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.25rem;
   min-width: 0;
-  overflow-x: auto;
-  scrollbar-width: none;
 }
 
 .nav a {
@@ -1256,10 +1256,6 @@ body.big-screen .page {
     padding: 0.3rem 0.55rem;
   }
 
-  .nav a.tab {
-    max-width: 7.5rem;
-  }
-
   .page {
     padding: 1rem 0.8rem 3rem;
   }
@@ -1425,12 +1421,41 @@ body.big-screen .footer {
   background: var(--accent-soft);
 }
 
-/* The open tournament's tab: long names are cut short. */
+/*
+ * The open tournament's tab: long names are cut short with "…". On a phone
+ * it takes the room left in the row (as little as 4.5rem, never more than its
+ * name needs), and only goes onto the next row when even that isn't there.
+ */
 .nav a.tab {
-  max-width: 11rem;
+  flex: 1 1 4.5rem;
+  min-width: 4.5rem;
+  max-width: max-content;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* Where there's room, a long name doesn't take all of it. */
+@media (min-width: 601px) {
+  .nav a.tab {
+    max-width: 11rem;
+  }
+}
+
+/* The narrowest phones: a little less space around the links, so the tab still shows a few letters. */
+@media (max-width: 380px) {
+  .topbar {
+    gap: 0.5rem;
+    padding: 0.6rem 0.6rem;
+  }
+
+  .nav a {
+    padding: 0.3rem 0.45rem;
+  }
+
+  .nav a.tab {
+    min-width: 4rem;
+  }
 }
 
 /* Tutorials: a card at the bottom (or top) of the screen, and the page dimmed around one thing. */
