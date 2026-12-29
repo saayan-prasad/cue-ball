@@ -172,6 +172,7 @@ export const bracketPage: PageFactory = (ctx, { id }) => {
         ...(winners ? [{ value: 'W', label: 'Winners bracket' }] : []),
         ...(losers ? [{ value: 'L', label: 'Losers bracket' }] : []),
       ],
+      noDefault: true,
     });
     if (!where) return;
     if (!existing) await store.savePlayer(player);
@@ -249,6 +250,7 @@ export const bracketPage: PageFactory = (ctx, { id }) => {
       message: 'Their games that haven’t been played are given to their opponents.',
       choices: sortByName(inIt.map((id) => ({ id, name: name(id) }))).map((p) => ({ value: p.id, label: p.name })),
       list: true,
+      noDefault: true,
     });
     if (!picked) return;
     await change((latest) => ({ ...latest, bracket: withdraw(latest.bracket, picked) }));

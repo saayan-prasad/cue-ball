@@ -36,8 +36,14 @@ export function confirmDialog(options: ConfirmOptions): Promise<boolean> {
 interface ChoiceOptions {
   title: string;
   message?: string | Node;
-  /** The first choice is the one Enter picks. */
+  /** The first choice is the one Enter picks (unless `noDefault`). */
   choices: { value: string; label: string }[];
+  /**
+   * For choices that change something, such as who's leaving: none is
+   * picked by Enter, and the focus starts on the heading, so a stray Enter
+   * does nothing.
+   */
+  noDefault?: boolean;
   /** Show the choices as a list, for picking from many. */
   list?: boolean;
   /** The label of the button that picks nothing. */
@@ -59,7 +65,7 @@ export function choiceDialog(options: ChoiceOptions): Promise<string | null> {
       h(
         'form',
         { method: 'dialog' },
-        h('h2', null, options.title),
+        h('h2', options.noDefault ? { tabindex: -1, autofocus: true } : null, options.title),
         options.message ? h('div', { class: 'dialog-body' }, options.message) : null,
         options.list &&
           h(
@@ -84,7 +90,7 @@ export function choiceDialog(options: ChoiceOptions): Promise<string | null> {
           { class: options.quietCancel ? 'dialog-actions quiet-actions' : 'dialog-actions' },
           cancelButton((): HTMLDialogElement => dialog, options.cancel, options.quietCancel ? 'quiet' : undefined),
           !options.list &&
-            options.choices.map((c, i) => h('button', { value: c.value, class: i === 0 ? 'primary' : null, autofocus: i === 0 }, c.label)),
+            options.choices.map((c, i) => h('button', { value: c.value, class: i === 0 ? 'primary' : null, autofocus: i === 0 && !options.noDefault }, c.label)),
         ),
       ),
     );

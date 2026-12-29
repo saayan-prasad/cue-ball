@@ -62,6 +62,7 @@ export const playersPage: PageFactory = ({ store, accounts }) => {
       title: `Earlier names of ${player.name}`,
       message: 'Pick one to go back to it. Earlier names are kept for two weeks.',
       list: true,
+      noDefault: true,
       choices: earlierNames(player).map((p) => ({ value: p.name, label: p.name })),
     });
     if (name !== null) await giveName(player, name);
