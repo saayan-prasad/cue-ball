@@ -93,7 +93,7 @@ export const homePage: PageFactory = ({ backend, store, accounts, league }) => {
 
   const download = async () => {
     const backup = makeBackup(await store.players(), await store.tournaments());
-    const name = backupFileName();
+    const name = backupFileName(league.code);
     const ok = await confirmDialog({
       title: 'Download a backup?',
       message:

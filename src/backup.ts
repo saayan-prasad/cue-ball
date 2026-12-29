@@ -90,6 +90,12 @@ export async function restoreBackup(
   }
 }
 
-export function backupFileName(now = new Date()): string {
-  return `cue-ball-backup-${now.toISOString().slice(0, 10)}.json`;
+/**
+ * cue-ball-backup-tuesday-league-2026-12-08.json: which league it's from and
+ * the day it was made, on this phone's calendar, so backups of several
+ * leagues can be told apart.
+ */
+export function backupFileName(code: string, now = new Date()): string {
+  const two = (n: number) => String(n).padStart(2, '0');
+  return `cue-ball-backup-${code}-${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}.json`;
 }
