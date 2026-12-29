@@ -68,12 +68,18 @@ export function leagueNight(date = new Date()): Date {
   return night;
 }
 
+const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
 /**
- * A name like "Tuesday, December 10, 2026" for the night it's played on, the
- * year included so every year's are told apart.
+ * A name like "Tuesday 8 December 2026" for the night it's played on, the
+ * year included so every year's are told apart. Always written this way, in
+ * English, whatever language a phone is set to, so every phone in a league
+ * gives the same night the same name.
  */
 export function defaultName(date = new Date()): string {
-  return leagueNight(date).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const night = leagueNight(date);
+  return `${WEEKDAYS[night.getDay()]} ${night.getDate()} ${MONTHS[night.getMonth()]} ${night.getFullYear()}`;
 }
 
 /**
@@ -102,10 +108,26 @@ export function killerName(date = new Date()): string {
   return `${defaultName(date)} · Killer`;
 }
 
-/** Still called by the day it was started on, so its date needn't be shown again. */
+/**
+ * Still called by the day it was started on, so its date needn't be shown
+ * again. Goes by the date, so it's the same on every phone: names given
+ * before they were always in English count too, as this phone or a British or
+ * American one wrote them, with or without the year, and a second game of
+ * Killer on one night ("· Killer 2") as well.
+ */
 export function namedForItsDay(t: { name: string; createdAt: number }): boolean {
-  const day = new Date(t.createdAt);
-  return t.name === defaultName(day) || t.name === killerName(day);
+  const plain = (name: string) => name.replace(/,/g, '').replace(/\s+/g, ' ').trim();
+  const name = plain(t.name.replace(/\s*·\s*Killer(\s+\d+)?\s*$/, ''));
+  if (name === defaultName(new Date(t.createdAt))) return true;
+  // Older names went by the calendar day, not the night.
+  const days = [leagueNight(new Date(t.createdAt)), new Date(t.createdAt)];
+  const ways: Intl.DateTimeFormatOptions[] = [
+    { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' },
+    { weekday: 'long', day: 'numeric', month: 'long' },
+  ];
+  return days.some((day) =>
+    [undefined, 'en-GB', 'en-US'].some((locale) => ways.some((way) => plain(day.toLocaleDateString(locale, way)) === name)),
+  );
 }
 
 /** Fisher-Yates shuffle into a new array. */

@@ -23,13 +23,34 @@ describe('tournament', () => {
 });
 
 describe('defaultName', () => {
-  it('includes the year, and is known as the name for its day', () => {
+  it('is always in English, with the year, and is known as the name for its day', () => {
     const day = new Date(2026, 11, 11, 20, 14);
-    expect(defaultName(day)).toContain('2026');
+    expect(defaultName(new Date(2026, 11, 8, 20))).toBe('Tuesday 8 December 2026');
+    expect(defaultName(day)).toBe('Friday 11 December 2026');
+    expect(killerName(day)).toBe('Friday 11 December 2026 · Killer');
+    expect(defaultName(new Date(2027, 0, 1, 19))).toBe('Friday 1 January 2027');
     expect(namedForItsDay({ name: defaultName(day), createdAt: day.getTime() })).toBe(true);
     expect(namedForItsDay({ name: killerName(day), createdAt: day.getTime() })).toBe(true);
+    expect(namedForItsDay({ name: `${killerName(day)} 2`, createdAt: day.getTime() })).toBe(true);
     expect(namedForItsDay({ name: 'Christmas special', createdAt: day.getTime() })).toBe(false);
     expect(namedForItsDay({ name: defaultName(day), createdAt: new Date(2027, 11, 11).getTime() })).toBe(false);
+    expect(namedForItsDay({ name: 'Thursday 10 December 2026', createdAt: day.getTime() })).toBe(false);
+  });
+
+  it('counts names from before they were always in English', () => {
+    const at = new Date(2026, 11, 8, 20, 30).getTime();
+    for (const name of [
+      'Tuesday, December 8, 2026',
+      'Tuesday, 8 December 2026',
+      'Tuesday 8 December',
+      'Tuesday 8 December · Killer',
+      'Tuesday 8 December · Killer 2',
+      'Tuesday, December 8, 2026 · Killer',
+    ])
+      expect(namedForItsDay({ name, createdAt: at }), name).toBe(true);
+    // Named after midnight by the calendar, before a night lasted until 6 AM.
+    expect(namedForItsDay({ name: 'Wednesday, December 9, 2026', createdAt: new Date(2026, 11, 9, 0, 40).getTime() })).toBe(true);
+    expect(namedForItsDay({ name: 'Wednesday 9 December', createdAt: at })).toBe(false);
   });
 });
 
