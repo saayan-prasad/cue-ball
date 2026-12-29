@@ -49,8 +49,8 @@ server's security rules decide who can change what.
 
 ## How to use it
 
-1. **Players:** add everyone who comes along. Type several names at once with commas:
-   `Ann, Bob, Cat`. Hide people who stop coming; their results are kept.
+1. **Players:** add everyone who comes along. Type several names at once with commas or
+   semicolons: `Ann, Bob; Cat`. Hide people who stop coming; their results are kept.
 2. **New tournament:** choose **Double elimination** or **Killer** (and how many lives), tick
    who's playing tonight and press **Start tournament**.
 3. **After each game:** tap the winner's name and confirm. Tapped the wrong one?

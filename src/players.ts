@@ -91,35 +91,64 @@ export function sortByName<T extends { name: string }>(players: readonly T[]): T
   return [...players].sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
 }
 
-/** Splits "Ann, Bob,Cat" into names, dropping empty ones. */
+/** Splits "Ann, Bob;Cat" into names, at commas or semicolons, dropping empty ones. */
 export function splitNames(text: string): string[] {
-  return text.split(',').map(cleanName).filter(Boolean);
+  return text.split(/[,;]/).map(cleanName).filter(Boolean);
+}
+
+/** What adding several names at once did. */
+export interface AddedNames {
+  /** New players. */
+  created: Player[];
+  /** Names that were already players (ignoring case), each player once. */
+  existing: Player[];
+  /** Names that couldn't be used, such as ones too long, and why. */
+  rejected: string[];
+  problems: string[];
 }
 
 /**
- * Creates a player for each comma-separated name. Names that can't be used
- * are skipped and reported; the rest are still created.
+ * Creates a player for each name, separated by commas or semicolons. Names
+ * that are already players, and ones that can't be used, are skipped and
+ * reported; the rest are still created.
  */
-export function createPlayers(
-  players: readonly Player[],
-  text: string,
-  now = Date.now(),
-): { created: Player[]; rejected: string[]; problems: string[] } {
+export function createPlayers(players: readonly Player[], text: string, now = Date.now()): AddedNames {
   const names = splitNames(text);
-  if (names.length === 0) return { created: [], rejected: [], problems: ['Enter a name.'] };
-  const created: Player[] = [];
-  const rejected: string[] = [];
-  const problems: string[] = [];
+  const added: AddedNames = { created: [], existing: [], rejected: [], problems: [] };
+  if (names.length === 0) return { ...added, problems: ['Enter a name.'] };
   for (const name of names) {
-    const problem = nameProblem([...players, ...created], name);
+    const all = [...players, ...added.created];
+    const found = findByName(all, name);
+    if (found) {
+      if (!added.existing.includes(found) && !added.created.includes(found)) added.existing.push(found);
+      continue;
+    }
+    const problem = nameProblem(all, name);
     if (problem) {
-      rejected.push(name);
-      problems.push(problem);
+      added.rejected.push(name);
+      added.problems.push(`${name.length > 20 ? `${name.slice(0, 20)}…` : name} wasn’t added: ${problem.charAt(0).toLocaleLowerCase()}${problem.slice(1)}`);
     } else {
-      created.push(createPlayer([...players, ...created], name, now));
+      added.created.push(createPlayer(all, name, now));
     }
   }
-  return { created, rejected, problems };
+  return added;
+}
+
+/** "Ann", "Ann and Bob", "Ann, Bob and Cat". */
+export function listNames(names: readonly string[]): string {
+  return names.length <= 1 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
+}
+
+/** What to tell someone after adding names: `done` says who was added, `failed` what wasn't and why. */
+export function addedMessage(added: AddedNames): { done: string; failed: string } {
+  const created = added.created.map((p) => p.name);
+  const existing = added.existing.map((p) => p.name);
+  const done = [created.length > 0 && `Added ${listNames(created)}.`];
+  const failed = [
+    existing.length > 0 && `${listNames(existing)} ${existing.length === 1 ? 'is already a player' : 'are already players'}, so not added again.`,
+    ...added.problems,
+  ];
+  return { done: done.filter(Boolean).join(' '), failed: failed.filter(Boolean).join(' ') };
 }
 
 /** The player with this name, ignoring case and extra spaces. */

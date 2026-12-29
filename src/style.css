@@ -203,6 +203,14 @@ select {
   min-height: 0;
 }
 
+.added-note {
+  margin: 0.4rem 0;
+}
+
+.added-note:empty {
+  display: none;
+}
+
 .dialog {
   border: none;
   border-radius: var(--radius);

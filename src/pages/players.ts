@@ -2,7 +2,7 @@ import { canEdit } from '../account';
 import type { PageFactory } from '../app';
 import { computeKillerRatings, computeRatings, killerRatingSystem, ratingSystem } from '../ratings';
 import type { Rating } from '../ratings/types';
-import { createPlayers, earlierNames, renamePlayer, setHidden, sortByName, type Player } from '../players';
+import { addedMessage, createPlayers, earlierNames, renamePlayer, setHidden, sortByName, type Player } from '../players';
 import { h, replaceChildren } from '../ui/dom';
 import { choiceDialog, promptDialog } from '../ui/dialog';
 import { toast } from '../ui/toast';
@@ -18,17 +18,21 @@ export const playersPage: PageFactory = ({ store, accounts }) => {
   let ratings = bracketRatings;
   let byRating = false;
 
-  const input = h('input', { type: 'text', placeholder: 'Name, or several: Ann, Bob, Cat', autocomplete: 'off', 'aria-label': 'New player name' });
+  const input = h('input', { type: 'text', placeholder: 'Name, or several: Ann, Bob; Cat', autocomplete: 'off', 'aria-label': 'New player name' });
   const error = h('p', { class: 'error', role: 'alert' });
+  // Who was added, so it's clear which names worked.
+  const note = h('p', { class: 'added-note', role: 'status' });
   const list = h('div');
 
   const add = async (event: SubmitEvent) => {
     event.preventDefault();
-    const { created, rejected, problems } = createPlayers(players, input.value);
-    for (const player of created) await store.savePlayer(player);
+    const added = createPlayers(players, input.value);
+    for (const player of added.created) await store.savePlayer(player);
     // Leave only the names that didn't work in the box, so they can be fixed.
-    input.value = rejected.join(', ');
-    error.textContent = problems.join(' ');
+    input.value = added.rejected.join(', ');
+    const { done, failed } = addedMessage(added);
+    note.textContent = done;
+    error.textContent = failed;
     input.focus();
   };
 
@@ -167,6 +171,7 @@ export const playersPage: PageFactory = ({ store, accounts }) => {
         'Everyone who plays in the league. Hide people who have stopped coming: their old results are kept.',
       ),
       editing && h('form', { class: 'row add-player', onsubmit: add }, input, h('button', { class: 'primary' }, 'Add player')),
+      note,
       error,
       h('div', { class: 'row' }, kinds, h('span', { class: 'spacer' }), sortToggle),
       list,

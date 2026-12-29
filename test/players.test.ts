@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
+  addedMessage,
   cleanName,
   createPlayer,
   createPlayers,
   earlierNames,
   findByName,
+  listNames,
   NAME_KEPT_FOR,
   nameProblem,
   renamePlayer,
@@ -54,20 +56,33 @@ describe('players', () => {
 });
 
 describe('adding several players at once', () => {
-  it('splits on commas and ignores empty names', () => {
+  it('splits on commas and semicolons and ignores empty names', () => {
     expect(splitNames(' Ann,Bob ,, Big  Dave,')).toEqual(['Ann', 'Bob', 'Big Dave']);
+    expect(splitNames('Wes;Xia; ;Yan, Zed')).toEqual(['Wes', 'Xia', 'Yan', 'Zed']);
   });
 
-  it('creates the good names and reports the rest', () => {
+  it('creates the good names, and says which were already players and which couldn’t be used', () => {
     const ann = createPlayer([], 'Ann');
-    const { created, rejected, problems } = createPlayers([ann], 'Bob, ann, Cat, bob');
-    expect(created.map((p) => p.name)).toEqual(['Bob', 'Cat']);
-    expect(rejected).toEqual(['ann', 'bob']);
-    expect(problems).toEqual(['There is already a player called Ann.', 'There is already a player called Bob.']);
+    const added = createPlayers([ann], `Bob; ann, Cat, bob, ${'x'.repeat(31)}, ANN`);
+    expect(added.created.map((p) => p.name)).toEqual(['Bob', 'Cat']);
+    expect(added.existing).toEqual([ann]);
+    expect(added.rejected).toEqual(['x'.repeat(31)]);
+    expect(addedMessage(added)).toEqual({
+      done: 'Added Bob and Cat.',
+      failed: `Ann is already a player, so not added again. ${'x'.repeat(20)}… wasn’t added: keep names to 30 characters.`,
+    });
+  });
+
+  it('lists names the way people say them', () => {
+    expect(listNames(['Ann'])).toBe('Ann');
+    expect(listNames(['Ann', 'Bob'])).toBe('Ann and Bob');
+    expect(listNames(['Ann', 'Bob', 'Cat'])).toBe('Ann, Bob and Cat');
+    const [a, b] = [createPlayer([], 'Ann'), createPlayer([], 'Bob')];
+    expect(addedMessage({ created: [], existing: [a, b], rejected: [], problems: [] }).failed).toBe('Ann and Bob are already players, so not added again.');
   });
 
   it('asks for a name when there is none', () => {
-    expect(createPlayers([], ' , ')).toEqual({ created: [], rejected: [], problems: ['Enter a name.'] });
+    expect(createPlayers([], ' ; , ')).toEqual({ created: [], existing: [], rejected: [], problems: ['Enter a name.'] });
   });
 });
 

@@ -1,4 +1,4 @@
-import { createPlayers, sortByName, type Player, type PlayerId } from '../players';
+import { addedMessage, createPlayers, sortByName, type Player, type PlayerId } from '../players';
 import { h, replaceChildren } from './dom';
 
 /**
@@ -19,6 +19,7 @@ export function playerPicker(options: {
   const count = h('span', { class: 'muted' });
   const newName = h('input', { type: 'text', placeholder: 'Someone new? (Ann, Bob, ...)', autocomplete: 'off', 'aria-label': 'New player name' });
   const error = h('p', { class: 'error', role: 'alert' });
+  const note = h('p', { class: 'added-note', role: 'status' });
 
   const update = () => {
     count.textContent = `${chosen.size} chosen`;
@@ -66,14 +67,16 @@ export function playerPicker(options: {
   };
 
   const addPlayer = async () => {
-    const { created, rejected, problems } = createPlayers(players, newName.value);
-    for (const player of created) {
+    const added = createPlayers(players, newName.value);
+    for (const player of added.created) {
       chosen.add(player.id);
       await save(player);
     }
     // Leave only the names that didn't work in the box, so they can be fixed.
-    newName.value = rejected.join(', ');
-    error.textContent = problems.join(' ');
+    newName.value = added.rejected.join(', ');
+    const { done, failed } = addedMessage(added);
+    note.textContent = done;
+    error.textContent = failed;
   };
 
   // The box sits inside a form, so Enter would otherwise submit it. Make it
@@ -103,6 +106,7 @@ export function playerPicker(options: {
         newName,
         h('button', { type: 'button', onclick: addPlayer }, 'Add'),
       ),
+      note,
       error,
     ],
     setPlayers: (latest) => {
