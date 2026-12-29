@@ -15,6 +15,7 @@ import {
   NAME_KEPT_FOR,
   nameProblem,
   renamePlayer,
+  secondTap,
   setHidden,
   sortByName,
   splitNames,
@@ -204,5 +205,15 @@ describe('name changes', () => {
 
   it('counts nothing when the name stays the same', () => {
     expect(rename(start, ' Ann ', 1)).toBe(start);
+  });
+});
+
+describe('a double tap on Add', () => {
+  it('ignores the second tap, with the box emptied by the first, but not a later empty Add', () => {
+    expect(secondTap('', 5000, 5400)).toBe(true);
+    expect(secondTap(' , ', 5000, 5400)).toBe(true);
+    expect(secondTap('Ann', 5000, 5400)).toBe(false);
+    expect(secondTap('', 5000, 7000)).toBe(false);
+    expect(secondTap('', 0, 7000)).toBe(false);
   });
 });

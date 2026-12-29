@@ -186,6 +186,17 @@ export async function createPlayers(latest: PlayersNow, text: string, ask?: AskL
   return added;
 }
 
+/** How soon after adding names an Add with an empty box counts as the second tap of a double tap. */
+export const DOUBLE_TAP = 1000;
+
+/**
+ * Add pressed with an empty box just after names were added: the second tap
+ * of a double tap, to ignore rather than answer with "Enter a name.".
+ */
+export function secondTap(text: string, addedAt: number, now = Date.now()): boolean {
+  return splitNames(text).length === 0 && now - addedAt < DOUBLE_TAP;
+}
+
 /** "Ann", "Ann and Bob", "Ann, Bob and Cat". */
 export function listNames(names: readonly string[]): string {
   return names.length <= 1 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;

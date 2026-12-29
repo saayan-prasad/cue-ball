@@ -2,7 +2,7 @@ import { canEdit } from '../account';
 import type { PageFactory } from '../app';
 import { computeKillerRatings, computeRatings, killerRatingSystem, ratingSystem } from '../ratings';
 import type { Rating } from '../ratings/types';
-import { addedMessage, createPlayers, earlierNames, lookalike, renamePlayer, setHidden, sortByName, type Player } from '../players';
+import { addedMessage, createPlayers, earlierNames, lookalike, renamePlayer, secondTap, setHidden, sortByName, type Player } from '../players';
 import { h, replaceChildren } from '../ui/dom';
 import { choiceDialog, promptDialog } from '../ui/dialog';
 import { askLookalike } from '../ui/lookalike';
@@ -27,21 +27,26 @@ export const playersPage: PageFactory = ({ store, accounts }) => {
 
   // While names are being added (a question may be open), another Add waits.
   let adding = false;
+  // When names were last added: an empty box straight after is the second tap of a double tap.
+  let addedAt = 0;
   const add = async (event: SubmitEvent) => {
     event.preventDefault();
-    if (adding) return;
+    if (adding || secondTap(input.value, addedAt)) return;
     adding = true;
-    const added = await createPlayers(() => players, input.value, (typed, like) => askLookalike(typed, like, () => players)).finally(
-      () => (adding = false),
-    );
-    if (added.left) return;
-    for (const player of added.created) await store.savePlayer(player);
-    // Leave only the names that didn't work in the box, so they can be fixed.
-    input.value = added.rejected.join(', ');
-    const { done, failed } = addedMessage(added);
-    note.textContent = done;
-    error.textContent = failed;
-    input.focus();
+    try {
+      const added = await createPlayers(() => players, input.value, (typed, like) => askLookalike(typed, like, () => players));
+      if (added.left) return;
+      for (const player of added.created) await store.savePlayer(player);
+      // Leave only the names that didn't work in the box, so they can be fixed.
+      input.value = added.rejected.join(', ');
+      const { done, failed } = addedMessage(added);
+      note.textContent = done;
+      error.textContent = failed;
+      addedAt = Date.now();
+      input.focus();
+    } finally {
+      adding = false;
+    }
   };
 
   const update = async (player: Player, change: (latest: Player) => Player) => {

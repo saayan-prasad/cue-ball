@@ -1,4 +1,4 @@
-import { addedMessage, createPlayers, sortByName, type Player, type PlayerId } from '../players';
+import { addedMessage, createPlayers, secondTap, sortByName, type Player, type PlayerId } from '../players';
 import { h, replaceChildren } from './dom';
 import { askLookalike } from './lookalike';
 
@@ -69,25 +69,30 @@ export function playerPicker(options: {
 
   // While names are being added (a question may be open), another Add waits.
   let adding = false;
+  // When names were last added: an empty box straight after is the second tap of a double tap.
+  let addedAt = 0;
   const addPlayer = async () => {
-    if (adding) return;
+    if (adding || secondTap(newName.value, addedAt)) return;
     adding = true;
-    const added = await createPlayers(() => players, newName.value, (typed, like) => askLookalike(typed, like, () => players)).finally(
-      () => (adding = false),
-    );
-    if (added.left) return;
-    for (const player of added.created) {
-      chosen.add(player.id);
-      await save(player);
+    try {
+      const added = await createPlayers(() => players, newName.value, (typed, like) => askLookalike(typed, like, () => players));
+      if (added.left) return;
+      for (const player of added.created) {
+        chosen.add(player.id);
+        await save(player);
+      }
+      // Typed the name of someone already in the league: they're playing, so tick them.
+      for (const player of added.existing) chosen.add(player.id);
+      if (added.existing.length > 0) render();
+      // Leave only the names that didn't work in the box, so they can be fixed.
+      newName.value = added.rejected.join(', ');
+      const { done, failed } = addedMessage(added, { ticking: true });
+      note.textContent = done;
+      error.textContent = failed;
+      addedAt = Date.now();
+    } finally {
+      adding = false;
     }
-    // Typed the name of someone already in the league: they're playing, so tick them.
-    for (const player of added.existing) chosen.add(player.id);
-    if (added.existing.length > 0) render();
-    // Leave only the names that didn't work in the box, so they can be fixed.
-    newName.value = added.rejected.join(', ');
-    const { done, failed } = addedMessage(added, { ticking: true });
-    note.textContent = done;
-    error.textContent = failed;
   };
 
   // The box sits inside a form, so Enter would otherwise submit it. Make it
