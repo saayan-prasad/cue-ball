@@ -1848,6 +1848,11 @@ body.big-screen .footer {
   background: var(--bg);
 }
 
+/* During a tutorial, the card sits at the bottom instead: the buttons scroll with the page, above it. */
+body.tour-on .killer-actions {
+  position: static;
+}
+
 .killer-actions button {
   min-height: 3.25rem;
   min-width: 0;

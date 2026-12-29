@@ -80,7 +80,8 @@ Everything to tap is a button, not a blue link, so it's easy to see and hit on a
   Firebase reads.
 - **The tutorials** start it afresh and use it. The one for running a league starts a
   tournament there and goes through recording a result, late players, withdrawals and
-  finishing; each step can be done by the person or with **Do it for me**.
+  finishing, then records a shot in a game of Killer; each step can be done by the person
+  or with **Do it for me**.
 
 ## Leagues, signing in and saving
 
