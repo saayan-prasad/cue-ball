@@ -2,9 +2,10 @@ import { canEdit } from '../account';
 import type { PageFactory } from '../app';
 import { computeKillerRatings, computeRatings, killerRatingSystem, ratingSystem } from '../ratings';
 import type { Rating } from '../ratings/types';
-import { addedMessage, createPlayers, earlierNames, inLeague, keptIds, lookalike, renamePlayer, secondTap, setHidden, sortByName, type Player } from '../players';
+import { addedMessage, createPlayers, earlierNames, inLeague, keptIds, listNames, lookalike, renamePlayer, secondTap, setHidden, sortByName, type Player } from '../players';
 import { h, replaceChildren } from '../ui/dom';
-import { choiceDialog, promptDialog } from '../ui/dialog';
+import { choiceDialog, confirmDialog, promptDialog } from '../ui/dialog';
+import { joinedInto, joinPlayers, separatePlayer } from '../join';
 import { askLookalike } from '../ui/lookalike';
 import { toast } from '../ui/toast';
 import type { Tournament } from '../tournament';
@@ -101,6 +102,71 @@ export const playersPage: PageFactory = ({ store, accounts }) => {
     else if (answer.kind === 'new') await giveName(player, answer.name);
   };
 
+  /**
+   * Joins two players found to be the same person, keeping whichever name is
+   * picked (see join.ts). Asks first which name to keep. `other` given: who
+   * they are already known to be, as when renaming someone to their name.
+   */
+  const join = async (player: Player, other?: Player) => {
+    if (!other) {
+      const pick = await choiceDialog({
+        title: `Join ${player.name} with…`,
+        message: 'Pick who they really are, when one person has been added twice. Their games are put together, as one player’s.',
+        list: true,
+        noDefault: true,
+        choices: sortByName(inLeague(players).filter((p) => p.id !== player.id)).map((p) => ({
+          value: p.id,
+          label: p.hidden ? `${p.name} (hidden)` : p.name,
+        })),
+      });
+      other = players.find((p) => p.id === pick);
+      if (!other) return;
+    }
+    // Said straight away, before asking which name to keep.
+    try {
+      joinPlayers(players, tournaments, player, other);
+    } catch (e) {
+      return toast((e as Error).message);
+    }
+    const keep = await choiceDialog({
+      title: 'Which name to keep?',
+      message: `${player.name} and ${other.name} become one player, under this name. All their games count for them, in old tournaments and ratings. You can separate them again.`,
+      noDefault: true,
+      choices: [player, other].map((p) => ({ value: p.id, label: p.name })),
+    });
+    if (keep === null) return;
+    const [kept, joined] = keep === player.id ? [player, other] : [other, player];
+    try {
+      await store.updatePlayer(joined.id, (latest) => joinPlayers(players, tournaments, latest, kept));
+      // Still listed if either was: joining a shown player into a hidden one shows them.
+      if (kept.hidden && !joined.hidden) await store.updatePlayer(kept.id, (latest) => setHidden(latest, false));
+      toast(`Joined ${joined.name} into ${kept.name}.`);
+    } catch (e) {
+      toast((e as Error).message);
+    }
+  };
+
+  const separate = async (kept: Player, joined: Player) => {
+    const sure = await confirmDialog({
+      title: `Separate ${joined.name} from ${kept.name}?`,
+      message: `${joined.name} becomes a player of their own again, and their own games count for them, not ${kept.name}.`,
+      confirm: 'Separate',
+    });
+    if (sure) await update(joined, separatePlayer);
+  };
+
+  /** Who was joined into this player, and a way to separate them. */
+  const alsoKnownAs = (player: Player) => {
+    const joined = sortByName(joinedInto(players, player));
+    if (joined.length === 0) return null;
+    return h(
+      'span',
+      { class: 'joined-names muted small' },
+      `Also played as ${listNames(joined.map((p) => p.name))}`,
+      editing && joined.map((j) => h('button', { class: 'link', onclick: () => separate(player, j) }, `Separate ${j.name}`)),
+    );
+  };
+
   const row = (player: Player) =>
     h(
       'li',
@@ -110,12 +176,14 @@ export const playersPage: PageFactory = ({ store, accounts }) => {
       ratingBadge(ratings.get(player.id)),
       editing && earlierNames(player).length > 0 && h('button', { class: 'link', onclick: () => bringBack(player) }, 'Earlier names'),
       editing && h('button', { class: 'link', onclick: () => rename(player) }, 'Rename'),
+      editing && inLeague(players).length > 1 && h('button', { class: 'link', onclick: () => join(player) }, 'Join…'),
       editing &&
         h(
           'button',
           { class: 'link', onclick: () => update(player, (latest) => setHidden(latest, !player.hidden)) },
           player.hidden ? 'Show' : 'Hide',
         ),
+      alsoKnownAs(player),
     );
 
   const render = () => {
@@ -200,7 +268,8 @@ export const playersPage: PageFactory = ({ store, accounts }) => {
       h(
         'p',
         { class: 'muted' },
-        'Everyone who plays in the league. Hide people who have stopped coming: their old results are kept.',
+        'Everyone who plays in the league. Hide people who have stopped coming: their old results are kept. ' +
+          'Someone added twice? Join the two into one.',
       ),
       editing && h('form', { class: 'row add-player', onsubmit: add }, input, h('button', { class: 'primary' }, 'Add player')),
       note,
