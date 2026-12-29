@@ -33,17 +33,36 @@ export const newTournamentPage: PageFactory = (ctx, params) => {
 /** Set by New tournament once it has asked about today's tournament, so this page doesn't again. */
 let askedBeforeOpening = false;
 
+// The tournament someone in this tab has already said to start another
+// alongside, for each league: they aren't asked about it again.
+const askedKey = (code: string) => `cue-ball:asked-tonight:${code}`;
+function alreadyAsked(code: string, id: string): boolean {
+  try {
+    return sessionStorage.getItem(askedKey(code)) === id;
+  } catch {
+    return false;
+  }
+}
+function rememberAsked(code: string, id: string): void {
+  try {
+    sessionStorage.setItem(askedKey(code), id);
+  } catch {
+    // asked again next time
+  }
+}
+
 /**
  * With everyone able to start one, two phones might each start tonight's: if
- * a tournament started today (after `since`, if given) is in progress, offers
- * to open it. 'start' when there's none or they want another anyway; 'open'
- * when they've gone to it; null if they cancelled.
+ * a tournament started tonight (after `since`, if given) is in progress, offers
+ * to open it, once: someone who says to start another anyway isn't asked
+ * about that one again in this tab. 'start' when there's none or they want
+ * another anyway; 'open' when they've gone to it; null if they cancelled.
  */
 export async function askAboutToday(store: Store, code: string, since?: number): Promise<'start' | 'open' | null> {
   const tonight = startedToday(await store.tournaments());
-  if (!tonight || (since !== undefined && tonight.createdAt < since)) return 'start';
+  if (!tonight || (since !== undefined && tonight.createdAt < since) || alreadyAsked(code, tonight.id)) return 'start';
   const answer = await choiceDialog({
-    title: 'There’s already a tournament in progress today',
+    title: 'There’s already a tournament in progress tonight',
     message: `${tonight.name} · ${everyone(tonight).length} players. Open it instead?`,
     list: true,
     choices: [
@@ -52,6 +71,7 @@ export async function askAboutToday(store: Store, code: string, since?: number):
     ],
   });
   if (answer === 'open') goToLeague(code, `t/${tonight.id}`);
+  if (answer === 'start') rememberAsked(code, tonight.id);
   return answer === 'open' || answer === 'start' ? answer : null;
 }
 
