@@ -26,6 +26,13 @@ describe('parseRoute', () => {
     expect(parseRoute('#/nope')).toEqual({ name: 'notFound', params: {} });
   });
 
+  it('shows Page not found for a mangled address, never an error', () => {
+    expect(parseRoute('#/g/%E0%A4%A')).toEqual({ name: 'notFound', params: {} });
+    expect(parseRoute('#/g/example/t/%ZZ')).toEqual({ name: 'notFound', params: {} });
+    expect(parseRoute('#/g/example/t/%')).toEqual({ name: 'notFound', params: {} });
+    expect(parseRoute('#/g/example/t/a%20b')).toEqual({ name: 'tournament', params: { league: 'example', id: 'a b' } });
+  });
+
   it('tells league pages from the rest', () => {
     expect(isLeagueRoute('tournament')).toBe(true);
     expect(isLeagueRoute('landing')).toBe(false);

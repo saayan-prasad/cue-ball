@@ -32,8 +32,20 @@ export function isLeagueRoute(name: RouteName): name is LeagueRouteName {
   return ['home', 'players', 'leagueAccount', 'newTournament', 'tournament', 'display'].includes(name);
 }
 
-/** Turns a location hash such as "#/g/tuesday-league/t/abc" into a route. */
+/**
+ * Turns a location hash such as "#/g/tuesday-league/t/abc" into a route. A
+ * mangled address, such as a link cut off in the middle of an accented
+ * letter, is Page not found.
+ */
 export function parseRoute(hash: string): Route {
+  try {
+    return readRoute(hash);
+  } catch {
+    return { name: 'notFound', params: {} };
+  }
+}
+
+function readRoute(hash: string): Route {
   const parts = hash.replace(/^#\/?/, '').split('/').filter(Boolean);
   for (const [name, pattern] of patterns) {
     const want = pattern.split('/').filter(Boolean);
