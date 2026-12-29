@@ -54,7 +54,8 @@ server's security rules decide who can change what.
    Typing a name that only differs from a player's by accents ("Celine" when there's a
    Céline) asks whether it's them; if not, add a surname or an initial ("Celine M.").
 2. **New tournament:** choose **Double elimination** or **Killer** (and how many lives), tick
-   who's playing tonight and press **Start tournament**.
+   who's playing tonight and press **Start tournament**. What's been chosen is kept, in that
+   browser tab, if you look at another page before starting.
 3. **After each game:** tap the winner's name and confirm. Tapped the wrong one?
    Press **Undo** on that match.
 4. **When it's over:** check the standings and press **Finish and lock**. Ratings update

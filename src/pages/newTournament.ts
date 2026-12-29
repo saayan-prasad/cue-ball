@@ -8,6 +8,7 @@ import { choiceDialog } from '../ui/dialog';
 import type { Store } from '../store/store';
 import { h } from '../ui/dom';
 import { playerPicker } from '../ui/playerPicker';
+import { forgetDraft, loadDraft, saveDraft } from '../draft';
 
 export const newTournamentPage: PageFactory = (ctx, params) => {
   if (!canEdit(ctx.accounts.current())) {
@@ -63,9 +64,11 @@ export async function newTournament(store: Store, code: string): Promise<void> {
 
 const startTournamentPage: PageFactory = ({ store, league }) => {
   let players: Player[] = [];
-  const chosen = new Set<PlayerId>();
+  // As it was left, if someone went to another page and came back.
+  const draft = loadDraft(league.code);
+  const chosen = new Set<PlayerId>(draft?.chosen);
 
-  const nameInput = h('input', { type: 'text', value: defaultName(), 'aria-label': 'Tournament name' });
+  const nameInput = h('input', { type: 'text', value: draft?.name ?? defaultName(), 'aria-label': 'Tournament name' });
   // Double elimination, or Killer with a number of lives.
   let kind: 'bracket' | 'killer' = 'bracket';
   const livesInput = h('input', { type: 'number', min: 1, max: 20, value: String(START_LIVES), inputmode: 'numeric', 'aria-label': 'Lives each' });
@@ -84,6 +87,12 @@ const startTournamentPage: PageFactory = ({ store, league }) => {
     kindButton('bracket', 'Double elimination', 'Brackets: lose twice and you’re out'),
     kindButton('killer', 'Killer', 'Everyone takes turns with a few lives; last one left wins'),
   );
+  const remember = () => {
+    const named = nameInput.value === defaultName() || nameInput.value === killerName();
+    saveDraft(league.code, { chosen: [...chosen], kind, lives: livesInput.value, name: named ? undefined : nameInput.value });
+  };
+  nameInput.addEventListener('input', remember);
+  livesInput.addEventListener('input', remember);
   const setKind = (next: typeof kind) => {
     // A name still the one it was given follows the kind, so tonight's two needn't share one.
     const named = nameInput.value === defaultName() || nameInput.value === killerName();
@@ -91,6 +100,7 @@ const startTournamentPage: PageFactory = ({ store, league }) => {
     if (named) nameInput.value = kind === 'killer' ? killerName() : defaultName();
     for (const b of kinds.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.kind === kind));
     livesField.hidden = kind !== 'killer';
+    remember();
     how.textContent =
       kind === 'killer'
         ? 'The order everyone shoots in is random.'
@@ -105,7 +115,10 @@ const startTournamentPage: PageFactory = ({ store, league }) => {
   const picker = playerPicker({
     chosen,
     save: (player) => store.savePlayer(player),
-    onChange: () => (start.disabled = startBelow.disabled = chosen.size < 2),
+    onChange: () => {
+      start.disabled = startBelow.disabled = chosen.size < 2;
+      remember();
+    },
   });
 
   let starting = false;
@@ -152,13 +165,19 @@ const startTournamentPage: PageFactory = ({ store, league }) => {
     const lives = Math.max(1, Math.round(Number(livesInput.value)) || START_LIVES);
     const tournament = kind === 'killer' ? createKiller(name, shuffled([...chosen]), lives) : createTournament(name, [...chosen]);
     await store.saveTournament(tournament);
+    forgetDraft(league.code);
     goToLeague(league.code, `t/${tournament.id}`);
   };
 
-  setKind('bracket');
+  if (draft?.lives) livesInput.value = draft.lives;
+  setKind(draft?.kind ?? 'bracket');
 
+  let firstList = true;
   const stop = store.watchPlayers((latest) => {
     players = latest;
+    // Someone remembered who has gone since (the example league starts afresh on reload).
+    if (firstList) for (const id of chosen) if (!latest.some((p) => p.id === id)) chosen.delete(id);
+    firstList = false;
     picker.setPlayers(latest);
   });
 
