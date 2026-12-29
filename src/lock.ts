@@ -41,6 +41,26 @@ export function canUnlock(tournament: Tournament, account: Account, now = Date.n
   return account.role === 'keyholder' && now < (unlockableUntil(tournament) ?? 0);
 }
 
+/**
+ * What the Finish and lock question tells this person about unlocking it
+ * again, worked out the same way as canUnlock: the owner can at any time,
+ * the league key for 24 hours from the first finish, anyone else never.
+ */
+export function unlockPromise(tournament: Tournament, account: Account, now = Date.now()): string {
+  if (account.role === 'owner') return 'As the owner, you can unlock it again at any time if something is wrong.';
+  if (account.role === 'keyholder') {
+    const until = unlockableUntil(finish(tournament, now))!;
+    if (now < until) {
+      const when =
+        tournament.finishedAt === undefined
+          ? 'for the next 24 hours'
+          : `until ${new Date(until).toLocaleString(undefined, { weekday: 'long', hour: 'numeric', minute: '2-digit' })}`;
+      return `If something is wrong, you can unlock it again ${when}; after that only the app’s owner can.`;
+    }
+  }
+  return 'Only the app’s owner can unlock it again, so check the results first.';
+}
+
 export function unlock<T extends Tournament>(tournament: T, account: Account, now = Date.now()): T {
   if (!canUnlock(tournament, account, now)) throw new Error('It’s too late to unlock this tournament.');
   return { ...tournament, locked: false };

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canUnlock, finish, isFinished, markEnd, unlock, UNLOCK_WINDOW } from '../src/lock';
+import { canUnlock, finish, isFinished, markEnd, unlock, UNLOCK_WINDOW, unlockPromise } from '../src/lock';
 import { createTournament, type BracketTournament } from '../src/tournament';
 import { playOut } from './helpers';
 
@@ -28,6 +28,21 @@ describe('locking', () => {
     expect(canUnlock(t, { role: 'member' }, 0)).toBe(false); // only the owner (or a league key) unlocks
     expect(() => unlock(t, league, UNLOCK_WINDOW + 1)).toThrow();
     expect(unlock(t, league, 5).locked).toBe(false);
+  });
+
+  it('tells each person who is finishing it who can unlock it again, as canUnlock decides', () => {
+    const t = finished();
+    expect(unlockPromise(t, owner)).toMatch(/you can unlock it again at any time/);
+    expect(unlockPromise(t, league, 0)).toMatch(/you can unlock it again for the next 24 hours/);
+    expect(unlockPromise(t, { role: 'member' })).toMatch(/^Only the app’s owner can unlock it/);
+    // Finished before and unlocked: the 24 hours still run from the first time.
+    const again = unlock(finish(t, 0), league, 10);
+    expect(unlockPromise(again, league, 60 * 60 * 1000)).toMatch(/you can unlock it again until /);
+    expect(unlockPromise(again, league, UNLOCK_WINDOW)).toMatch(/^Only the app’s owner/);
+    for (const [account, now] of [[owner, 0], [league, 0], [league, UNLOCK_WINDOW], [{ role: 'member' as const }, 0]] as const) {
+      const locked = finish(again, now);
+      expect(/^Only/.test(unlockPromise(again, account, now)), account.role).toBe(!canUnlock(locked, account, now));
+    }
   });
 
   it('keeps the window from the first finish when locked again', () => {

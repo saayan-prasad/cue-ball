@@ -25,8 +25,9 @@ server's security rules decide who can change what.
 - **Undo** any result, as long as no later result depends on it.
 - **Edit players:** until the first result is recorded, the list of players can be changed.
 - **Withdrawals:** a player who leaves early forfeits their remaining games.
-- **Finish and lock:** a finished tournament is locked, so nobody changes it by accident. It
-  can be unlocked for 24 hours to fix a mistake; after that only the owner can unlock it.
+- **Finish and lock:** a finished tournament is locked, so nobody changes it by accident. The
+  owner can unlock it at any time to fix a mistake, and in a league with a league key, whoever
+  is signed in with it can for 24 hours after it's finished. Finishing says which applies.
 - **Ratings** from every locked tournament, separately for each kind:
   [Glicko-2](http://www.glicko.net/glicko/glicko2.pdf) for double elimination, and
   [Weng-Lin](https://jmlr.org/papers/v12/weng11a.html) for Killer.

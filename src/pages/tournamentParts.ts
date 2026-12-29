@@ -1,7 +1,7 @@
 import { canEdit, type Account } from '../account';
 import type { AppContext } from '../app';
 import { ordinal, podium, type Standing } from '../bracket/standings';
-import { canUnlock, finish, unlock, unlockableUntil } from '../lock';
+import { canUnlock, finish, unlock, unlockableUntil, unlockPromise } from '../lock';
 import { goToLeague, leagueHref } from '../paths';
 import type { PlayerId } from '../players';
 import { chooseTutorial } from '../tour/choose';
@@ -17,12 +17,10 @@ import { toast } from '../ui/toast';
  * finishing and locking, the winner's card, and deleting.
  */
 export function tournamentParts({ store, league }: AppContext, id: string, account: () => Account) {
-  const finishIt = async () => {
+  const finishIt = async (t: Tournament) => {
     const ok = await confirmDialog({
       title: 'Finish and lock the tournament?',
-      message:
-        'Nothing can be changed once it’s locked, and the results count towards ratings. ' +
-        'If something is wrong, it can be unlocked again for the next 24 hours.',
+      message: `Nothing can be changed once it’s locked, and the results count towards ratings. ${unlockPromise(t, account())}`,
       confirm: 'Finish and lock',
     });
     if (!ok) return;
@@ -56,7 +54,7 @@ export function tournamentParts({ store, league }: AppContext, id: string, accou
       return h(
         'div',
         { class: 'row tools' },
-        h('button', { class: 'primary', onclick: finishIt }, 'Finish and lock'),
+        h('button', { class: 'primary', onclick: () => finishIt(t) }, 'Finish and lock'),
         h('span', { class: 'muted' }, 'Lock it when everyone agrees the results are right.'),
       );
     }
