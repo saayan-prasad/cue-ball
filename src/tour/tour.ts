@@ -20,6 +20,8 @@ export interface Step {
 
 /** How often the tutorial looks for its target and checks whether a step is done. */
 const LOOK_EVERY = 150;
+/** How long "Do it for me" stays off after doing a step that hasn't moved on. */
+const AGAIN_AFTER = 3000;
 /** How long "Done!" shows before the next step. */
 const DONE_FOR = 600;
 
@@ -221,6 +223,7 @@ export function runTour(title: string, steps: Step[], onLeave?: () => void): voi
 
   const draw = (step: Step, didIt: boolean) => {
     const last = index === steps.length - 1;
+    const shownAt = index;
     const waiting = step.done && !didIt;
     replaceChildren(
       card,
@@ -243,17 +246,26 @@ export function runTour(title: string, steps: Step[], onLeave?: () => void): voi
             {
               onclick: async (event: Event) => {
                 const button = event.currentTarget as HTMLButtonElement;
+                if (busy || button.disabled) return;
+                const again = () => {
+                  button.disabled = false;
+                  button.textContent = 'Do it for me';
+                };
                 button.disabled = true;
                 button.textContent = 'Doing it…';
                 busy = true;
                 try {
                   await step.doIt!();
+                  // Done: the step moves on as soon as it notices. Until then
+                  // the button stays off, so the second tap of a double tap
+                  // can't do it twice (two shots, two results). Back on only
+                  // if the step still hasn't moved on after a while.
+                  setTimeout(() => index === shownAt && !finished && again(), AGAIN_AFTER);
                 } catch (e) {
                   console.error(e);
+                  again();
                 } finally {
                   busy = false;
-                  button.disabled = false;
-                  button.textContent = 'Do it for me';
                 }
               },
             },
