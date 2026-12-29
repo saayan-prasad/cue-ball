@@ -5,9 +5,9 @@ import { canUnlock, finish, unlock, unlockableUntil, unlockPromise } from '../lo
 import { goToLeague, leagueHref } from '../paths';
 import type { PlayerId } from '../players';
 import { chooseTutorial } from '../tour/choose';
-import type { Tournament } from '../tournament';
+import { renameProblem, type Tournament } from '../tournament';
 import { canRestore, isDeleted, moveToTrash, restore } from '../trash';
-import { confirmDialog } from '../ui/dialog';
+import { confirmDialog, promptDialog } from '../ui/dialog';
 import { h } from '../ui/dom';
 import { qrCode, shareLink } from '../ui/share';
 import { toast } from '../ui/toast';
@@ -120,6 +120,27 @@ export function tournamentParts({ store, league }: AppContext, id: string, accou
     }
   };
 
+  const rename = async () => {
+    const current = (await store.tournament(id))?.name ?? '';
+    const others = await store.tournaments();
+    const name = await promptDialog({
+      title: 'Rename this tournament',
+      label: 'Name',
+      value: current,
+      confirm: 'Rename',
+      check: (value) => renameProblem({ id }, value, others),
+    });
+    if (name === null || name.trim() === current) return;
+    try {
+      await store.updateTournament(id, (latest) => {
+        if (latest.locked) throw new Error('This tournament is finished and locked.');
+        return { ...latest, name: name.trim() };
+      });
+    } catch (e) {
+      toast((e as Error).message);
+    }
+  };
+
   const undelete = async () => {
     try {
       await store.updateTournament(id, (latest) => restore(latest));
@@ -172,7 +193,12 @@ export function tournamentParts({ store, league }: AppContext, id: string, accou
     'details',
     { class: 'more-options' },
     h('summary', null, 'More options'),
-    h('div', { class: 'danger-zone' }, h('button', { class: 'danger', onclick: remove }, 'Delete this tournament')),
+    h(
+      'div',
+      { class: 'row danger-zone' },
+      h('button', { onclick: rename }, 'Rename'),
+      h('button', { class: 'danger', onclick: remove }, 'Delete this tournament'),
+    ),
   );
 
   return { gone, header, lockPanel, moreOptions };

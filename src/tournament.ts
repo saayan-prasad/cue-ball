@@ -103,6 +103,17 @@ export function nameTaken(name: string, tournaments: { name: string; deletedAt?:
   return tournaments.some((t) => t.deletedAt === undefined && t.name.trim().toLocaleLowerCase() === wanted);
 }
 
+/**
+ * Why a tournament can't be renamed to `name`, or null if it can: it needs a
+ * name, and one no other tournament (not deleted) has, as when starting one.
+ */
+export function renameProblem(t: { id: string }, name: string, tournaments: { id: string; name: string; deletedAt?: number }[]): string | null {
+  const clean = name.trim();
+  if (!clean) return 'Enter a name.';
+  if (nameTaken(clean, tournaments.filter((other) => other.id !== t.id))) return `There’s already a tournament called “${clean}”.`;
+  return null;
+}
+
 /** A game of Killer's name, so it isn't the same as that night's tournament's. */
 export function killerName(date = new Date()): string {
   return `${defaultName(date)} · Killer`;

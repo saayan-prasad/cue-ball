@@ -24,6 +24,7 @@ server's security rules decide who can change what.
   played never change, and it can be undone.
 - **Undo** any result, as long as no later result depends on it.
 - **Edit players:** until the first result is recorded, the list of players can be changed.
+- **Rename** a tournament, under **More options** on its page, until it's locked.
 - **Withdrawals:** a player who leaves early forfeits their remaining games.
 - **Finish and lock:** a finished tournament is locked, so nobody changes it by accident. The
   owner can unlock it at any time to fix a mistake, and in a league with a league key, whoever

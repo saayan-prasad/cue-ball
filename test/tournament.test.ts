@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { recordResult, resolve, withdraw } from '../src/bracket/resolve';
 import { addToLosers } from '../src/bracket/late';
-import { canEditPlayers, createTournament, defaultName, editPlayers, killerName, leagueNight, namedForItsDay, playing, nameTaken, shuffled, startedToday } from '../src/tournament';
+import { canEditPlayers, createTournament, defaultName, editPlayers, killerName, leagueNight, namedForItsDay, playing, nameTaken, renameProblem, shuffled, startedToday } from '../src/tournament';
 
 describe('tournament', () => {
   it('shuffles without losing anyone', () => {
@@ -101,6 +101,19 @@ describe('nameTaken', () => {
     expect(nameTaken('  friday, december 11, 2026 ', list)).toBe(true);
     expect(nameTaken('Friday, December 11, 2026 (late)', list)).toBe(false);
     expect(nameTaken('Old one', list)).toBe(false);
+  });
+
+  it('applies when renaming a tournament too, which may keep its own name in other capitals', () => {
+    const list = [
+      { id: 'a', name: 'Tuesday 8 December 2026' },
+      { id: 'b', name: 'Cup night' },
+      { id: 'c', name: 'Old one', deletedAt: 1 },
+    ];
+    expect(renameProblem({ id: 'a' }, '  ', list)).toBe('Enter a name.');
+    expect(renameProblem({ id: 'a' }, 'cup NIGHT ', list)).toBe('There’s already a tournament called “cup NIGHT”.');
+    expect(renameProblem({ id: 'a' }, 'tuesday 8 december 2026', list)).toBeNull();
+    expect(renameProblem({ id: 'a' }, 'Old one', list)).toBeNull();
+    expect(renameProblem({ id: 'a' }, 'Final', list)).toBeNull();
   });
 });
 
