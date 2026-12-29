@@ -58,6 +58,8 @@ function readRoute(hash: string): Route {
       }
       return segment === parts[i];
     });
+    // League codes are lower case, but a link typed or pasted with capitals still works.
+    if (matches && params.league) params.league = params.league.toLowerCase();
     if (matches) return { name, params };
   }
   return { name: 'notFound', params: {} };
