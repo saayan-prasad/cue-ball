@@ -229,10 +229,22 @@ function cancelButton(dialog: () => HTMLDialogElement, label = 'Cancel', classNa
   return h('button', { type: 'button', class: className, onclick: () => dialog().close('cancel') }, label);
 }
 
-/** Shows a dialog with custom content; close it with dialog.close(value). */
+/**
+ * Shows a dialog with custom content; close it with dialog.close(value).
+ * Going to another page (Back, a swipe back or a link) closes it as if
+ * cancelled, so it can't act on a page that's no longer shown.
+ */
 export function open(dialog: HTMLDialogElement, onClose: () => void): void {
   document.body.append(dialog);
+  // The page it was opened on: a move to this very address (as when the app
+  // has just sent a plain address on to a league) isn't leaving it.
+  const page = location.hash;
+  const leave = () => {
+    if (location.hash !== page) dialog.close('cancel');
+  };
+  window.addEventListener('hashchange', leave);
   dialog.addEventListener('close', () => {
+    window.removeEventListener('hashchange', leave);
     dialog.remove();
     onClose();
   });
