@@ -1,3 +1,4 @@
+import { plainName } from '../players';
 import { h, replaceChildren } from './dom';
 
 interface ConfirmOptions {
@@ -83,7 +84,7 @@ export function choiceDialog(options: ChoiceOptions): Promise<string | null> {
           { class: options.quietCancel ? 'dialog-actions quiet-actions' : 'dialog-actions' },
           cancelButton((): HTMLDialogElement => dialog, options.cancel, options.quietCancel ? 'quiet' : undefined),
           !options.list &&
-            options.choices.map((c, i) => h('button', { value: c.value, class: i === 0 ? 'primary' : null }, c.label)),
+            options.choices.map((c, i) => h('button', { value: c.value, class: i === 0 ? 'primary' : null, autofocus: i === 0 }, c.label)),
         ),
       ),
     );
@@ -216,9 +217,8 @@ export function nameDialog(options: NameOptions): Promise<string | null> {
 
 /** The names with `typed` in them, ignoring capitals and accents: "zoe" finds Zoë. */
 export function matching(names: readonly string[], typed: string): string[] {
-  const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase();
-  const wanted = plain(typed.trim());
-  return names.filter((name) => plain(name).includes(wanted));
+  const wanted = plainName(typed);
+  return names.filter((name) => plainName(name).includes(wanted));
 }
 
 /**
@@ -247,6 +247,16 @@ export function open(dialog: HTMLDialogElement, onClose: () => void): void {
     window.removeEventListener('hashchange', leave);
     dialog.remove();
     onClose();
+  });
+  // A tap on the dialog outside its buttons (such as the second tap of a
+  // double tap that opened it) leaves the focus on the dialog itself: Enter
+  // still picks the main choice.
+  dialog.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' || (event.target as Element).closest('button, input, textarea, select, a, summary')) return;
+    const main = dialog.querySelector<HTMLButtonElement>('button[autofocus]');
+    if (!main) return;
+    event.preventDefault();
+    main.click();
   });
   dialog.showModal();
 }

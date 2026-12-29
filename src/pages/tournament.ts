@@ -16,10 +16,11 @@ import { addToLosers, addToWinners } from '../bracket/late';
 import { rebuild } from '../bracket/rebuild';
 import { standings } from '../bracket/standings';
 import type { Bracket } from '../bracket/types';
-import { cleanName, createPlayer, findByName, nameProblem, setHidden, sortByName, type Player, type PlayerId } from '../players';
+import { cleanName, createPlayer, findByName, lookalike, nameProblem, setHidden, sortByName, type Player, type PlayerId } from '../players';
 import { canEditPlayers, editPlayers, everyone, isKiller, playing, type BracketTournament } from '../tournament';
 import { bracketFrom, bracketView, packBracket, updateBracket, type BracketViewOptions } from '../ui/bracketView';
 import { choiceDialog, confirmDialog, nameDialog, open } from '../ui/dialog';
+import { askLookalike } from '../ui/lookalike';
 import { playerPicker } from '../ui/playerPicker';
 import { h, patchChildren, replaceChildren } from '../ui/dom';
 import { toast } from '../ui/toast';
@@ -120,8 +121,18 @@ export const bracketPage: PageFactory = (ctx, { id }) => {
       },
     });
     if (typed === null) return;
-    const existing = findByName(players, typed);
-    const player = existing ?? createPlayer(players, typed);
+    let name = typed;
+    let existing = findByName(players, name);
+    const like = existing ? undefined : lookalike(players, name);
+    if (like) {
+      // "Celine" when there's a Céline: most likely her.
+      const answer = await askLookalike(name, like, () => players);
+      if (answer.kind === 'left' || answer.kind === 'cancel') return;
+      if (answer.kind === 'same') existing = like;
+      else name = answer.name;
+    }
+    if (existing && inIt.has(existing.id)) return toast(`${existing.name} is already playing.`);
+    const player = existing ?? createPlayer(players, name);
     const late = t.lateLosers ?? [];
 
     const winners = addToWinners(t.bracket, t.players, player.id, late);

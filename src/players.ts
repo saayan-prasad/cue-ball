@@ -105,28 +105,77 @@ export interface AddedNames {
   /** Names that couldn't be used, such as ones too long, and why. */
   rejected: string[];
   problems: string[];
+  /** The person went to another page while being asked: nothing was added. */
+  left?: true;
 }
+
+/** Everyone in the league, or how to read them again, to see who's been added meanwhile. */
+export type PlayersNow = readonly Player[] | (() => readonly Player[] | Promise<readonly Player[]>);
 
 /**
  * Creates a player for each name, separated by commas or semicolons. Names
  * that are already players, and ones that can't be used, are skipped and
- * reported; the rest are still created.
+ * reported; the rest are still created. A name that only differs from a
+ * player's by accents goes to `ask`, one at a time; without it, it isn't added.
+ * Others can add players while a question is open, on another phone, so after
+ * each answer the players are read again from `latest`. Leaving the page
+ * while asked adds nothing at all.
  */
-export function createPlayers(players: readonly Player[], text: string, now = Date.now()): AddedNames {
+export async function createPlayers(latest: PlayersNow, text: string, ask?: AskLookalike, now = Date.now()): Promise<AddedNames> {
+  const read = async () => (typeof latest === 'function' ? await latest() : latest);
+  let players = await read();
   const names = splitNames(text);
   const added: AddedNames = { created: [], existing: [], rejected: [], problems: [] };
   if (names.length === 0) return { ...added, problems: ['Enter a name.'] };
-  for (const name of names) {
-    const all = [...players, ...added.created];
+  const short = (name: string) => (name.length > 20 ? `${name.slice(0, 20)}…` : name);
+  const already = (player: Player) => {
+    if (!added.existing.includes(player) && !added.created.includes(player)) added.existing.push(player);
+  };
+  for (const typed of names) {
+    let name = typed;
+    let all = [...players, ...added.created];
     const found = findByName(all, name);
     if (found) {
-      if (!added.existing.includes(found) && !added.created.includes(found)) added.existing.push(found);
+      already(found);
       continue;
     }
-    const problem = nameProblem(all, name);
+    const like = lookalike(all, name);
+    if (like) {
+      const before = new Set(players.map((p) => p.id));
+      const answer: LookalikeAnswer = ask ? await ask(name, like) : { kind: 'cancel' };
+      if (answer.kind === 'left') return { created: [], existing: [], rejected: [], problems: [], left: true };
+      // Others may have been added meanwhile, on another phone: anyone just
+      // created who's now in the league already is them instead.
+      players = await read();
+      for (const player of [...added.created]) {
+        const there = findByName(players, player.name);
+        if (there) {
+          added.created.splice(added.created.indexOf(player), 1);
+          already(there);
+        }
+      }
+      all = [...players, ...added.created];
+      if (answer.kind === 'same') {
+        already(findByName(all, like.name) ?? like);
+        continue;
+      }
+      if (answer.kind === 'cancel') {
+        added.rejected.push(typed);
+        added.problems.push(`${short(typed)} wasn’t added: ${like.name} is already a player.`);
+        continue;
+      }
+      name = answer.name;
+      // The name they gave was just added by someone else: it's that player.
+      const there = findByName(players, name);
+      if (there && !before.has(there.id)) {
+        already(there);
+        continue;
+      }
+    }
+    const problem = newNameProblem(all, name);
     if (problem) {
-      added.rejected.push(name);
-      added.problems.push(`${name.length > 20 ? `${name.slice(0, 20)}…` : name} wasn’t added: ${problem.charAt(0).toLocaleLowerCase()}${problem.slice(1)}`);
+      added.rejected.push(typed);
+      added.problems.push(`${short(name)} wasn’t added: ${problem.charAt(0).toLocaleLowerCase()}${problem.slice(1)}`);
     } else {
       added.created.push(createPlayer(all, name, now));
     }
@@ -162,4 +211,38 @@ export function addedMessage(added: AddedNames, { ticking = false } = {}): { don
 export function findByName(players: readonly Player[], name: string): Player | undefined {
   const lower = cleanName(name).toLocaleLowerCase();
   return players.find((p) => p.name.toLocaleLowerCase() === lower);
+}
+
+/** A name without accents or capitals, its spaces tidied: "Zoë " and "zoe" are both "zoe". */
+export function plainName(name: string): string {
+  return cleanName(name).normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase();
+}
+
+/**
+ * Another player whose name differs from `name` only by accents, such as
+ * Céline for "Celine" or Zoë for "zoe": most likely the same person, typed
+ * without the accent. Not one with exactly that name (ignoring capitals): that's
+ * simply the same name. `exceptId`: the player being renamed.
+ */
+export function lookalike(players: readonly Player[], name: string, exceptId?: PlayerId): Player | undefined {
+  const others = players.filter((p) => p.id !== exceptId);
+  if (findByName(others, name)) return undefined;
+  const plain = plainName(name);
+  return others.find((p) => plainName(p.name) === plain);
+}
+
+/**
+ * What to do with a name that looks like another player's: it's them
+ * ('same'), someone new with a name that tells them apart, say "Celine M."
+ * ('new'), leave it ('cancel'), or nothing at all, as the person went to
+ * another page ('left').
+ */
+export type LookalikeAnswer = { kind: 'same' } | { kind: 'new'; name: string } | { kind: 'cancel' } | { kind: 'left' };
+export type AskLookalike = (typed: string, like: Player) => Promise<LookalikeAnswer>;
+
+/** Why a name for someone new can't be used, lookalikes included, or null. */
+export function newNameProblem(players: readonly Player[], name: string, exceptId?: PlayerId): string | null {
+  const like = lookalike(players, name, exceptId);
+  if (like) return `That looks too like ${like.name}. Add a surname or an initial to tell them apart.`;
+  return nameProblem(players, name, exceptId);
 }

@@ -4,9 +4,14 @@ import {
   cleanName,
   createPlayer,
   createPlayers,
+  type LookalikeAnswer,
+  type Player,
   earlierNames,
   findByName,
   listNames,
+  lookalike,
+  newNameProblem,
+  plainName,
   NAME_KEPT_FOR,
   nameProblem,
   renamePlayer,
@@ -61,9 +66,9 @@ describe('adding several players at once', () => {
     expect(splitNames('Wes;Xia; ;Yan, Zed')).toEqual(['Wes', 'Xia', 'Yan', 'Zed']);
   });
 
-  it('creates the good names, and says which were already players and which couldn’t be used', () => {
+  it('creates the good names, and says which were already players and which couldn’t be used', async () => {
     const ann = createPlayer([], 'Ann');
-    const added = createPlayers([ann], `Bob; ann, Cat, bob, ${'x'.repeat(31)}, ANN`);
+    const added = await createPlayers([ann], `Bob; ann, Cat, bob, ${'x'.repeat(31)}, ANN`);
     expect(added.created.map((p) => p.name)).toEqual(['Bob', 'Cat']);
     expect(added.existing).toEqual([ann]);
     expect(added.rejected).toEqual(['x'.repeat(31)]);
@@ -73,11 +78,11 @@ describe('adding several players at once', () => {
     });
   });
 
-  it('on New tournament, says names already in the league were ticked', () => {
+  it('on New tournament, says names already in the league were ticked', async () => {
     const [ada, bob] = [createPlayer([], 'Ada'), createPlayer([], 'Bob')];
-    const added = createPlayers([ada, bob], 'ada, Cat');
+    const added = await createPlayers([ada, bob], 'ada, Cat');
     expect(addedMessage(added, { ticking: true })).toEqual({ done: 'Added Cat. Ada was already a player: ticked.', failed: '' });
-    expect(addedMessage(createPlayers([ada, bob], 'Ada; BOB'), { ticking: true }).done).toBe('Ada and Bob were already players: ticked.');
+    expect(addedMessage(await createPlayers([ada, bob], 'Ada; BOB'), { ticking: true }).done).toBe('Ada and Bob were already players: ticked.');
   });
 
   it('lists names the way people say them', () => {
@@ -88,8 +93,78 @@ describe('adding several players at once', () => {
     expect(addedMessage({ created: [], existing: [a, b], rejected: [], problems: [] }).failed).toBe('Ann and Bob are already players, so not added again.');
   });
 
-  it('asks for a name when there is none', () => {
-    expect(createPlayers([], ' ; , ')).toEqual({ created: [], existing: [], rejected: [], problems: ['Enter a name.'] });
+  it('asks for a name when there is none', async () => {
+    expect(await createPlayers([], ' ; , ')).toEqual({ created: [], existing: [], rejected: [], problems: ['Enter a name.'] });
+  });
+});
+
+describe('names that only differ by accents', () => {
+  const celine = createPlayer([], 'Céline');
+  const zoe = createPlayer([celine], 'Zoë');
+  const league = [celine, zoe];
+
+  it('are found, but exact names (ignoring capitals) aren’t lookalikes', () => {
+    expect(plainName('  Zoë  Ann ')).toBe('zoe ann');
+    expect(lookalike(league, 'Celine')).toBe(celine);
+    expect(lookalike(league, ' ZOE ')).toBe(zoe);
+    expect(lookalike(league, 'céline')).toBeUndefined(); // the same name: refused as before
+    expect(lookalike(league, 'Celine M.')).toBeUndefined();
+    expect(lookalike(league, 'Celine', celine.id)).toBeUndefined(); // renaming Céline to Celine
+    expect(newNameProblem(league, 'celine')).toMatch(/looks too like Céline/);
+    expect(newNameProblem(league, 'Celine M.')).toBeNull();
+  });
+
+  it('ask whether it’s the same person, and then use them, a name that tells them apart, or nothing', async () => {
+    const asked: string[] = [];
+    const answers: Record<string, LookalikeAnswer> = { Celine: { kind: 'same' }, zoe: { kind: 'new', name: 'Zoe K' }, CELINE: { kind: 'cancel' } };
+    const added = await createPlayers(league, 'Celine, zoe, CELINE, Ann', async (typed, like) => {
+      asked.push(`${typed}/${like.name}`);
+      return answers[typed];
+    });
+    expect(asked).toEqual(['Celine/Céline', 'zoe/Zoë', 'CELINE/Céline']);
+    expect(added.existing).toEqual([celine]);
+    expect(added.created.map((p) => p.name)).toEqual(['Zoe K', 'Ann']);
+    expect(added.rejected).toEqual(['CELINE']);
+    expect(added.problems).toEqual(['CELINE wasn’t added: Céline is already a player.']);
+  });
+
+  it('aren’t added without asking, and a name meant to tell them apart must really differ', async () => {
+    expect((await createPlayers(league, 'Celine')).created).toEqual([]);
+    const added = await createPlayers(league, 'Zoe', async () => ({ kind: 'new', name: 'zoë' }));
+    expect(added.created).toEqual([]);
+    expect(added.problems[0]).toMatch(/^zoë wasn’t added/);
+    // Two lookalikes typed together: the second is asked about the first.
+    const both = await createPlayers([], 'Rene, René', async () => ({ kind: 'same' }));
+    expect(both.created.map((p) => p.name)).toEqual(['Rene']);
+    // Even a new player called "Same".
+    expect((await createPlayers(league, 'Zoe', async () => ({ kind: 'new', name: 'Same' }))).created.map((p) => p.name)).toEqual(['Same']);
+  });
+
+  it('add nothing at all if the person goes to another page while asked', async () => {
+    let asked = 0;
+    const added = await createPlayers(league, 'Wes, Celine, zoe, Vic', async () => (asked++, { kind: 'left' }));
+    expect(asked).toBe(1);
+    expect(added).toEqual({ created: [], existing: [], rejected: [], problems: [], left: true });
+  });
+
+  it('use whoever was added on another phone while a question was open', async () => {
+    // Dan is added elsewhere while Céline is asked about, both before and after Dan's turn here.
+    for (const text of ['Celine, Dan', 'Dan, Celine', 'Celine, dan, Celine M.']) {
+      let now: Player[] = [...league];
+      const dan = createPlayer(now, 'Dan');
+      const added = await createPlayers(() => now, text, async (typed) => {
+        now = [...league, dan];
+        return typed === 'Celine' ? { kind: 'same' } : { kind: 'cancel' };
+      });
+      expect(added.created.map((p) => p.name)).toEqual(text.endsWith('M.') ? ['Celine M.'] : []);
+      expect(added.existing).toContain(dan);
+    }
+    // A name given to tell them apart that someone else added meanwhile: that player.
+    let now: Player[] = [...league];
+    const other = createPlayer(now, 'Zoe K');
+    const added = await createPlayers(() => now, 'zoe', async () => ((now = [...league, other]), { kind: 'new', name: 'zoe k' }));
+    expect(added.created).toEqual([]);
+    expect(added.existing).toEqual([other]);
   });
 });
 

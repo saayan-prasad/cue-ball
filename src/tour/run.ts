@@ -54,7 +54,7 @@ export function runTutorial(): void {
       done: async () => (await store.players()).length > before,
       doIt: async () => {
         // Straight into the league, not through the box, so a phone's keyboard doesn't open.
-        const { created } = createPlayers(await store.players(), 'Sam, Toni');
+        const { created } = await createPlayers(await store.players(), 'Sam, Toni');
         for (const player of created) await store.savePlayer(player);
       },
     },

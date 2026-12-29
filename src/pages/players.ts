@@ -2,9 +2,10 @@ import { canEdit } from '../account';
 import type { PageFactory } from '../app';
 import { computeKillerRatings, computeRatings, killerRatingSystem, ratingSystem } from '../ratings';
 import type { Rating } from '../ratings/types';
-import { addedMessage, createPlayers, earlierNames, renamePlayer, setHidden, sortByName, type Player } from '../players';
+import { addedMessage, createPlayers, earlierNames, lookalike, renamePlayer, setHidden, sortByName, type Player } from '../players';
 import { h, replaceChildren } from '../ui/dom';
 import { choiceDialog, promptDialog } from '../ui/dialog';
+import { askLookalike } from '../ui/lookalike';
 import { toast } from '../ui/toast';
 
 export const playersPage: PageFactory = ({ store, accounts }) => {
@@ -24,9 +25,16 @@ export const playersPage: PageFactory = ({ store, accounts }) => {
   const note = h('p', { class: 'added-note', role: 'status' });
   const list = h('div');
 
+  // While names are being added (a question may be open), another Add waits.
+  let adding = false;
   const add = async (event: SubmitEvent) => {
     event.preventDefault();
-    const added = createPlayers(players, input.value);
+    if (adding) return;
+    adding = true;
+    const added = await createPlayers(() => players, input.value, (typed, like) => askLookalike(typed, like, () => players)).finally(
+      () => (adding = false),
+    );
+    if (added.left) return;
     for (const player of added.created) await store.savePlayer(player);
     // Leave only the names that didn't work in the box, so they can be fixed.
     input.value = added.rejected.join(', ');
@@ -74,7 +82,13 @@ export const playersPage: PageFactory = ({ store, accounts }) => {
         }
       },
     });
-    if (name !== null) await giveName(player, name);
+    if (name === null) return;
+    const like = lookalike(players, name, player.id);
+    if (!like) return giveName(player, name);
+    // "Celine" when there's a Céline: they may be the same person.
+    const answer = await askLookalike(name, like, () => players.filter((p) => p.id !== player.id));
+    if (answer.kind === 'same') toast(`${player.name} keeps their name: two players can’t be joined into one. Hide ${player.name} if they’re the same person as ${like.name}.`);
+    else if (answer.kind === 'new') await giveName(player, answer.name);
   };
 
   const row = (player: Player) =>

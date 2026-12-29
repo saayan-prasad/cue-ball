@@ -51,6 +51,8 @@ server's security rules decide who can change what.
 
 1. **Players:** add everyone who comes along. Type several names at once with commas or
    semicolons: `Ann, Bob; Cat`. Hide people who stop coming; their results are kept.
+   Typing a name that only differs from a player's by accents ("Celine" when there's a
+   Céline) asks whether it's them; if not, add a surname or an initial ("Celine M.").
 2. **New tournament:** choose **Double elimination** or **Killer** (and how many lives), tick
    who's playing tonight and press **Start tournament**.
 3. **After each game:** tap the winner's name and confirm. Tapped the wrong one?

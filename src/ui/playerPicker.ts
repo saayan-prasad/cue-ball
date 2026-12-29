@@ -1,5 +1,6 @@
 import { addedMessage, createPlayers, sortByName, type Player, type PlayerId } from '../players';
 import { h, replaceChildren } from './dom';
+import { askLookalike } from './lookalike';
 
 /**
  * "Who's playing?": a box to tick for each player in the league, and a place
@@ -66,8 +67,15 @@ export function playerPicker(options: {
     update();
   };
 
+  // While names are being added (a question may be open), another Add waits.
+  let adding = false;
   const addPlayer = async () => {
-    const added = createPlayers(players, newName.value);
+    if (adding) return;
+    adding = true;
+    const added = await createPlayers(() => players, newName.value, (typed, like) => askLookalike(typed, like, () => players)).finally(
+      () => (adding = false),
+    );
+    if (added.left) return;
     for (const player of added.created) {
       chosen.add(player.id);
       await save(player);
