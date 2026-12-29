@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { forgetLeague, lastLeague, recentLeagues, rememberLeague } from '../src/paths';
+import { forgetLeague, lastLeague, leagueLink, recentLeagues, rememberLeague } from '../src/paths';
 import { memoryStorage } from '../src/store/local';
 
 describe('the leagues a phone remembers', () => {
@@ -26,5 +26,21 @@ describe('the leagues a phone remembers', () => {
     forgetLeague('b-2');
     expect(recentLeagues()).toEqual(['a-1']);
     expect(lastLeague()).toBeNull();
+  });
+});
+
+describe('a link pasted where a code goes', () => {
+  it('leads to the page it was for, with or without the start of the address', () => {
+    expect(leagueLink('https://cueball-tuesdays.web.app/#/g/example/t/x')).toBe('#/g/example/t/x');
+    expect(leagueLink(' cueball-tuesdays.web.app/#/g/example ')).toBe('#/g/example');
+    expect(leagueLink('#/g/example/players')).toBe('#/g/example/players');
+    expect(leagueLink('tuesday-league')).toBeUndefined();
+    expect(leagueLink('https://cueball-tuesdays.web.app/')).toBeUndefined();
+    // With words after it, or wrapped as some mail and chat apps do.
+    expect(leagueLink('https://cueball-tuesdays.web.app/#/g/example/t/example-10 see you there!')).toBe('#/g/example/t/example-10');
+    expect(leagueLink('<https://cueball-tuesdays.web.app/#/g/example>')).toBe('#/g/example');
+    expect(leagueLink('"cueball-tuesdays.web.app/#/g/example/players"')).toBe('#/g/example/players');
+    expect(leagueLink('Tonight: (https://cueball-tuesdays.web.app/#/g/example).')).toBe('#/g/example');
+    expect(leagueLink('https://cueball-tuesdays.web.app/#/g/example\nsee you')).toBe('#/g/example');
   });
 });

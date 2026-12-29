@@ -4,7 +4,8 @@ import type { TopPageFactory } from '../app';
 import { cleanCode, codeProblem } from '../backend';
 import { keptUntil, tidyDeletedLeagues } from '../deletedLeagues';
 import { toast } from '../ui/toast';
-import { forgetLeague, goToLeague, leagueHref, recentLeagues } from '../paths';
+import { forgetLeague, goToLeague, leagueHref, leagueLink, recentLeagues } from '../paths';
+import { isLeagueRoute, parseRoute } from '../router';
 import { h, replaceChildren } from '../ui/dom';
 
 /** Asks for a league's code and opens that league. There is no list of leagues. */
@@ -24,7 +25,14 @@ export const landingPage: TopPageFactory = (backend, { missing }) => {
 
   const submit = async (event: Event) => {
     event.preventDefault();
-    const code = cleanCode(input.value);
+    // A share link pasted in: open the page it leads to.
+    const link = leagueLink(input.value);
+    const route = link ? parseRoute(link) : undefined;
+    if (link && !(route && isLeagueRoute(route.name))) {
+      error.textContent = 'That link doesn’t lead to a league’s page. Check it was copied whole.';
+      return;
+    }
+    const code = route?.params.league ?? cleanCode(input.value);
     error.textContent = '';
     const problem = codeProblem(code);
     if (problem) {
@@ -34,8 +42,9 @@ export const landingPage: TopPageFactory = (backend, { missing }) => {
     button.disabled = true;
     button.textContent = 'Looking…';
     try {
-      if (await backend.findLeague(code)) goToLeague(code);
-      else error.textContent = noSuchLeague(code);
+      if (!(await backend.findLeague(code))) error.textContent = noSuchLeague(code);
+      else if (link) location.hash = link;
+      else goToLeague(code);
     } catch {
       error.textContent = 'Couldn’t check the code. Check the internet connection and try again.';
     } finally {

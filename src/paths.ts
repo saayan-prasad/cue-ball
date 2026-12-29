@@ -3,6 +3,20 @@ export function leagueHref(code: string, path = ''): string {
   return `#/g/${encodeURIComponent(code)}${path ? `/${path}` : ''}`;
 }
 
+/**
+ * The page a pasted link leads to, such as "#/g/tuesday-league/t/abc" for
+ * https://cueball-tuesdays.web.app/#/g/tuesday-league/t/abc (with or without
+ * the https://, or just the part from #, even with words around it), or
+ * undefined if it isn't a league link.
+ */
+export function leagueLink(text: string): string | undefined {
+  const at = text.indexOf('#/g/');
+  if (at === -1) return undefined;
+  // The link ends at a space, at the < > or quotes some apps wrap links in,
+  // and before a full stop or bracket after it, as in "(…/#/g/example)."
+  return text.slice(at).split(/[\s<>"'“”‘’]/)[0].replace(/[.,;:!?)\]]+$/, '');
+}
+
 export function goToLeague(code: string, path = ''): void {
   location.hash = leagueHref(code, path);
 }
