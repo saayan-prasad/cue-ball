@@ -139,13 +139,20 @@ export function listNames(names: readonly string[]): string {
   return names.length <= 1 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
 }
 
-/** What to tell someone after adding names: `done` says who was added, `failed` what wasn't and why. */
-export function addedMessage(added: AddedNames): { done: string; failed: string } {
+/**
+ * What to tell someone after adding names: `done` says who was added, `failed`
+ * what wasn't and why. `ticking`: on New tournament, where names already in
+ * the league are ticked instead.
+ */
+export function addedMessage(added: AddedNames, { ticking = false } = {}): { done: string; failed: string } {
   const created = added.created.map((p) => p.name);
   const existing = added.existing.map((p) => p.name);
-  const done = [created.length > 0 && `Added ${listNames(created)}.`];
+  const done = [
+    created.length > 0 && `Added ${listNames(created)}.`,
+    ticking && existing.length > 0 && `${listNames(existing)} ${existing.length === 1 ? 'was already a player' : 'were already players'}: ticked.`,
+  ];
   const failed = [
-    existing.length > 0 && `${listNames(existing)} ${existing.length === 1 ? 'is already a player' : 'are already players'}, so not added again.`,
+    !ticking && existing.length > 0 && `${listNames(existing)} ${existing.length === 1 ? 'is already a player' : 'are already players'}, so not added again.`,
     ...added.problems,
   ];
   return { done: done.filter(Boolean).join(' '), failed: failed.filter(Boolean).join(' ') };

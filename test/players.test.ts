@@ -73,6 +73,13 @@ describe('adding several players at once', () => {
     });
   });
 
+  it('on New tournament, says names already in the league were ticked', () => {
+    const [ada, bob] = [createPlayer([], 'Ada'), createPlayer([], 'Bob')];
+    const added = createPlayers([ada, bob], 'ada, Cat');
+    expect(addedMessage(added, { ticking: true })).toEqual({ done: 'Added Cat. Ada was already a player: ticked.', failed: '' });
+    expect(addedMessage(createPlayers([ada, bob], 'Ada; BOB'), { ticking: true }).done).toBe('Ada and Bob were already players: ticked.');
+  });
+
   it('lists names the way people say them', () => {
     expect(listNames(['Ann'])).toBe('Ann');
     expect(listNames(['Ann', 'Bob'])).toBe('Ann and Bob');
