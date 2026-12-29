@@ -20,6 +20,9 @@ export interface PastName {
 
 export const MAX_NAME_LENGTH = 30;
 
+/** Said when a tournament would have fewer than two players. */
+export const PICK_TWO = 'Pick at least 2 players: tick who’s playing.';
+
 /** How long an earlier name is kept, at least. Also in firestore.rules. */
 export const NAME_KEPT_FOR = 14 * 24 * 60 * 60 * 1000;
 

@@ -18,7 +18,6 @@ export const landingPage: TopPageFactory = (backend, { missing }) => {
     autocapitalize: 'none',
     spellcheck: false,
     'aria-label': 'League code',
-    required: true,
   });
   const error = h('p', { class: 'error', role: 'alert' }, missing ? noSuchLeague(missing) : '');
   const button = h('button', { type: 'submit', class: 'primary open-league' }, 'Open');
@@ -34,6 +33,10 @@ export const landingPage: TopPageFactory = (backend, { missing }) => {
     }
     const code = route?.params.league ?? cleanCode(input.value);
     error.textContent = '';
+    if (!input.value.trim()) {
+      error.textContent = 'Enter a league code, such as tuesday-league.';
+      return input.focus();
+    }
     const problem = codeProblem(code);
     if (problem) {
       error.textContent = `“${input.value.trim()}” can’t be a league code. ${problem}`;

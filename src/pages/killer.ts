@@ -41,7 +41,7 @@ export const killerPage: PageFactory = (ctx, { id }) => {
   const undo = () => {
     const seen = game!.shots.length;
     const last = killerState(game!).turns.at(-1);
-    if (!last) return;
+    if (!last) return toast('Nothing to undo yet: no shots have been taken.');
     void change((latest) => undoShot(latest, seen)).then((done) => done && toast(`Took back ${name(last.player)}’s shot.`));
   };
 
@@ -67,7 +67,7 @@ export const killerPage: PageFactory = (ctx, { id }) => {
         h(
           'div',
           { class: 'killer-actions' },
-          h('button', { onclick: undo, disabled: t.shots.length === 0 }, h('span', { 'aria-hidden': 'true' }, '↶'), 'Undo'),
+          h('button', { onclick: undo }, h('span', { 'aria-hidden': 'true' }, '↶'), 'Undo'),
           !final && [button('keep', 'Keep'), button('lose', 'Lose'), button('gain', 'Gain')],
         ),
       editable && parts.moreOptions,

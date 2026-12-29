@@ -16,7 +16,7 @@ import { addToLosers, addToWinners } from '../bracket/late';
 import { rebuild } from '../bracket/rebuild';
 import { standings } from '../bracket/standings';
 import type { Bracket } from '../bracket/types';
-import { cleanName, createPlayer, findByName, lookalike, nameProblem, setHidden, sortByName, type Player, type PlayerId } from '../players';
+import { cleanName, createPlayer, findByName, lookalike, nameProblem, PICK_TWO, setHidden, sortByName, type Player, type PlayerId } from '../players';
 import { canEditPlayers, editPlayers, everyone, isKiller, playing, type BracketTournament } from '../tournament';
 import { bracketFrom, bracketView, packBracket, updateBracket, type BracketViewOptions } from '../ui/bracketView';
 import { choiceDialog, confirmDialog, nameDialog, open } from '../ui/dialog';
@@ -181,20 +181,31 @@ export const bracketPage: PageFactory = (ctx, { id }) => {
     const before = playing(tournament!);
     const chosen = new Set(before);
     const save = h('button', { value: 'ok', class: 'primary' }, 'Save');
+    const tooFew = h('p', { class: 'error', role: 'alert' });
     const picker = playerPicker({
       chosen,
       save: (player) => store.savePlayer(player),
-      onChange: () => (save.disabled = chosen.size < 2),
+      onChange: () => chosen.size >= 2 && (tooFew.textContent = ''),
     });
     const dialog: HTMLDialogElement = h(
       'dialog',
       { class: 'dialog' },
       h(
         'form',
-        { method: 'dialog', class: 'edit-players' },
+        {
+          method: 'dialog',
+          class: 'edit-players',
+          // Save is never greyed out: with too few players it says why.
+          onsubmit: (event: SubmitEvent) => {
+            if (chosen.size >= 2) return;
+            event.preventDefault();
+            tooFew.textContent = PICK_TWO;
+          },
+        },
         h('h2', { tabindex: -1, autofocus: true }, 'Edit players'),
         h('p', { class: 'muted small' }, 'You can do this until the first result is recorded. Changing the players can change who plays whom.'),
         ...picker.el,
+        tooFew,
         h('div', { class: 'dialog-actions' }, h('button', { type: 'button', onclick: () => dialog.close('cancel') }, 'Cancel'), save),
       ),
     );

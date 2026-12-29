@@ -1,7 +1,7 @@
 import { goToLeague, leagueHref } from '../paths';
 import { canEdit } from '../account';
 import type { PageFactory } from '../app';
-import { setHidden, type Player, type PlayerId } from '../players';
+import { PICK_TWO, setHidden, type Player, type PlayerId } from '../players';
 import { createKiller, START_LIVES } from '../killer';
 import { createTournament, defaultName, everyone, killerName, nameTaken, shuffled, startedToday } from '../tournament';
 import { choiceDialog } from '../ui/dialog';
@@ -111,12 +111,15 @@ const startTournamentPage: PageFactory = ({ store, league }) => {
   const startBelow = h('button', { class: 'primary start-below', type: 'submit' }, 'Start tournament');
   const nameError = h('p', { class: 'error', role: 'alert' });
   nameInput.addEventListener('input', () => (nameError.textContent = ''));
+  // Start is never greyed out: with too few players ticked it says why, by each Start.
+  const whoError = h('p', { class: 'error', role: 'alert' });
+  const whoErrorBelow = h('p', { class: 'error' });
 
   const picker = playerPicker({
     chosen,
     save: (player) => store.savePlayer(player),
     onChange: () => {
-      start.disabled = startBelow.disabled = chosen.size < 2;
+      if (chosen.size >= 2) whoError.textContent = whoErrorBelow.textContent = '';
       remember();
     },
   });
@@ -124,7 +127,11 @@ const startTournamentPage: PageFactory = ({ store, league }) => {
   let starting = false;
   const submit = async (event: SubmitEvent) => {
     event.preventDefault();
-    if (chosen.size < 2 || starting) return;
+    if (starting) return;
+    if (chosen.size < 2) {
+      whoError.textContent = whoErrorBelow.textContent = PICK_TWO;
+      return;
+    }
     starting = true;
     try {
       await startIt();
@@ -189,10 +196,12 @@ const startTournamentPage: PageFactory = ({ store, league }) => {
       // The name and Start side by side, so Start is in sight without scrolling.
       h('div', { class: 'new-tournament-head' }, h('label', { class: 'field' }, h('span', null, 'Name'), nameInput), start),
       nameError,
+      whoError,
       kinds,
       livesField,
       ...picker.el,
       how,
+      whoErrorBelow,
       startBelow,
     ),
     dispose: stop,

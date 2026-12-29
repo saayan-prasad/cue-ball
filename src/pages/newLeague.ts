@@ -15,7 +15,7 @@ export const newLeaguePage: TopPageFactory = (backend, { code: suggested }) => {
       ),
     };
   }
-  const code = h('input', { type: 'text', value: suggested ?? '', placeholder: 'e.g. tuesday-league', autocomplete: 'off', autocapitalize: 'none', spellcheck: false, required: true });
+  const code = h('input', { type: 'text', value: suggested ?? '', placeholder: 'e.g. tuesday-league', autocomplete: 'off', autocapitalize: 'none', spellcheck: false });
   const venue = h('input', { type: 'text', placeholder: 'e.g. The Corner Bar', autocomplete: 'off', maxlength: 60 });
   const error = h('p', { class: 'error', role: 'alert' });
   const button = h('button', { type: 'submit', class: 'primary' }, 'Create the league');
@@ -23,7 +23,7 @@ export const newLeaguePage: TopPageFactory = (backend, { code: suggested }) => {
   const submit = async (event: Event) => {
     event.preventDefault();
     const clean = cleanCode(code.value);
-    error.textContent = codeProblem(clean) ?? '';
+    error.textContent = code.value.trim() ? (codeProblem(clean) ?? '') : 'Enter a code for the new league, such as tuesday-league.';
     if (error.textContent) return;
     button.disabled = true;
     try {
