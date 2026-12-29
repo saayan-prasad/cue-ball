@@ -328,6 +328,9 @@ export const bracketPage: PageFactory = (ctx, { id }) => {
     return { area, bracket, place };
   };
 
+  // Whether the tournament was over when last drawn (undefined before the first time).
+  let wasOver: boolean | undefined;
+
   const render = () => {
     const missing = parts.gone(tournament);
     if (missing) {
@@ -345,8 +348,14 @@ export const bracketPage: PageFactory = (ctx, { id }) => {
       onUndo: editable ? undo : undefined,
       canUndo: (view) => canUndo(t.bracket, view.match.id),
     };
+    // The last game was just played: the screen was following the games to the
+    // final, on the right. Draw the whole bracket again from the left edge, as a
+    // finished one opens, rather than leave the final alone above a tall gap.
+    const justOver = final !== undefined && wasOver === false;
+    wasOver = final !== undefined;
+    if (justOver) bracketAt = 0;
     // New results change just their matches; a bracket of a new shape is drawn again.
-    const kept = shown?.area.parentNode === el && updateBracket(shown.bracket, t, options);
+    const kept = !justOver && shown?.area.parentNode === el && updateBracket(shown.bracket, t, options);
     const fresh = kept ? undefined : drawBracket(t, options);
     if (fresh) shown = fresh;
     // Only the parts that changed are swapped, so the page doesn't move.
