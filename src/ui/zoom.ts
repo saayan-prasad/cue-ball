@@ -2,8 +2,10 @@ import { h } from './dom';
 
 /** How far a bracket can be zoomed in. */
 const MOST = 2;
-/** The least it shrinks to, even for a huge bracket. */
+/** The least − and pinching shrink it to, unless Fit needs it smaller still. */
 const LEAST = 0.25;
+/** Fit never goes below this, so a bracket can't shrink to nothing. */
+const TINIEST = 0.02;
 /** How much each − or + press changes it. */
 const STEP = 1.25;
 /** How long − and + take to glide to the new zoom, in milliseconds. */
@@ -58,15 +60,25 @@ export function bracketZoom(
     button('−', 'Zoom out', () => zoomBy(1 / STEP)),
     shown,
     button('+', 'Zoom in', () => zoomBy(STEP)),
-    button('Fit', 'Show the whole bracket', () => (finish(), set('fit'))),
+    button('Fit', 'Show the whole bracket', () => {
+      finish();
+      set('fit');
+      // From the left edge, wherever it was scrolled to.
+      bracket.scrollLeft = 0;
+    }),
   );
 
-  /** The zoom that shows the whole width. */
+  /**
+   * The zoom that shows the whole width, however small that is (like a map's
+   * or a drawing app's "zoom to fit"): a big bracket on a phone needs less than
+   * a quarter of full size.
+   */
   const fitting = () => {
     const t = tree();
     if (!t) return 1;
-    return clamp((bracket.clientWidth - 8) / fullSize(t).width);
+    return fitZoom(bracket.clientWidth - 8, fullSize(t).width);
   };
+  const clamp = (z: number) => clampZoom(z, fitting());
   const current = () => (zoom === 'fit' ? fitting() : zoom);
 
   const apply = () => {
@@ -283,6 +295,16 @@ export function fingerSpread([a, b]: Point[]): { distance: number; middle: Point
   return { distance: Math.hypot(a.x - b.x, a.y - b.y), middle: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } };
 }
 
+/** The zoom at which a bracket `width` wide fills `room`, however small, but never above full size twice over. */
+export function fitZoom(room: number, width: number): number {
+  return Math.min(MOST, Math.max(TINIEST, room / width));
+}
+
+/** A zoom kept in bounds: − and pinching stop at a quarter, or at the fit zoom `fit` if that's smaller. */
+export function clampZoom(zoom: number, fit: number): number {
+  return Math.min(MOST, Math.max(Math.min(LEAST, fit), zoom));
+}
+
 function percent(zoom: number): string {
   return `${Math.round(zoom * 100)}%`;
 }
@@ -296,8 +318,4 @@ function fullSize(tree: HTMLElement): { width: number; height: number } {
     width: parseFloat(tree.style.width) || tree.offsetWidth,
     height: parseFloat(tree.style.height) || tree.offsetHeight,
   };
-}
-
-function clamp(zoom: number): number {
-  return Math.min(MOST, Math.max(LEAST, zoom));
 }

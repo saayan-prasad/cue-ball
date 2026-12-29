@@ -32,7 +32,8 @@ server's security rules decide who can change what.
   [Glicko-2](http://www.glicko.net/glicko/glicko2.pdf) for double elimination, and
   [Weng-Lin](https://jmlr.org/papers/v12/weng11a.html) for Killer.
 - **Big screen** view for a TV, a **share link and QR code**, and **backups**.
-- **Zoom** a bracket on a phone: pinch it, use − and +, or **Fit** to see all of it at once.
+- **Zoom** a bracket on a phone: pinch it, use − and +, or **Fit** to see all of it at once,
+  from the left edge, however small that makes it.
   It opens at full size, with names big enough to read, at the first round with a game to play.
   Scrolling stops at each round, and rounds scrolled past on the left make room: the later
   rounds close up, so they aren't held apart by matches out of sight.
