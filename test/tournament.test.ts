@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { recordResult, resolve, withdraw } from '../src/bracket/resolve';
 import { addToLosers } from '../src/bracket/late';
-import { canEditPlayers, createTournament, defaultName, editPlayers, killerName, leagueNight, namedForItsDay, playing, nameTaken, renameProblem, shuffled, startedToday } from '../src/tournament';
+import { canEditPlayers, createTournament, defaultName, editPlayers, freeName, killerName, leagueNight, namedForItsDay, playing, nameTaken, renameProblem, shuffled, startedToday } from '../src/tournament';
 
 describe('tournament', () => {
   it('shuffles without losing anyone', () => {
@@ -101,6 +101,18 @@ describe('nameTaken', () => {
     expect(nameTaken('  friday, december 11, 2026 ', list)).toBe(true);
     expect(nameTaken('Friday, December 11, 2026 (late)', list)).toBe(false);
     expect(nameTaken('Old one', list)).toBe(false);
+  });
+
+  it('gives a second tournament on one night a default name of its own', () => {
+    const list = [{ name: 'Tuesday 8 December 2026' }, { name: 'Tuesday 8 December 2026 · Killer' }, { name: 'Tuesday 8 December 2026 · Killer 2' }];
+    expect(freeName('Friday 11 December 2026', list)).toBe('Friday 11 December 2026');
+    expect(freeName('Tuesday 8 December 2026', list)).toBe('Tuesday 8 December 2026 · 2');
+    expect(freeName('Tuesday 8 December 2026', [...list, { name: 'tuesday 8 december 2026 · 2' }])).toBe('Tuesday 8 December 2026 · 3');
+    expect(freeName('Tuesday 8 December 2026 · Killer', list)).toBe('Tuesday 8 December 2026 · Killer 3');
+    expect(freeName('Tuesday 8 December 2026', [{ name: 'Tuesday 8 December 2026', deletedAt: 1 }])).toBe('Tuesday 8 December 2026');
+    const at = new Date(2026, 11, 8, 21).getTime();
+    expect(namedForItsDay({ name: 'Tuesday 8 December 2026 · 2', createdAt: at })).toBe(true);
+    expect(namedForItsDay({ name: 'Tuesday 8 December 2026 · Killer 3', createdAt: at })).toBe(true);
   });
 
   it('applies when renaming a tournament too, which may keep its own name in other capitals', () => {

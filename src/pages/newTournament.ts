@@ -3,7 +3,7 @@ import { canEdit } from '../account';
 import type { PageFactory } from '../app';
 import { PICK_TWO, setHidden, type Player, type PlayerId } from '../players';
 import { createKiller, livesProblem, MOST_LIVES, START_LIVES } from '../killer';
-import { createTournament, defaultName, everyone, killerName, nameTaken, shuffled, startedToday } from '../tournament';
+import { createTournament, defaultName, everyone, freeName, killerName, nameTaken, shuffled, startedToday, type Tournament } from '../tournament';
 import { choiceDialog } from '../ui/dialog';
 import type { Store } from '../store/store';
 import { h } from '../ui/dom';
@@ -88,9 +88,14 @@ const startTournamentPage: PageFactory = ({ store, league }) => {
   const draft = loadDraft(league.code);
   const chosen = new Set<PlayerId>(draft?.chosen);
 
-  const nameInput = h('input', { type: 'text', value: draft?.name ?? defaultName(), 'aria-label': 'Tournament name' });
   // Double elimination, or Killer with a number of lives.
   let kind: 'bracket' | 'killer' = 'bracket';
+  // The league's tournaments, so a second one tonight is offered "… · 2".
+  let known: Tournament[] = [];
+  const suggested = (k = kind) => freeName(k === 'killer' ? killerName() : defaultName(), known);
+  /** Still the name the page gave it, not one typed in. */
+  const named = () => [defaultName(), killerName(), suggested('bracket'), suggested('killer')].includes(nameInput.value);
+  const nameInput = h('input', { type: 'text', value: draft?.name ?? defaultName(), 'aria-label': 'Tournament name' });
   const livesInput = h('input', { type: 'number', min: 1, max: MOST_LIVES, value: String(START_LIVES), inputmode: 'numeric', 'aria-label': 'Lives each' });
   const livesField = h('label', { class: 'field lives-field', hidden: true }, h('span', null, 'Lives each'), livesInput);
   // Said on the page: the browser's own bubble is easy to miss, and Start then seemed to do nothing.
@@ -111,16 +116,15 @@ const startTournamentPage: PageFactory = ({ store, league }) => {
     kindButton('killer', 'Killer', 'Everyone takes turns with a few lives; last one left wins'),
   );
   const remember = () => {
-    const named = nameInput.value === defaultName() || nameInput.value === killerName();
-    saveDraft(league.code, { chosen: [...chosen], kind, lives: livesInput.value, name: named ? undefined : nameInput.value });
+    saveDraft(league.code, { chosen: [...chosen], kind, lives: livesInput.value, name: named() ? undefined : nameInput.value });
   };
   nameInput.addEventListener('input', remember);
   livesInput.addEventListener('input', remember);
   const setKind = (next: typeof kind) => {
     // A name still the one it was given follows the kind, so tonight's two needn't share one.
-    const named = nameInput.value === defaultName() || nameInput.value === killerName();
+    const given = named();
     kind = next;
-    if (named) nameInput.value = kind === 'killer' ? killerName() : defaultName();
+    if (given) nameInput.value = suggested();
     for (const b of kinds.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.kind === kind));
     livesField.hidden = kind !== 'killer';
     livesError.textContent = '';
@@ -185,8 +189,12 @@ const startTournamentPage: PageFactory = ({ store, league }) => {
 
   const startIt = async () => {
     if (!(await offerTonights(alreadyAsked))) return;
-    const name = nameInput.value.trim() || defaultName();
-    if (nameTaken(name, await store.tournaments())) {
+    // Another may have started meanwhile: a given name moves on to the next free one.
+    const given = named();
+    known = await store.tournaments();
+    if (given || !nameInput.value.trim()) nameInput.value = suggested();
+    const name = nameInput.value.trim();
+    if (nameTaken(name, known)) {
       nameError.textContent = `There’s already a tournament called “${name}”. Give this one another name.`;
       nameInput.focus();
       nameInput.select();
@@ -205,6 +213,11 @@ const startTournamentPage: PageFactory = ({ store, league }) => {
 
   if (draft?.lives) livesInput.value = draft.lives;
   setKind(draft?.kind ?? 'bracket');
+  void store.tournaments().then((list) => {
+    const given = named();
+    known = list;
+    if (given) nameInput.value = suggested();
+  });
 
   let firstList = true;
   const stop = store.watchPlayers((latest) => {

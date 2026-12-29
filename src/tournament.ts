@@ -114,6 +114,19 @@ export function renameProblem(t: { id: string }, name: string, tournaments: { id
   return null;
 }
 
+/**
+ * `name`, or if a tournament already has it, the first of "name · 2",
+ * "name · 3" … that's free; for a game of Killer "… · Killer 2". So a second
+ * tournament on one night gets a default name of its own.
+ */
+export function freeName(name: string, tournaments: { name: string; deletedAt?: number }[]): string {
+  if (!nameTaken(name, tournaments)) return name;
+  const numbered = (n: number) => (name.endsWith('· Killer') ? `${name} ${n}` : `${name} · ${n}`);
+  let n = 2;
+  while (nameTaken(numbered(n), tournaments)) n++;
+  return numbered(n);
+}
+
 /** A game of Killer's name, so it isn't the same as that night's tournament's. */
 export function killerName(date = new Date()): string {
   return `${defaultName(date)} · Killer`;
@@ -123,12 +136,12 @@ export function killerName(date = new Date()): string {
  * Still called by the day it was started on, so its date needn't be shown
  * again. Goes by the date, so it's the same on every phone: names given
  * before they were always in English count too, as this phone or a British or
- * American one wrote them, with or without the year, and a second game of
- * Killer on one night ("· Killer 2") as well.
+ * American one wrote them, with or without the year, and a second one on the
+ * same night ("· 2", "· Killer 2") as well.
  */
 export function namedForItsDay(t: { name: string; createdAt: number }): boolean {
   const plain = (name: string) => name.replace(/,/g, '').replace(/\s+/g, ' ').trim();
-  const name = plain(t.name.replace(/\s*·\s*Killer(\s+\d+)?\s*$/, ''));
+  const name = plain(t.name.replace(/\s*·\s*(Killer(\s+\d+)?|\d+)\s*$/, ''));
   if (name === defaultName(new Date(t.createdAt))) return true;
   // Older names went by the calendar day, not the night.
   const days = [leagueNight(new Date(t.createdAt)), new Date(t.createdAt)];
