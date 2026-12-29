@@ -10,7 +10,7 @@ import type { ExampleData } from '../src/example';
 import { createKiller, killerState, shoot } from '../src/killer';
 import { finish, markEnd } from '../src/lock';
 import type { Player } from '../src/players';
-import { everyone, shuffled, type BracketTournament, type KillerTournament, type Tournament } from '../src/tournament';
+import { defaultName, everyone, shuffled, type BracketTournament, type KillerTournament, type Tournament } from '../src/tournament';
 import { layoutTree } from '../src/ui/treeLayout';
 import type { MatchView } from '../src/bracket/resolve';
 
@@ -26,6 +26,11 @@ const WEEKS = 10;
 const LAST = Date.UTC(2026, 11, 8, 19, 30); // a Tuesday evening
 const WEEK = 7 * 24 * 60 * 60 * 1000;
 const MINUTE = 60 * 1000;
+// The app's own name for a night, "Tuesday 8 December 2026", for its date in UTC, wherever this runs.
+const dayOf = (at: number) => {
+  const day = new Date(at);
+  return defaultName(new Date(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate(), 12));
+};
 
 it('makes the example league', () => {
   const id = (name: string) => `ex-${name.toLowerCase()}`;
@@ -41,7 +46,7 @@ it('makes the example league', () => {
     const spare = NAMES.map(id).filter((p) => !tonight.includes(p));
     let t: BracketTournament = {
       id: `example-${w + 1}`,
-      name: new Date(start).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }),
+      name: dayOf(start),
       createdAt: start,
       players: tonight,
       bracket: buildBracket(tonight),
@@ -86,7 +91,6 @@ it('makes the example league', () => {
   // tournament, some nights one before it or two in a row, and a couple of
   // Thursdays with only Killer. The last Tuesday has one still being played.
   // Better players pot more. Names keep the day the night started on.
-  const dayOf = (at: number) => new Date(at).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
   type Game = { week: number; when: 'before' | 'after' | 'again' | 'thursday' | 'live'; lives: number };
   const games: Game[] = [
     { week: 0, when: 'after', lives: 3 },
