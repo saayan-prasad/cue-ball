@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { recordResult, resolve, withdraw } from '../src/bracket/resolve';
 import { addToLosers } from '../src/bracket/late';
-import { canEditPlayers, createTournament, defaultName, editPlayers, freeName, killerName, leagueNight, namedForItsDay, playing, nameTaken, renameProblem, shuffled, startedToday } from '../src/tournament';
+import { canEditPlayers, createTournament, defaultName, editPlayers, freeName, killerName, leagueNight, namedForItsDay, playing, nameTaken, renameProblem, shuffled, startedToday, tournamentNameProblem } from '../src/tournament';
 
 describe('tournament', () => {
   it('shuffles without losing anyone', () => {
@@ -126,6 +126,14 @@ describe('nameTaken', () => {
     expect(renameProblem({ id: 'a' }, 'tuesday 8 december 2026', list)).toBeNull();
     expect(renameProblem({ id: 'a' }, 'Old one', list)).toBeNull();
     expect(renameProblem({ id: 'a' }, 'Final', list)).toBeNull();
+  });
+
+  it('keeps names to 60 characters, long enough for any day’s', () => {
+    expect(tournamentNameProblem('W'.repeat(60), [])).toBeNull();
+    expect(tournamentNameProblem(` ${'W'.repeat(60)} `, [])).toBeNull();
+    expect(tournamentNameProblem('W'.repeat(61), [])).toBe('Keep names to 60 characters.');
+    expect(renameProblem({ id: 'a' }, 'W'.repeat(200), [])).toBe('Keep names to 60 characters.');
+    expect(tournamentNameProblem('Wednesday 30 September 2026 · Killer 12', [])).toBeNull();
   });
 });
 

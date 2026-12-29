@@ -110,6 +110,8 @@ interface PromptOptions {
   danger?: boolean;
   /** Returns a message to show, or null if the value is fine. */
   check?: (value: string) => string | null;
+  /** The most characters the box takes. */
+  maxLength?: number;
 }
 
 /** Asks for one line of text. Resolves null if cancelled. */
@@ -119,6 +121,7 @@ export function promptDialog(options: PromptOptions): Promise<string | null> {
       type: 'text',
       value: options.value ?? '',
       autocomplete: 'off',
+      maxlength: options.maxLength,
     });
     const error = h('p', { class: 'error', role: 'alert' });
     const dialog: HTMLDialogElement = h(

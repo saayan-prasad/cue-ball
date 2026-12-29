@@ -5,7 +5,7 @@ import { canUnlock, finish, unlock, unlockableUntil, unlockPromise } from '../lo
 import { goToLeague, leagueHref } from '../paths';
 import type { PlayerId } from '../players';
 import { chooseTutorial } from '../tour/choose';
-import { renameProblem, type Tournament } from '../tournament';
+import { MAX_TOURNAMENT_NAME, renameProblem, type Tournament } from '../tournament';
 import { canRestore, isDeleted, moveToTrash, restore } from '../trash';
 import { confirmDialog, promptDialog } from '../ui/dialog';
 import { h } from '../ui/dom';
@@ -128,6 +128,7 @@ export function tournamentParts({ store, league }: AppContext, id: string, accou
       label: 'Name',
       value: current,
       confirm: 'Rename',
+      maxLength: MAX_TOURNAMENT_NAME,
       check: (value) => renameProblem({ id }, value, others),
     });
     if (name === null || name.trim() === current) return;

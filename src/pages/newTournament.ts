@@ -3,7 +3,7 @@ import { canEdit } from '../account';
 import type { PageFactory } from '../app';
 import { PICK_TWO, setHidden, type Player, type PlayerId } from '../players';
 import { createKiller, livesProblem, MOST_LIVES, START_LIVES } from '../killer';
-import { createTournament, defaultName, everyone, freeName, killerName, nameTaken, shuffled, startedToday, type Tournament } from '../tournament';
+import { createTournament, defaultName, everyone, freeName, killerName, MAX_TOURNAMENT_NAME, shuffled, startedToday, tournamentNameProblem, type Tournament } from '../tournament';
 import { choiceDialog } from '../ui/dialog';
 import type { Store } from '../store/store';
 import { h } from '../ui/dom';
@@ -95,7 +95,7 @@ const startTournamentPage: PageFactory = ({ store, league }) => {
   const suggested = (k = kind) => freeName(k === 'killer' ? killerName() : defaultName(), known);
   /** Still the name the page gave it, not one typed in. */
   const named = () => [defaultName(), killerName(), suggested('bracket'), suggested('killer')].includes(nameInput.value);
-  const nameInput = h('input', { type: 'text', value: draft?.name ?? defaultName(), 'aria-label': 'Tournament name' });
+  const nameInput = h('input', { type: 'text', value: draft?.name ?? defaultName(), maxlength: MAX_TOURNAMENT_NAME, 'aria-label': 'Tournament name' });
   const livesInput = h('input', { type: 'number', min: 1, max: MOST_LIVES, value: String(START_LIVES), inputmode: 'numeric', 'aria-label': 'Lives each' });
   const livesField = h('label', { class: 'field lives-field', hidden: true }, h('span', null, 'Lives each'), livesInput);
   // Said on the page: the browser's own bubble is easy to miss, and Start then seemed to do nothing.
@@ -194,8 +194,9 @@ const startTournamentPage: PageFactory = ({ store, league }) => {
     known = await store.tournaments();
     if (given || !nameInput.value.trim()) nameInput.value = suggested();
     const name = nameInput.value.trim();
-    if (nameTaken(name, known)) {
-      nameError.textContent = `There’s already a tournament called “${name}”. Give this one another name.`;
+    const problem = tournamentNameProblem(name, known);
+    if (problem) {
+      nameError.textContent = problem.startsWith('There’s') ? `${problem} Give this one another name.` : problem;
       nameInput.focus();
       nameInput.select();
       return;

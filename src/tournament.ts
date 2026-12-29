@@ -103,15 +103,24 @@ export function nameTaken(name: string, tournaments: { name: string; deletedAt?:
   return tournaments.some((t) => t.deletedAt === undefined && t.name.trim().toLocaleLowerCase() === wanted);
 }
 
+/** The longest a tournament's name can be: room for any day's name, "· Killer 2" included, and a bit more. */
+export const MAX_TOURNAMENT_NAME = 60;
+
 /**
- * Why a tournament can't be renamed to `name`, or null if it can: it needs a
- * name, and one no other tournament (not deleted) has, as when starting one.
+ * Why a tournament can't have `name`, or null if it can: it needs one, not
+ * too long, that no other tournament (not deleted) has.
  */
-export function renameProblem(t: { id: string }, name: string, tournaments: { id: string; name: string; deletedAt?: number }[]): string | null {
+export function tournamentNameProblem(name: string, tournaments: { name: string; deletedAt?: number }[]): string | null {
   const clean = name.trim();
   if (!clean) return 'Enter a name.';
-  if (nameTaken(clean, tournaments.filter((other) => other.id !== t.id))) return `There’s already a tournament called “${clean}”.`;
+  if (clean.length > MAX_TOURNAMENT_NAME) return `Keep names to ${MAX_TOURNAMENT_NAME} characters.`;
+  if (nameTaken(clean, tournaments)) return `There’s already a tournament called “${clean}”.`;
   return null;
+}
+
+/** Why a tournament can't be renamed to `name`, or null if it can: as when starting one. */
+export function renameProblem(t: { id: string }, name: string, tournaments: { id: string; name: string; deletedAt?: number }[]): string | null {
+  return tournamentNameProblem(name, tournaments.filter((other) => other.id !== t.id));
 }
 
 /**

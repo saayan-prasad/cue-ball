@@ -29,6 +29,15 @@ h1 {
   margin: 0 0 1rem;
 }
 
+/* A long name with no spaces in it (or a long word) breaks onto the next line rather than widening the page. */
+h1,
+h2,
+.tournament-link strong,
+.dialog,
+.toast {
+  overflow-wrap: anywhere;
+}
+
 h2 {
   font-size: 1.15rem;
   margin: 1.5rem 0 0.6rem;
