@@ -42,6 +42,8 @@ server's security rules decide who can change what.
   and, with more contrast, High contrast, GitHub and Dracula,
   each in light and dark or following the phone's setting, from **Change theme** at the bottom of every
   page. Dracula, light or dark as the phone is set, until a phone picks another. Each phone remembers its own; colours are in `src/style.css`, names in `src/ui/theme.ts`.
+  In every theme, words reach a contrast of 4.5:1 and marks such as hearts and ✓ 3:1 (WCAG AA),
+  checked by `test/theme.test.ts`.
 - **Live on every phone**, for any number of leagues, each opened by its own code.
 - **Report a problem** from any page, read only by the owner.
 - **Tutorials** for following a league and for running one, and an **example league** where
