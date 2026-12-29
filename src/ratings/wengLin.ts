@@ -24,9 +24,12 @@ const KAPPA = 0.0001;
  * and a new player's uncertainty is 350, as in Glicko-2.
  */
 const SCALE = 350 / START.sigma;
-/** A rating is provisional with fewer games than this, or while it's still this unsure. */
+/**
+ * A rating is provisional ("new") with fewer games than this. Not by how
+ * unsure it is: in Killer the uncertainty only shrinks slowly, so after dozens
+ * of games everyone was still "new".
+ */
 const PROVISIONAL_GAMES = 5;
-const PROVISIONAL_DEVIATION = 200;
 
 /** Everyone's skill after one game, `order` being the finishing order, the winner first. */
 export function rateGame(order: readonly Skill[]): Skill[] {
@@ -72,7 +75,7 @@ export const wengLin: RankingSystem = {
         rating: 1500 + (s.mu - START.mu) * SCALE,
         deviation,
         games,
-        provisional: games < PROVISIONAL_GAMES || deviation > PROVISIONAL_DEVIATION,
+        provisional: games < PROVISIONAL_GAMES,
       });
     }
     return ratings;

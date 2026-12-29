@@ -40,6 +40,12 @@ describe('Weng-Lin (Plackett-Luce)', () => {
     expect(ratings.get('c')!.rating).toBeLessThan(1500);
     expect(ratings.get('a')).toMatchObject({ games: 1, provisional: true });
   });
+
+  it('stops marking a rating new after 5 games, however unsure it still is', () => {
+    const games = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `g${i}`, at: i, order: i % 2 ? ['a', 'b', 'c', 'd'] : ['d', 'c', 'b', 'a'] }));
+    expect(wengLin.compute(games(4)).get('a')).toMatchObject({ games: 4, provisional: true });
+    expect(wengLin.compute(games(5)).get('a')).toMatchObject({ games: 5, provisional: false });
+  });
 });
 
 describe('Killer ratings', () => {
