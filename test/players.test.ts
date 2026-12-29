@@ -8,6 +8,8 @@ import {
   type Player,
   earlierNames,
   findByName,
+  howItDiffers,
+  namedAs,
   listNames,
   lookalike,
   newNameProblem,
@@ -104,11 +106,13 @@ describe('names that only differ by accents', () => {
   const zoe = createPlayer([celine], 'Zoë');
   const league = [celine, zoe];
 
-  it('are found, but exact names (ignoring capitals) aren’t lookalikes', () => {
+  it('are found, capitals too, but exact names aren’t lookalikes', () => {
     expect(plainName('  Zoë  Ann ')).toBe('zoe ann');
     expect(lookalike(league, 'Celine')).toBe(celine);
     expect(lookalike(league, ' ZOE ')).toBe(zoe);
-    expect(lookalike(league, 'céline')).toBeUndefined(); // the same name: refused as before
+    expect(lookalike(league, 'céline')).toBe(celine);
+    expect(lookalike(league, 'CÉLINE')).toBe(celine);
+    expect(lookalike(league, ' Céline ')).toBeUndefined(); // simply her
     expect(lookalike(league, 'Celine M.')).toBeUndefined();
     expect(lookalike(league, 'Celine', celine.id)).toBeUndefined(); // renaming Céline to Celine
     expect(newNameProblem(league, 'celine')).toMatch(/looks too like Céline/);
@@ -166,6 +170,39 @@ describe('names that only differ by accents', () => {
     const added = await createPlayers(() => now, 'zoe', async () => ((now = [...league, other]), { kind: 'new', name: 'zoe k' }));
     expect(added.created).toEqual([]);
     expect(added.existing).toEqual([other]);
+  });
+});
+
+describe('howItDiffers', () => {
+  it('says whether accents, capitals or both differ', () => {
+    expect(howItDiffers('Celine', 'Céline')).toBe('its accents');
+    expect(howItDiffers('CÉLINE', 'Céline')).toBe('its capitals');
+    expect(howItDiffers(' CELINE ', 'Céline')).toBe('its accents and capitals');
+  });
+});
+
+describe('names with accents typed in other capitals', () => {
+  it('are asked about too: the same person, or someone else who needs another name', async () => {
+    const celine = createPlayer([], 'Céline');
+    const asked: string[] = [];
+    const same = await createPlayers([celine], 'CÉLINE, céline', async (typed) => (asked.push(typed), { kind: 'same' }));
+    expect(asked).toEqual(['CÉLINE', 'céline']);
+    expect(same.existing).toEqual([celine]);
+    expect(same.created).toEqual([]);
+    const other = await createPlayers([celine], 'CÉLINE', async () => ({ kind: 'new', name: 'Céline B.' }));
+    expect(other.created.map((p) => p.name)).toEqual(['Céline B.']);
+    // The exact name is simply her, with nothing to ask.
+    const exact = await createPlayers([celine], 'Céline', async () => {
+      throw new Error('asked');
+    });
+    expect(exact.existing).toEqual([celine]);
+  });
+
+  it('but a name without accents in other capitals is simply them', () => {
+    const ann = createPlayer([], 'Ann');
+    expect(lookalike([ann], 'ANN')).toBeUndefined();
+    expect(namedAs([ann], ' ann ')).toBe(ann);
+    expect(lookalike([ann], 'Ánn')).toBe(ann);
   });
 });
 

@@ -55,8 +55,9 @@ server's security rules decide who can change what.
 
 1. **Players:** add everyone who comes along. Type several names at once with commas or
    semicolons: `Ann, Bob; Cat`. Hide people who stop coming; their results are kept.
-   Typing a name that only differs from a player's by accents ("Celine" when there's a
-   Céline) asks whether it's them; if not, add a surname or an initial ("Celine M.").
+   Typing a name that only differs from a player's by accents, or by capitals when it has
+   accents ("Celine" or "CÉLINE" when there's a Céline), asks whether it's them; if not,
+   add a surname or an initial ("Celine M.").
 2. **New tournament:** choose **Double elimination** or **Killer** (and how many lives), tick
    who's playing tonight and press **Start tournament**. What's been chosen is kept, in that
    browser tab, if you look at another page before starting.

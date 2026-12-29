@@ -137,7 +137,7 @@ export async function createPlayers(latest: PlayersNow, text: string, ask?: AskL
   for (const typed of names) {
     let name = typed;
     let all = [...players, ...added.created];
-    const found = findByName(all, name);
+    const found = namedAs(all, name);
     if (found) {
       already(found);
       continue;
@@ -227,20 +227,37 @@ export function findByName(players: readonly Player[], name: string): Player | u
   return players.find((p) => p.name.toLocaleLowerCase() === lower);
 }
 
+/** Whether a name has accents, as in Céline or Zoë. */
+function hasAccents(name: string): boolean {
+  return /\p{M}/u.test(name.normalize('NFD'));
+}
+
+/**
+ * The player this name simply is: their exact name, or in other capitals when
+ * it has no accents ("ann" for Ann), extra spaces aside. Typed any other way
+ * than a name with accents is ("Celine", "CÉLINE" or "céline" for Céline), it's
+ * a lookalike, to ask about.
+ */
+export function namedAs(players: readonly Player[], name: string): Player | undefined {
+  const clean = cleanName(name);
+  const lower = clean.toLocaleLowerCase();
+  return players.find((p) => p.name === clean) ?? players.find((p) => !hasAccents(p.name) && p.name.toLocaleLowerCase() === lower);
+}
+
 /** A name without accents or capitals, its spaces tidied: "Zoë " and "zoe" are both "zoe". */
 export function plainName(name: string): string {
   return cleanName(name).normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase();
 }
 
 /**
- * Another player whose name differs from `name` only by accents, such as
- * Céline for "Celine" or Zoë for "zoe": most likely the same person, typed
- * without the accent. Not one with exactly that name (ignoring capitals): that's
- * simply the same name. `exceptId`: the player being renamed.
+ * Another player whose name differs from `name` only by accents, or by
+ * capitals when it has accents: Céline for "Celine", "CÉLINE" or "céline", or
+ * Zoë for "zoe". Most likely the same person, typed differently. Not one this
+ * name simply is (see namedAs). `exceptId`: the player being renamed.
  */
 export function lookalike(players: readonly Player[], name: string, exceptId?: PlayerId): Player | undefined {
   const others = players.filter((p) => p.id !== exceptId);
-  if (findByName(others, name)) return undefined;
+  if (namedAs(others, name)) return undefined;
   const plain = plainName(name);
   return others.find((p) => plainName(p.name) === plain);
 }
@@ -253,6 +270,14 @@ export function lookalike(players: readonly Player[], name: string, exceptId?: P
  */
 export type LookalikeAnswer = { kind: 'same' } | { kind: 'new'; name: string } | { kind: 'cancel' } | { kind: 'left' };
 export type AskLookalike = (typed: string, like: Player) => Promise<LookalikeAnswer>;
+
+/** How a typed name differs from a lookalike's: "its accents", "its capitals" or "its accents and capitals". */
+export function howItDiffers(typed: string, name: string): string {
+  const clean = cleanName(typed);
+  const accents = clean.toLocaleLowerCase() !== name.toLocaleLowerCase();
+  const capitals = clean.normalize('NFD').replace(/\p{M}/gu, '') !== name.normalize('NFD').replace(/\p{M}/gu, '');
+  return accents && capitals ? 'its accents and capitals' : accents ? 'its accents' : 'its capitals';
+}
 
 /** Why a name for someone new can't be used, lookalikes included, or null. */
 export function newNameProblem(players: readonly Player[], name: string, exceptId?: PlayerId): string | null {

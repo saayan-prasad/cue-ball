@@ -80,6 +80,8 @@ export const playersPage: PageFactory = ({ store, accounts }) => {
       value: player.name,
       confirm: 'Rename',
       check: (value) => {
+        // "CÉLINE" when there's a Céline is asked about next, not refused.
+        if (lookalike(players, value, player.id)) return null;
         try {
           renamePlayer(players, player, value, { unlimited: unlimited() });
           return null;
@@ -91,7 +93,7 @@ export const playersPage: PageFactory = ({ store, accounts }) => {
     if (name === null) return;
     const like = lookalike(players, name, player.id);
     if (!like) return giveName(player, name);
-    // "Celine" when there's a Céline: they may be the same person.
+    // "Celine" or "CÉLINE" when there's a Céline: they may be the same person.
     const answer = await askLookalike(name, like, () => players.filter((p) => p.id !== player.id));
     if (answer.kind === 'same') toast(`${player.name} keeps their name: two players can’t be joined into one. Hide ${player.name} if they’re the same person as ${like.name}.`);
     else if (answer.kind === 'new') await giveName(player, answer.name);

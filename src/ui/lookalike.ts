@@ -1,9 +1,9 @@
-import { cleanName, newNameProblem, type LookalikeAnswer, type Player } from '../players';
+import { cleanName, howItDiffers, newNameProblem, type LookalikeAnswer, type Player } from '../players';
 import { choiceDialog, promptDialog } from './dialog';
 
 /**
- * A typed name that only differs from a player's by accents ("Celine" when
- * there's a Céline): asks whether it's them. If not, asks for a surname or an
+ * A typed name that only differs from a player's by accents or capitals
+ * ("Celine" or "CÉLINE" when there's a Céline): asks whether it's them. If not, asks for a surname or an
  * initial to tell the two apart, such as "Celine M.". Going to another page
  * closes the question and gives 'left'. `players`: everyone, to check the new
  * name against.
@@ -13,7 +13,7 @@ export async function askLookalike(typed: string, like: Player, players: () => r
   const left = () => location.hash !== page;
   const answer = await choiceDialog({
     title: `${like.name} is already a player. Same person?`,
-    message: `“${cleanName(typed)}” only differs from ${like.name} by its accents.`,
+    message: `“${cleanName(typed)}” only differs from ${like.name} by ${howItDiffers(typed, like.name)}.`,
     choices: [
       { value: 'same', label: `Yes, ${like.name}` },
       { value: 'other', label: 'No, someone else' },

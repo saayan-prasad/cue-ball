@@ -18,7 +18,7 @@ import { addToLosers, addToWinners } from '../bracket/late';
 import { rebuild } from '../bracket/rebuild';
 import { standings } from '../bracket/standings';
 import type { Bracket } from '../bracket/types';
-import { cleanName, createPlayer, findByName, lookalike, nameProblem, PICK_TWO, setHidden, sortByName, type Player, type PlayerId } from '../players';
+import { cleanName, createPlayer, lookalike, namedAs, nameProblem, PICK_TWO, setHidden, sortByName, type Player, type PlayerId } from '../players';
 import { canEditPlayers, editPlayers, everyone, isKiller, playing, type BracketTournament } from '../tournament';
 import { bracketFrom, bracketView, packBracket, updateBracket, type BracketViewOptions } from '../ui/bracketView';
 import { choiceDialog, confirmDialog, nameDialog, open } from '../ui/dialog';
@@ -129,17 +129,18 @@ export const bracketPage: PageFactory = (ctx, { id }) => {
       moreNames: outside.filter((p) => p.hidden).map((p) => p.name),
       check: (value) => {
         if (!cleanName(value)) return 'Enter a name.';
-        const existing = findByName(players, value);
+        const existing = namedAs(players, value);
         if (existing && inIt.has(existing.id)) return `${existing.name} is already playing.`;
-        return existing ? null : nameProblem(players, value);
+        // A lookalike ("CÉLINE" when there's a Céline) is asked about next.
+        return existing || lookalike(players, value) ? null : nameProblem(players, value);
       },
     });
     if (typed === null) return;
     let name = typed;
-    let existing = findByName(players, name);
+    let existing = namedAs(players, name);
     const like = existing ? undefined : lookalike(players, name);
     if (like) {
-      // "Celine" when there's a Céline: most likely her.
+      // "Celine" or "CÉLINE" when there's a Céline: most likely her.
       const answer = await askLookalike(name, like, () => players);
       if (answer.kind === 'left' || answer.kind === 'cancel') return;
       if (answer.kind === 'same') existing = like;
