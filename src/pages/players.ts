@@ -2,15 +2,17 @@ import { canEdit } from '../account';
 import type { PageFactory } from '../app';
 import { computeKillerRatings, computeRatings, killerRatingSystem, ratingSystem } from '../ratings';
 import type { Rating } from '../ratings/types';
-import { addedMessage, createPlayers, earlierNames, lookalike, renamePlayer, secondTap, setHidden, sortByName, type Player } from '../players';
+import { addedMessage, createPlayers, earlierNames, inLeague, keptIds, lookalike, renamePlayer, secondTap, setHidden, sortByName, type Player } from '../players';
 import { h, replaceChildren } from '../ui/dom';
 import { choiceDialog, promptDialog } from '../ui/dialog';
 import { askLookalike } from '../ui/lookalike';
 import { toast } from '../ui/toast';
+import type { Tournament } from '../tournament';
 
 export const playersPage: PageFactory = ({ store, accounts }) => {
   const editing = canEdit(accounts.current());
   let players: Player[] = [];
+  let tournaments: Tournament[] = [];
   let showHidden = false;
   // Each kind of game has its own ratings; one is shown at a time.
   let bracketRatings = new Map<string, Rating>();
@@ -117,7 +119,8 @@ export const playersPage: PageFactory = ({ store, accounts }) => {
     );
 
   const render = () => {
-    const sorted = sortByName(players);
+    // Someone joined into another player isn't listed: they're that player.
+    const sorted = sortByName(inLeague(players));
     if (byRating) sorted.sort((a, b) => (ratings.get(b.id)?.rating ?? -1) - (ratings.get(a.id)?.rating ?? -1));
     const active = sorted.filter((p) => !p.hidden);
     const hidden = sorted.filter((p) => p.hidden);
@@ -171,15 +174,22 @@ export const playersPage: PageFactory = ({ store, accounts }) => {
     kindButton('killer', 'Killer'),
   );
 
-  const stopTournaments = store.watchTournaments((tournaments) => {
-    bracketRatings = computeRatings(tournaments);
-    killerRatings = computeKillerRatings(tournaments);
+  // Ratings count someone joined into another player as that player (see join.ts).
+  const rate = () => {
+    const kept = keptIds(players);
+    bracketRatings = computeRatings(tournaments, ratingSystem, kept);
+    killerRatings = computeKillerRatings(tournaments, killerRatingSystem, kept);
     showKind(kind);
+  };
+
+  const stopTournaments = store.watchTournaments((latest) => {
+    tournaments = latest;
+    rate();
   });
 
   const stop = store.watchPlayers((latest) => {
     players = latest;
-    render();
+    rate();
   });
 
   return {

@@ -1,4 +1,4 @@
-import { addedMessage, createPlayers, secondTap, sortByName, type Player, type PlayerId } from '../players';
+import { addedMessage, createPlayers, inLeague, keptIds, secondTap, sortByName, type Player, type PlayerId } from '../players';
 import { h, replaceChildren } from './dom';
 import { askLookalike } from './lookalike';
 
@@ -44,7 +44,8 @@ export function playerPicker(options: {
     );
 
   const render = () => {
-    const sorted = sortByName(players);
+    // Someone joined into another player isn't listed: they're that player (see join.ts).
+    const sorted = sortByName(inLeague(players));
     const active = sorted.filter((p) => !p.hidden);
     // A hidden player who has been picked stays on show, so they can be unpicked.
     const hidden = sorted.filter((p) => p.hidden);
@@ -110,7 +111,7 @@ export function playerPicker(options: {
         'div',
         { class: 'row who' },
         h('h2', null, "Who's playing?"),
-        h('button', { type: 'button', class: 'link', onclick: () => (players.filter((p) => !p.hidden).forEach((p) => chosen.add(p.id)), render()) }, 'Everyone'),
+        h('button', { type: 'button', class: 'link', onclick: () => (inLeague(players).filter((p) => !p.hidden).forEach((p) => chosen.add(p.id)), render()) }, 'Everyone'),
         h('button', { type: 'button', class: 'link', onclick: () => (chosen.clear(), render()) }, 'Nobody'),
         h('span', { class: 'spacer' }),
         count,
@@ -127,6 +128,14 @@ export function playerPicker(options: {
     ],
     setPlayers: (latest) => {
       players = latest;
+      // Someone ticked who has since been joined into another player: tick that player instead.
+      const kept = keptIds(latest);
+      for (const id of [...chosen]) {
+        if (kept(id) !== id) {
+          chosen.delete(id);
+          chosen.add(kept(id));
+        }
+      }
       render();
     },
   };

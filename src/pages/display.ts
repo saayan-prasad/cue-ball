@@ -2,7 +2,7 @@ import { leagueHref } from '../paths';
 import type { PageFactory } from '../app';
 import { resolve } from '../bracket/resolve';
 import { ordinal, podium, standings } from '../bracket/standings';
-import type { Player } from '../players';
+import { playerNames, type Player } from '../players';
 import { killerStandings, killerState } from '../killer';
 import { isKiller, type Tournament } from '../tournament';
 import { bracketView } from '../ui/bracketView';
@@ -42,7 +42,7 @@ export const displayPage: PageFactory = ({ store, league }, { id }) => {
       return;
     }
     const t = tournament;
-    const names = new Map(players.map((p) => [p.id, p.name]));
+    const names = playerNames(players);
     const state = isKiller(t) ? killerState(t) : undefined;
     const final = isKiller(t) ? killerStandings(state!) : standings(resolve(t.bracket));
     replaceChildren(

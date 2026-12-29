@@ -18,7 +18,7 @@ import { addToLosers, addToWinners } from '../bracket/late';
 import { rebuild } from '../bracket/rebuild';
 import { standings } from '../bracket/standings';
 import type { Bracket } from '../bracket/types';
-import { cleanName, createPlayer, lookalike, namedAs, nameProblem, PICK_TWO, setHidden, sortByName, type Player, type PlayerId } from '../players';
+import { cleanName, createPlayer, inLeague, keptIds, keptPlayer, lookalike, namedAs, playerNames, nameProblem, PICK_TWO, setHidden, sortByName, type Player, type PlayerId } from '../players';
 import { canEditPlayers, editPlayers, everyone, isKiller, playing, type BracketTournament } from '../tournament';
 import { bracketFrom, bracketView, packBracket, updateBracket, type BracketViewOptions } from '../ui/bracketView';
 import { choiceDialog, confirmDialog, nameDialog, open } from '../ui/dialog';
@@ -39,7 +39,7 @@ export const bracketPage: PageFactory = (ctx, { id }) => {
   // What every kind of tournament's page has.
   const parts = tournamentParts(ctx, id, () => account);
 
-  const name = (id: PlayerId | undefined) => players.find((p) => p.id === id)?.name ?? '?';
+  const name = (id: PlayerId | undefined) => (id && playerNames(players).get(id)) ?? '?';
 
   /** Applies a change to the latest saved tournament; shows any problem. */
   const change = async (update: (t: BracketTournament) => BracketTournament) => {
@@ -120,8 +120,10 @@ export const bracketPage: PageFactory = (ctx, { id }) => {
 
   const addLate = async () => {
     const t = tournament!;
-    const inIt = new Set(everyone(t));
-    const outside = sortByName(players.filter((p) => !inIt.has(p.id)));
+    // Someone joined into another player is that player (see join.ts).
+    const kept = keptIds(players);
+    const inIt = new Set(everyone(t).map(kept));
+    const outside = sortByName(inLeague(players).filter((p) => !inIt.has(p.id)));
     const typed = await nameDialog({
       title: 'Add a late player',
       confirm: 'Next',
@@ -129,7 +131,8 @@ export const bracketPage: PageFactory = (ctx, { id }) => {
       moreNames: outside.filter((p) => p.hidden).map((p) => p.name),
       check: (value) => {
         if (!cleanName(value)) return 'Enter a name.';
-        const existing = namedAs(players, value);
+        const named = namedAs(players, value);
+        const existing = named && keptPlayer(players, named);
         if (existing && inIt.has(existing.id)) return `${existing.name} is already playing.`;
         // A lookalike ("CÉLINE" when there's a Céline) is asked about next.
         return existing || lookalike(players, value) ? null : nameProblem(players, value);
@@ -137,13 +140,14 @@ export const bracketPage: PageFactory = (ctx, { id }) => {
     });
     if (typed === null) return;
     let name = typed;
-    let existing = namedAs(players, name);
+    const named = namedAs(players, name);
+    let existing = named && keptPlayer(players, named);
     const like = existing ? undefined : lookalike(players, name);
     if (like) {
       // "Celine" or "CÉLINE" when there's a Céline: most likely her.
       const answer = await askLookalike(name, like, () => players);
       if (answer.kind === 'left' || answer.kind === 'cancel') return;
-      if (answer.kind === 'same') existing = like;
+      if (answer.kind === 'same') existing = keptPlayer(players, like);
       else name = answer.name;
     }
     if (existing && inIt.has(existing.id)) return toast(`${existing.name} is already playing.`);
@@ -340,7 +344,7 @@ export const bracketPage: PageFactory = (ctx, { id }) => {
       return;
     }
     const t = tournament!;
-    const names = new Map(players.map((p) => [p.id, p.name]));
+    const names = playerNames(players);
     const final = standings(resolve(t.bracket));
     const editable = canEdit(account) && !t.locked;
     const options: BracketViewOptions = {

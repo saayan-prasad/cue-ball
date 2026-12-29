@@ -10,6 +10,11 @@ export interface Player {
   createdAt: number;
   /** Names they had before, oldest first (see renamePlayer). */
   pastNames?: PastName[];
+  /**
+   * Joined into this other player, found to be the same person (see
+   * join.ts): their games count as that player's, under that player's name.
+   */
+  joinedTo?: PlayerId;
 }
 
 export interface PastName {
@@ -90,6 +95,38 @@ export function setHidden(player: Player, hidden: boolean): Player {
   return { ...player, hidden };
 }
 
+/**
+ * Who each player counts as: themselves, or the player they were joined into
+ * (and so on, if that one was joined too). Unknown ids count as themselves.
+ */
+export function keptIds(players: readonly Player[]): (id: PlayerId) => PlayerId {
+  const byId = new Map(players.map((p) => [p.id, p]));
+  return (id) => {
+    let player = byId.get(id);
+    // Never more steps than players: a loop, which shouldn't happen, can't hang.
+    for (let steps = 0; player?.joinedTo && byId.has(player.joinedTo) && steps < byId.size; steps++) player = byId.get(player.joinedTo);
+    return player?.id ?? id;
+  };
+}
+
+/** The player someone counts as (see keptIds). */
+export function keptPlayer(players: readonly Player[], player: Player): Player {
+  const id = keptIds(players)(player.id);
+  return players.find((p) => p.id === id) ?? player;
+}
+
+/** Everyone's name by id, a joined player under the name of the player they were joined into. */
+export function playerNames(players: readonly Player[]): Map<PlayerId, string> {
+  const kept = keptIds(players);
+  const byId = new Map(players.map((p) => [p.id, p.name]));
+  return new Map(players.map((p) => [p.id, byId.get(kept(p.id)) ?? p.name]));
+}
+
+/** The players to list and pick from: everyone not joined into someone else. */
+export function inLeague<T extends Player>(players: readonly T[]): T[] {
+  return players.filter((p) => !p.joinedTo);
+}
+
 export function sortByName<T extends { name: string }>(players: readonly T[]): T[] {
   return [...players].sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
 }
@@ -131,7 +168,9 @@ export async function createPlayers(latest: PlayersNow, text: string, ask?: AskL
   const added: AddedNames = { created: [], existing: [], rejected: [], problems: [] };
   if (names.length === 0) return { ...added, problems: ['Enter a name.'] };
   const short = (name: string) => (name.length > 20 ? `${name.slice(0, 20)}…` : name);
-  const already = (player: Player) => {
+  const already = (named: Player) => {
+    // A name of someone joined into another player is that player.
+    const player = keptPlayer([...players, ...added.created], named);
     if (!added.existing.includes(player) && !added.created.includes(player)) added.existing.push(player);
   };
   for (const typed of names) {

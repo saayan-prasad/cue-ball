@@ -1,7 +1,7 @@
 import { canEdit } from '../account';
 import type { PageFactory } from '../app';
 import { killerStandings, killerState, shoot, undoShot, type Shot } from '../killer';
-import type { Player, PlayerId } from '../players';
+import { playerNames, type Player, type PlayerId } from '../players';
 import { markEnd } from '../lock';
 import { isKiller, type KillerTournament } from '../tournament';
 import { h, patchChildren, replaceChildren } from '../ui/dom';
@@ -17,7 +17,7 @@ export const killerPage: PageFactory = (ctx, { id }) => {
   let players: Player[] = [];
   let account = accounts.current();
   const parts = tournamentParts(ctx, id, () => account);
-  const name = (p: PlayerId | undefined) => players.find((x) => x.id === p)?.name ?? '?';
+  const name = (p: PlayerId | undefined) => (p && playerNames(players).get(p)) ?? '?';
 
   /** Applies a change to the latest saved game; shows any problem. */
   const change = async (update: (t: KillerTournament) => KillerTournament): Promise<boolean> => {
@@ -51,7 +51,7 @@ export const killerPage: PageFactory = (ctx, { id }) => {
     const t = game!;
     const state = killerState(t);
     const final = killerStandings(state);
-    const names = new Map(players.map((p) => [p.id, p.name]));
+    const names = playerNames(players);
     const editable = canEdit(account) && !t.locked;
     // The shot's coloured mark and the word stay on one line together.
     const button = (shot: Shot, label: string) => h('button', { class: `killer-${shot}`, onclick: () => record(shot) }, shotIcon(shot), label);
