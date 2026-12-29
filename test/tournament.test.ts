@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { recordResult, resolve, withdraw } from '../src/bracket/resolve';
 import { addToLosers } from '../src/bracket/late';
-import { canEditPlayers, createTournament, defaultName, editPlayers, killerName, namedForItsDay, playing, nameTaken, shuffled, startedToday } from '../src/tournament';
+import { canEditPlayers, createTournament, defaultName, editPlayers, killerName, leagueNight, namedForItsDay, playing, nameTaken, shuffled, startedToday } from '../src/tournament';
 
 describe('tournament', () => {
   it('shuffles without losing anyone', () => {
@@ -13,7 +13,8 @@ describe('tournament', () => {
   it('starts with a random draw and a bracket', () => {
     let seed = 0.123;
     const random = () => (seed = (seed * 9301 + 0.49297) % 1);
-    const t = createTournament('  ', ['a', 'b', 'c', 'd', 'e'], random, Date.UTC(2026, 11, 8));
+    // A Tuesday evening, in this computer's own time zone.
+    const t = createTournament('  ', ['a', 'b', 'c', 'd', 'e'], random, new Date(2026, 11, 8, 20).getTime());
     expect(t.name).toMatch(/8/);
     expect([...t.players].sort()).toEqual(['a', 'b', 'c', 'd', 'e']);
     expect(t.bracket.matches.length).toBeGreaterThan(0);
@@ -29,6 +30,31 @@ describe('defaultName', () => {
     expect(namedForItsDay({ name: killerName(day), createdAt: day.getTime() })).toBe(true);
     expect(namedForItsDay({ name: 'Christmas special', createdAt: day.getTime() })).toBe(false);
     expect(namedForItsDay({ name: defaultName(day), createdAt: new Date(2027, 11, 11).getTime() })).toBe(false);
+  });
+});
+
+describe('a league night', () => {
+  it('goes on until 6 AM, for names and for what counts as tonight', () => {
+    const tuesday = new Date(2026, 11, 8, 20, 0);
+    const afterMidnight = new Date(2026, 11, 9, 1, 30);
+    const lastMinute = new Date(2026, 11, 9, 5, 59);
+    const morning = new Date(2026, 11, 9, 6, 0);
+    expect(leagueNight(afterMidnight).getDate()).toBe(8);
+    expect(leagueNight(lastMinute).getDate()).toBe(8);
+    expect(leagueNight(morning).getDate()).toBe(9);
+    // Over the end of a month and a year too.
+    expect(leagueNight(new Date(2027, 0, 1, 2)).getFullYear()).toBe(2026);
+    expect(defaultName(afterMidnight)).toBe(defaultName(tuesday));
+    expect(killerName(lastMinute)).toBe(killerName(tuesday));
+    expect(defaultName(morning)).not.toBe(defaultName(tuesday));
+    expect(namedForItsDay({ name: defaultName(tuesday), createdAt: afterMidnight.getTime() })).toBe(true);
+    const started = [{ id: 'tuesday', createdAt: new Date(2026, 11, 8, 21, 0).getTime() }];
+    expect(startedToday(started, afterMidnight)?.id).toBe('tuesday');
+    expect(startedToday(started, morning)).toBeUndefined();
+    // One started after midnight counts for the night before, not the next one.
+    const late = [{ id: 'late', createdAt: afterMidnight.getTime() }];
+    expect(startedToday(late, new Date(2026, 11, 8, 23, 0))?.id).toBe('late');
+    expect(startedToday(late, new Date(2026, 11, 9, 20, 0))).toBeUndefined();
   });
 });
 

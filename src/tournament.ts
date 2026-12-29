@@ -57,19 +57,34 @@ export function isKiller(t: Tournament): t is KillerTournament {
   return t.kind === 'killer';
 }
 
-/** A name like "Tuesday, December 10, 2026", the year included so every year's are told apart. */
-export function defaultName(date = new Date()): string {
-  return date.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+/** Until this hour of the morning it's still the night before: a league night goes on after midnight. */
+export const NIGHT_ENDS_AT = 6;
+
+/** The day a league night at this moment started on: before 6 AM, the day before. */
+export function leagueNight(date = new Date()): Date {
+  const night = new Date(date);
+  if (night.getHours() < NIGHT_ENDS_AT) night.setDate(night.getDate() - 1);
+  night.setHours(12, 0, 0, 0);
+  return night;
 }
 
 /**
- * A tournament still being played that was started today, newest first: what
- * someone starting one tonight most likely wants instead.
+ * A name like "Tuesday, December 10, 2026" for the night it's played on, the
+ * year included so every year's are told apart.
+ */
+export function defaultName(date = new Date()): string {
+  return leagueNight(date).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+}
+
+/**
+ * A tournament still being played that was started tonight (since 6 AM, or
+ * the night before if it's not 6 AM yet), newest first: what someone starting
+ * one tonight most likely wants instead.
  */
 export function startedToday<T extends { createdAt: number; locked?: boolean; deletedAt?: number }>(tournaments: T[], now = new Date()): T | undefined {
-  const today = now.toDateString();
+  const tonight = leagueNight(now).toDateString();
   return tournaments
-    .filter((t) => !t.locked && t.deletedAt === undefined && new Date(t.createdAt).toDateString() === today)
+    .filter((t) => !t.locked && t.deletedAt === undefined && leagueNight(new Date(t.createdAt)).toDateString() === tonight)
     .sort((a, b) => b.createdAt - a.createdAt)[0];
 }
 
