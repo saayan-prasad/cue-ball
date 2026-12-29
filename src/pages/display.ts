@@ -50,7 +50,7 @@ export const displayPage: PageFactory = ({ store, league }, { id }) => {
         h('span', { class: 'spacer' }),
         // Only worth scanning when other phones can see the same data.
         store.online && h('div', { class: 'display-qr' }, qrCode(shareLink(league.code, id)), h('span', null, 'Follow on your phone')),
-        h('a', { class: 'display-close', href: leagueHref(league.code, `t/${id}`), title: 'Leave the big screen' }, '✕'),
+        h('a', { class: 'display-close', href: leagueHref(league.code, `t/${id}`), title: 'Leave the big screen (Esc)' }, '✕'),
       ),
       final &&
         h(
@@ -69,6 +69,11 @@ export const displayPage: PageFactory = ({ store, league }, { id }) => {
   };
 
   window.addEventListener('resize', fit);
+  // Escape leaves, like ✕: a computer at the TV may have no other easy way out.
+  const onKey = (event: KeyboardEvent) => {
+    if (event.key === 'Escape' && !document.querySelector('dialog[open]')) location.hash = leagueHref(league.code, `t/${id}`);
+  };
+  window.addEventListener('keydown', onKey);
   const stops = [
     store.watchPlayers((latest) => ((players = latest), render())),
     store.watchTournament(id, (latest) => ((tournament = latest), render())),
@@ -77,6 +82,7 @@ export const displayPage: PageFactory = ({ store, league }, { id }) => {
     el,
     dispose: () => {
       window.removeEventListener('resize', fit);
+      window.removeEventListener('keydown', onKey);
       stops.forEach((stop) => stop());
     },
   };
